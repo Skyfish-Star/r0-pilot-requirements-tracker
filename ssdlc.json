@@ -9,7 +9,8 @@
     "Dockerfile",
     "compose.yaml",
     "requirements.txt",
-    "pyproject.toml"
+    "pyproject.toml",
+    ".github/"
   ],
   "code_phases": [
     4,
