@@ -16,8 +16,9 @@
     5
   ],
   "deploy_command_patterns": [
-    "docker\\s+(--context|-c)\\s+\\S*(nas|prod)",
-    "DOCKER_HOST=\\S*(nas|prod)",
+    "docker\\s+(\\S+\\s+)*?(--context|-c|-H|--host)(\\s+|=)\\S*(nas|prod)",
+    "docker\\s+context\\s+use\\s+\\S*(nas|prod)",
+    "DOCKER_(HOST|CONTEXT)=\\S*(nas|prod)",
     "ssh\\s+\\S*(nas|prod)\\S*\\s+.*docker"
   ]
 }
