@@ -2,7 +2,7 @@
   "id": "WI-0001",
   "type": "new-app",
   "title": "Pilot requirements tracker",
-  "current_phase": 2,
+  "current_phase": 3,
   "status": "in_progress",
   "skipped_phases": [],
   "gates": {
@@ -16,6 +16,12 @@
       "status": "approved",
       "by": "Ralph",
       "at": "2026-11-22T13:20:53+00:00",
+      "comment": ""
+    },
+    "G2": {
+      "status": "approved",
+      "by": "Ralph",
+      "at": "2026-11-22T17:07:26+00:00",
       "comment": ""
     }
   },
@@ -93,6 +99,46 @@
       "at": "2026-11-22T13:20:53+00:00",
       "event": "phase_started",
       "phase": 2
+    },
+    {
+      "at": "2026-11-22T15:16:54+00:00",
+      "event": "challenge_round",
+      "challenger": "threat-modeler",
+      "round": 1
+    },
+    {
+      "at": "2026-11-22T15:16:54+00:00",
+      "event": "challenge_round",
+      "challenger": "platform-reviewer",
+      "round": 1
+    },
+    {
+      "at": "2026-11-22T15:44:23+00:00",
+      "event": "challenge_round",
+      "challenger": "threat-modeler",
+      "round": 2
+    },
+    {
+      "at": "2026-11-22T15:44:23+00:00",
+      "event": "challenge_round",
+      "challenger": "platform-reviewer",
+      "round": 2
+    },
+    {
+      "at": "2026-11-22T16:03:18+00:00",
+      "event": "gate_submitted",
+      "gate": "G2"
+    },
+    {
+      "at": "2026-11-22T17:07:26+00:00",
+      "event": "gate_approved",
+      "gate": "G2",
+      "by": "Ralph"
+    },
+    {
+      "at": "2026-11-22T17:07:26+00:00",
+      "event": "phase_started",
+      "phase": 3
     }
   ],
   "created": "2026-11-22T11:44:15+00:00"
