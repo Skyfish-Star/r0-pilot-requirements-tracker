@@ -1,0 +1,52 @@
+[project]
+name = "pilot-requirements-tracker"
+version = "0.1.0"
+description = "Pilot requirements tracker (WI-0001)"
+requires-python = ">=3.13,<3.14"
+# Runtime dependencies are pinned in requirements.txt, development tools in src/requirements-dev.txt.
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests"]
+extend-exclude = ["src/static_client/static", "src/staticfiles"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "S", "UP", "C4", "SIM", "DJ"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S603"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["tracker", "static_client"]
+
+[tool.mypy]
+python_version = "3.13"
+mypy_path = "src"
+explicit_package_bases = true
+strict = true
+warn_unused_configs = true
+
+[[tool.mypy.overrides]]
+# Django, WhiteNoise and gunicorn ship no type information that mypy accepts.
+module = ["django.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "tracker.settings_test"
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "tc(id): test case ID from work/WI-0001/03-solution-design/test-cases.md (for example TC-208); a test may name several IDs",
+    "db: test needs the MariaDB service; deselect locally with -m 'not db'",
+]
+
+[tool.coverage.run]
+source = ["src"]
+branch = true
+data_file = "src/.coverage"
+omit = ["src/manage.py"]
+
+[tool.coverage.report]
+show_missing = true

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block notice %}{% endblock %}
+{% block content %}
+  <h1 class="h3">{{ heading }}</h1>
+  <p>{{ message }}</p>
+  <p>Error ID: <code>{{ error_id }}</code></p>
+  {% if signed_in %}<a href="/">Back to the item list</a>{% else %}<a href="/login">Log in</a>{% endif %}
+{% endblock %}

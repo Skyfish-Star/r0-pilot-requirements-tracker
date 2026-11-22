@@ -1,0 +1,17 @@
+Vendored third-party files (MOD-016, SEC-096). Source: npm registry tarballs; the registry
+sha512 integrity value of each tarball was checked before extraction.
+
+htmx.org 2.0.11 (licence 0BSD, LICENSE-htmx)
+  js/htmx.min.js  sha256 d6fdc75f204e6bdefa99b69bf1e6d4ac69b8a364f77929f45c13476b4000f717
+  unchanged from package/dist/htmx.min.js. Configured by the htmx-config meta tag in base.html
+  (allowEval false, includeIndicatorStyles false).
+
+bootstrap 5.3.9, CSS only (licence MIT, LICENSE-bootstrap)
+  css/bootstrap.min.css
+  package/dist/css/bootstrap.min.css (sha256 9caac977a0af0c2229abd397eee3345899c4020da2a1a0b711c1cc543fe3719d)
+  with the final sourceMappingURL comment line removed (the map file is not shipped). No JavaScript
+  bundle. The data: SVG backgrounds are replaced by local files with app.css in the increment
+  that renders the screens that use them (design issue 19).
+
+Not yet vendored (added by the increment that first uses them): SortableJS (INC-09), Lucide icons
+and LICENSE-lucide (first screens), mascot and bs-*.svg files.

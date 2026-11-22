@@ -1,0 +1,101 @@
+/* Theme of the requirements tracker (SD-12). #00A2E8 is used for large fills and decoration only,
+   always with dark text; white text only on the darker shades. Contrast table: ux-design.md. */
+:root {
+  --tr-white: #FFFFFF;
+  --tr-100: #E6F6FD;
+  --tr-300: #80D0F4;
+  --tr-500: #00A2E8;
+  --tr-600: #0077AA;
+  --tr-800: #00608A;
+  --tr-900: #003F5C;
+  --tr-text: #212529;
+  --tr-input-border: #6C757D;
+  --tr-inactive: #C3C3C3;
+
+  --bs-primary: #0077AA;
+  --bs-primary-rgb: 0, 119, 170;
+  --bs-link-color: #0077AA;
+  --bs-link-color-rgb: 0, 119, 170;
+  --bs-link-hover-color: #00608A;
+  --bs-link-hover-color-rgb: 0, 96, 138;
+  --bs-focus-ring-color: #00608A;
+  --bs-body-color: #212529;
+  --bs-border-radius: 0.5rem;
+  --bs-border-radius-sm: 0.375rem;
+  --bs-border-radius-lg: 0.75rem;
+  --bs-border-radius-xl: 1rem;
+  --bs-border-radius-pill: 50rem;
+}
+
+.bg-brand {
+  background-color: #00A2E8;
+  color: #212529;
+}
+
+.bg-brand .navbar-brand,
+.bg-brand .nav-link {
+  color: #212529;
+}
+
+.btn-primary {
+  --bs-btn-color: #FFFFFF;
+  --bs-btn-bg: #0077AA;
+  --bs-btn-border-color: #0077AA;
+  --bs-btn-hover-color: #FFFFFF;
+  --bs-btn-hover-bg: #00608A;
+  --bs-btn-hover-border-color: #00608A;
+  --bs-btn-active-color: #FFFFFF;
+  --bs-btn-active-bg: #003F5C;
+  --bs-btn-active-border-color: #003F5C;
+}
+
+.text-bg-primary {
+  background-color: #0077AA !important;
+  color: #FFFFFF !important;
+}
+
+.form-control,
+.form-select {
+  border-color: #6C757D;
+}
+
+/* Visible focus, never removed (NFR-008). */
+:focus {
+  outline: 3px solid #00608A;
+  outline-offset: 2px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 3px solid #00608A;
+  outline-offset: 2px;
+}
+
+.bg-brand :focus-visible {
+  outline-color: #003F5C;
+}
+
+/* Inactive controls only (SD-13): upload button and submit buttons while a request runs. */
+.is-submitting,
+.is-submitting:disabled {
+  background-color: #C3C3C3;
+  border-color: #C3C3C3;
+  color: #212529;
+}
+
+/* HTMX indicator rules live here because includeIndicatorStyles is off (CSP, no inline style). */
+.htmx-indicator {
+  opacity: 0;
+}
+
+.htmx-request .htmx-indicator,
+.htmx-request.htmx-indicator {
+  opacity: 1;
+}
+
+.table-responsive {
+  overflow: hidden;
+}
