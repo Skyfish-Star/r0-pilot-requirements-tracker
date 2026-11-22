@@ -12,6 +12,7 @@ INC-01 Project skeleton (in progress, CI result pending):
 - `src/tracker/secretfile.py`: `*_FILE` secret reader that fails closed (MOD-001, ADR-007).
 - `src/tracker/middleware.py`: `SecurityHeadersMiddleware` (CSP, nosniff, Referrer-Policy, X-Frame-Options set if absent, `no-store` when signed in) and `ConflictMiddleware` (MOD-001, SEC-034, SEC-073).
 - `src/tracker/errors.py`, `templates/errors/*.html`: `ConflictError`, `conflict_messages`, handlers 400/403/404/409/429/500/503 with error ID, HTMX notice fragment with `X-Error-Fragment: 1`, 503 restore marker (MOD-001, SCR-016).
+- Fix after CI run 45080395063: `is_htmx()` in `src/tracker/errors.py` no longer wraps the comparison in `bool()` (semgrep `python.django.security.nan-injection`). Removing `bool()` alone made mypy fail with `no-any-return`, so the header value is read into a `str | None` local and compared; no suppression comment.
 - `src/tracker/healthz.py`, `wsgi.py`, `urls.py`: outermost `/healthz` wrapper (API-001); handler wiring.
 - `src/tracker/jsonlog.py`: `JsonFormatter`, `RedactFilter` (MOD-001, SEC-035).
 - `src/deploy/gunicorn.conf.py`: gthread 2x4, access log off, proxy-only forwarded IPs (MOD-001).

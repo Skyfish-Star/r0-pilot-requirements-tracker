@@ -79,7 +79,8 @@ def new_error_id() -> str:
 
 
 def is_htmx(request: HttpRequest) -> bool:
-    return bool(request.headers.get("HX-Request") == "true")
+    header: str | None = request.headers.get("HX-Request")
+    return header == "true"
 
 
 def _signed_in(request: HttpRequest) -> bool:
