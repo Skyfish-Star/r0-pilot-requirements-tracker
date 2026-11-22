@@ -1,0 +1,23 @@
+{
+  "profile": "python-mariadb-docker",
+  "asvs_level": 2,
+  "max_challenge_rounds": 2,
+  "code_paths": [
+    "src/",
+    "tests/",
+    "migrations/",
+    "Dockerfile",
+    "compose.yaml",
+    "requirements.txt",
+    "pyproject.toml"
+  ],
+  "code_phases": [
+    4,
+    5
+  ],
+  "deploy_command_patterns": [
+    "docker\\s+(--context|-c)\\s+\\S*(nas|prod)",
+    "DOCKER_HOST=\\S*(nas|prod)",
+    "ssh\\s+\\S*(nas|prod)\\S*\\s+.*docker"
+  ]
+}

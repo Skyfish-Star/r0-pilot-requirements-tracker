@@ -1,0 +1,53 @@
+{
+  "id": "WI-0001",
+  "type": "new-app",
+  "title": "Pilot requirements tracker",
+  "current_phase": 1,
+  "status": "in_progress",
+  "skipped_phases": [],
+  "gates": {
+    "G0": {
+      "status": "approved",
+      "by": "Ralph",
+      "at": "2026-11-22T12:18:15+00:00",
+      "comment": ""
+    }
+  },
+  "history": [
+    {
+      "at": "2026-11-22T11:44:15+00:00",
+      "event": "created",
+      "type": "new-app",
+      "title": "Pilot requirements tracker"
+    },
+    {
+      "at": "2026-11-22T11:50:13+00:00",
+      "event": "challenge_round",
+      "challenger": "scope-challenger",
+      "round": 1
+    },
+    {
+      "at": "2026-11-22T12:11:17+00:00",
+      "event": "challenge_round",
+      "challenger": "scope-challenger",
+      "round": 2
+    },
+    {
+      "at": "2026-11-22T12:17:04+00:00",
+      "event": "gate_submitted",
+      "gate": "G0"
+    },
+    {
+      "at": "2026-11-22T12:18:15+00:00",
+      "event": "gate_approved",
+      "gate": "G0",
+      "by": "Ralph"
+    },
+    {
+      "at": "2026-11-22T12:18:15+00:00",
+      "event": "phase_started",
+      "phase": 1
+    }
+  ],
+  "created": "2026-11-22T11:44:15+00:00"
+}
