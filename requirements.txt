@@ -1,6 +1,6 @@
 # Runtime dependencies, exact versions (transitive packages pinned too).
 # Further runtime packages are added by the increments that need them
-# (argon2-cffi, pyotp, cryptography, segno, Pillow in the image worker image only).
+# (pyotp, cryptography, segno, Pillow in the image worker image only).
 Django==5.2.19
 gunicorn==27.0.1
 mysqlclient==2.3.2
@@ -9,3 +9,7 @@ asgiref==3.13.0
 packaging==26.3
 sqlparse==0.6.1
 tzdata==2026.6 ; sys_platform == "win32"
+argon2-cffi==25.1.0
+argon2-cffi-bindings==26.2.0
+cffi==2.1.1
+pycparser==3.12

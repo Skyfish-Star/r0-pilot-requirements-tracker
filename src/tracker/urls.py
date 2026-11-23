@@ -4,9 +4,22 @@
 neither is routed here.
 """
 
-from django.urls import URLPattern, URLResolver
+from django.urls import URLPattern, URLResolver, path
 
-urlpatterns: list[URLPattern | URLResolver] = []
+from accounts import views as account_views
+
+# Account routes (MOD-004). The URL names ``login``, ``logout`` (and ``login_code``, INC-04) are
+# the public ones of ``DenyByDefaultMiddleware``; every other view declares ``@policy``.
+urlpatterns: list[URLPattern | URLResolver] = [
+    path("login", account_views.login_view, name="login"),
+    path("logout", account_views.logout_view, name="logout"),
+    path("account/password", account_views.change_password, name="change_own_password"),
+    path(
+        "account/sessions/end-others",
+        account_views.end_other_sessions,
+        name="end_other_sessions",
+    ),
+]
 
 handler400 = "tracker.errors.handler400"
 handler403 = "tracker.errors.handler403"

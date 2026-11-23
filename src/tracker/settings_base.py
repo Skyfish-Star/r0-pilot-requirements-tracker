@@ -18,12 +18,14 @@ INSTALLED_APPS = [
     "static_client",
     "sessions_app",
     "audit",
+    "accounts",
 ]
 
 # Order matters. The header middleware is outermost so that every response, including the
 # 400 for a bad Host and the static files of WhiteNoise, carries the fixed headers (API-002).
 # Sessions come before the absolute-timeout and rate-limit middleware, which read the session
-# row. Authentication (INC-03) goes after them and the restore gate (INC-13) in front of them.
+# row. ``SessionUserMiddleware`` and ``ForcedStateMiddleware`` (INC-03) follow the rate limiter;
+# the restore gate (INC-13) goes in front of them.
 # The deny-by-default check runs last because it needs the resolved view (SEC-023).
 MIDDLEWARE = [
     "tracker.middleware.SecurityHeadersMiddleware",
@@ -32,6 +34,8 @@ MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "sessions_app.middleware.AbsoluteTimeoutMiddleware",
     "sessions_app.middleware.RateLimitMiddleware",
+    "accounts.middleware.SessionUserMiddleware",
+    "accounts.middleware.ForcedStateMiddleware",
     "tracker.middleware.ConflictMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -51,10 +55,21 @@ TEMPLATES: list[dict[str, Any]] = [
             "autoescape": True,  # mark_safe and |safe are banned by a semgrep rule (SEC-032)
             "context_processors": [
                 "django.template.context_processors.request",
+                "accounts.context.account_menu",
+                "accounts.context.notice",
             ],
         },
     },
 ]
+
+# Accounts (MOD-004). ``django.contrib.auth`` is not installed: the user model needs only
+# ``AbstractBaseUser``, so no permission, group or content-type table exists (SEC-059). The one
+# hasher is Argon2id with the ADR-002 parameters; a hash of any other algorithm never verifies.
+AUTH_USER_MODEL = "accounts.User"
+AUTHENTICATION_BACKENDS = ["accounts.backend.TrackerBackend"]
+PASSWORD_HASHERS = ["accounts.hashers.TrackerArgon2PasswordHasher"]
+# Directory of the two Argon2id slot lock files (SEC-088); empty means the temporary directory.
+TRACKER_SLOT_DIR = ""
 
 # Time and language (NFR-012: times are stored and shown in UTC, the browser converts).
 USE_TZ = True

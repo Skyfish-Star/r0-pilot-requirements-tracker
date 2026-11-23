@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block notice %}<div id="notice-area" role="status" aria-live="polite">{% if message %}<p class="alert alert-info">{{ message }}</p>{% endif %}</div>{% endblock %}
+{% block content %}
+  <h1 class="h3">Log in</h1>
+  <form method="post" action="/login" class="col-md-6 px-0">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="mb-3">
+      <label class="form-label" for="id_login_name">Login name</label>
+      <input class="form-control" type="text" name="login_name" id="id_login_name" maxlength="64" autocomplete="username" required autofocus>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="id_password">Password</label>
+      <input class="form-control" type="password" name="password" id="id_password" maxlength="128" autocomplete="current-password" required>
+    </div>
+    <button type="submit" class="btn btn-primary">Log in</button>
+  </form>
+  <p class="mt-3">Ask an Admin to reset your password.</p>
+{% endblock %}

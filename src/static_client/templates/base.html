@@ -18,10 +18,23 @@
     <div class="container">
       {% block brand %}<a class="navbar-brand" href="/">Requirements Tracker</a>{% endblock %}
       {% block nav %}{% endblock %}
+      {% if account %}
+      <details class="account-menu ms-auto">
+        <summary>{{ account.display_name }}</summary>
+        <div class="list-group">
+          {% if not account.forced %}
+          <a class="list-group-item list-group-item-action" href="{{ account.change_password_url }}">Change password</a>
+          <a class="list-group-item list-group-item-action" href="{{ account.enrol_url }}">Authenticator app</a>
+          <form method="post" action="{{ account.end_others_url }}">{% csrf_token %}<button type="submit" class="list-group-item list-group-item-action">Log out other sessions</button></form>
+          {% endif %}
+          <form method="post" action="{{ account.logout_url }}">{% csrf_token %}<button type="submit" class="list-group-item list-group-item-action">Log out</button></form>
+        </div>
+      </details>
+      {% endif %}
     </div>
   </header>
   <main id="main" class="container py-4" tabindex="-1">
-    {% block notice %}<div id="notice-area" role="status" aria-live="polite"></div>{% endblock %}
+    {% block notice %}<div id="notice-area" role="status" aria-live="polite">{% if notice_text %}<p class="alert alert-info">{{ notice_text }}</p>{% endif %}</div>{% endblock %}
     {% block content %}{% endblock %}
   </main>
 </body>

@@ -1,0 +1,36 @@
+"""Texts of the ``msg.*`` keys of ``ux-design.md`` that the screens show (MOD-001, MOD-004).
+
+The key selects the text; no text ever takes a value from the request (SEC-031). Error-page texts
+and the 409 table stay in ``tracker.errors``. Texts marked "fixed" in the UX design may not change
+without the requirement that fixes them (``msg.pw_check_down``).
+"""
+
+from __future__ import annotations
+
+from typing import Final
+
+TEXT: Final = {
+    "msg.login_failed": "Login failed. Check your login name and password and try again.",
+    "msg.login_timeout": "The login took too long. Log in again.",
+    "msg.too_many": "Too many requests. Wait a moment and try again.",
+    "msg.session_expired": (
+        "Your session has expired. Log in again. Changes you had not saved were not stored."
+    ),
+    "msg.logged_out": "You have been logged out.",
+    "msg.others_ended": "Your other sessions have been logged out.",
+    "msg.must_change": "You must set a new password before you continue.",
+    "msg.must_enrol": "Admin accounts must set up an authenticator app before you continue.",
+    "msg.pw_length": "The new password must be 12 to 128 characters long.",
+    "msg.pw_breached": (
+        "This password appears in a list of leaked passwords. Choose a different password."
+    ),
+    "msg.pw_check_down": "The password check is unavailable, try again later",
+    "msg.pw_mismatch": "The two new passwords do not match.",
+    "msg.pw_current_wrong": "The current password is not correct.",
+    "msg.pw_changed": "Your password has been changed.",
+}
+
+
+def text_for(key: str | None) -> str | None:
+    """Return the fixed text of a message key, or None for an unknown key."""
+    return TEXT.get(key) if key is not None else None

@@ -1,0 +1,44 @@
+"""Template context processors of the page shell (MOD-004, SCR-005, SEC-022).
+
+``account_menu`` serves every authenticated page, including full-page responses to HTMX
+requests. It reads no table: the user was loaded once by ``SessionUserMiddleware``. A user in a
+forced state (must change password, must enrol) gets the logout target only. The CSRF token
+comes from Django's own ``csrf`` processor (``{% csrf_token %}``). ``notice`` turns the
+``?notice=`` value into a fixed text through the allowlist of ``message_code`` (SEC-031).
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from django.http import HttpRequest
+
+from sessions_app.helpers import message_code
+from tracker.messages import text_for
+
+LOGOUT_URL = "/logout"
+PW_CHANGE_URL = "/account/password"
+ENROL_URL = "/account/mfa/enrol"
+END_OTHERS_URL = "/account/sessions/end-others"
+
+
+def account_menu(request: HttpRequest) -> dict[str, Any]:
+    user = getattr(request, "user", None)
+    if user is None or not getattr(user, "is_authenticated", False):
+        return {}
+    forced = bool(user.must_change_password or user.must_enrol_mfa)
+    menu: dict[str, Any] = {
+        "display_name": user.display_name,
+        "forced": forced,
+        "logout_url": LOGOUT_URL,
+    }
+    if not forced:
+        menu["change_password_url"] = PW_CHANGE_URL
+        menu["enrol_url"] = ENROL_URL
+        menu["end_others_url"] = END_OTHERS_URL
+    return {"account": menu}
+
+
+def notice(request: HttpRequest) -> dict[str, Any]:
+    """The fixed text for an allowlisted ``notice`` query value, else nothing."""
+    return {"notice_text": text_for(message_code("notice", request.GET.get("notice")))}

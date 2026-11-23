@@ -48,3 +48,54 @@ def django_db_modify_db_settings(
             cursor.execute(f"DROP DATABASE IF EXISTS `{schema}`")  # noqa: S608
         connection.commit()
         connection.close()
+
+
+# Tables of the fixed schemas. Django's flush after a transactional test lists only tables of
+# the connected database, so these (schema-qualified) tables are never flushed and rows from one
+# test would reach the next. Rows written through a separate connection (refusal audit events)
+# are also outside any rollback. Tests that write them request ``clean_ops_tables``.
+_OPS_TABLES = (
+    "`tracker_ops`.`session`",
+    "`tracker_ops`.`login_failure`",
+    "`tracker_ops`.`login_throttle`",
+    "`tracker_ops`.`action_token`",
+    "`tracker_audit`.`audit_log`",
+)
+
+
+def _wipe_ops_tables() -> None:
+    from django.db import connection
+
+    with connection.cursor() as cursor:
+        for table in _OPS_TABLES:
+            cursor.execute(f"DELETE FROM {table}")  # noqa: S608 - fixed names, test database
+
+
+@pytest.fixture
+def clean_ops_tables(transactional_db: None) -> Iterator[None]:
+    _wipe_ops_tables()
+    yield
+    _wipe_ops_tables()
+
+
+@pytest.fixture(autouse=True)
+def _no_real_breach_service(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No test reaches the real Pwned Passwords service (ADR-012); ``breach`` fakes it."""
+    from accounts import passwords
+
+    class Refused:
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            raise AssertionError("a test tried to call the real breached-password service")
+
+    monkeypatch.setattr(passwords, "HTTPSConnection", Refused)
+
+
+@pytest.fixture
+def breach(monkeypatch: pytest.MonkeyPatch) -> Any:
+    """A fake breach service: an empty range answer unless the test sets ``body`` or ``error``."""
+    from accounts import passwords
+    from accounts_support import FakeBreachService
+
+    service = FakeBreachService()
+    monkeypatch.setattr(passwords, "HTTPSConnection", service.connection_class())
+    return service
