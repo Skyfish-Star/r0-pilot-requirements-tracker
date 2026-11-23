@@ -32,6 +32,11 @@ warn_unused_configs = true
 module = ["django.*"]
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+# Models, session stores and middleware derive from Django classes, which mypy sees as Any.
+module = ["sessions_app.*", "audit.*", "policy.*", "tracker.*"]
+disallow_subclassing_any = false
+
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "tracker.settings_test"
 pythonpath = ["src"]

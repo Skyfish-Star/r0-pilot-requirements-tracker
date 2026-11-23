@@ -20,6 +20,8 @@ _public_host = os.environ.get("TRACKER_PUBLIC_HOST", "")
 if not _public_host:
     raise ImproperlyConfigured("TRACKER_PUBLIC_HOST is not set")
 ALLOWED_HOSTS = [_public_host]
+CSRF_TRUSTED_ORIGINS = [f"https://{_public_host}"]
+TRACKER_PROXY_ADDRESS = os.environ.get("TRACKER_PROXY_ADDRESS", "")
 
 DATABASES = {
     "default": app_database(

@@ -5,6 +5,7 @@ Extra tests that map to no TC. They need no database: the test views are non-ato
 
 from __future__ import annotations
 
+from typing import Any
 from wsgiref.util import setup_testing_defaults
 
 import pytest
@@ -18,6 +19,12 @@ from tracker.urls import handler400, handler403, handler404, handler500  # noqa:
 from tracker.wsgi import application
 
 pytestmark = pytest.mark.urls(__name__)
+
+
+@pytest.fixture(autouse=True)
+def _views_without_policy(settings: Any) -> None:
+    """These smoke views test headers and error pages; they carry no ``@policy`` declaration."""
+    settings.MIDDLEWARE = [m for m in settings.MIDDLEWARE if "DenyByDefault" not in m]
 
 
 @transaction.non_atomic_requests

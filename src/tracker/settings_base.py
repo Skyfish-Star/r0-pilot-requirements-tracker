@@ -16,20 +16,27 @@ DEBUG = False
 INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "static_client",
+    "sessions_app",
+    "audit",
 ]
 
 # Order matters. The header middleware is outermost so that every response, including the
 # 400 for a bad Host and the static files of WhiteNoise, carries the fixed headers (API-002).
-# Sessions, CSRF, rate counters, authentication and the deny-by-default policy are added by
-# INC-02 and later, the restore gate by INC-13.
+# Sessions come before the absolute-timeout and rate-limit middleware, which read the session
+# row. Authentication (INC-03) goes after them and the restore gate (INC-13) in front of them.
+# The deny-by-default check runs last because it needs the resolved view (SEC-023).
 MIDDLEWARE = [
     "tracker.middleware.SecurityHeadersMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "sessions_app.middleware.AbsoluteTimeoutMiddleware",
+    "sessions_app.middleware.RateLimitMiddleware",
     "tracker.middleware.ConflictMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "policy.middleware.DenyByDefaultMiddleware",
 ]
 
 ROOT_URLCONF = "tracker.urls"
@@ -70,6 +77,15 @@ SECURE_HSTS_PRELOAD = False
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "no-referrer"
 X_FRAME_OPTIONS = "DENY"
+# Sessions (MOD-003, DAT-008): server-side rows in tracker_ops.session, 30 minutes idle
+# (sliding), 12 hours absolute (AbsoluteTimeoutMiddleware), 15 minutes before login (SD-04).
+SESSION_ENGINE = "sessions_app.store"
+SESSION_COOKIE_AGE = 1800
+SESSION_SAVE_EVERY_REQUEST = True
+CSRF_USE_SESSIONS = True  # the CSRF secret lives in the session payload, no CSRF cookie
+CSRF_FAILURE_VIEW = "tracker.errors.csrf_failure"
+# The one proxy address allowed to set X-Forwarded-For (ADR-013); empty means trust nobody.
+TRACKER_PROXY_ADDRESS = ""
 SESSION_COOKIE_NAME = "__Host-sessionid"
 SESSION_COOKIE_SECURE = True
 SESSION_COOKIE_HTTPONLY = True

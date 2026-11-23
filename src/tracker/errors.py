@@ -21,6 +21,10 @@ logger = logging.getLogger("tracker.errors")
 # the 503 handler can tell the restore gate from any other 503 (UX issue 23e).
 RESTORE_GATE_ATTRIBUTE = "tracker_restore_gate"
 
+# Request attribute set by ``@policy`` when a signed-in user is refused. Its value is the audit
+# target (``("item", id)``, ``("attachment", id)``) or None. Never read from the request data.
+DENIAL_ATTRIBUTE = "tracker_policy_denial"
+
 # Texts from ux-design.md. The error ID is appended by the renderer.
 MESSAGES: dict[str, str] = {
     "msg.err_400": "The request could not be processed.",
@@ -115,12 +119,31 @@ def handler400(request: HttpRequest, exception: Exception | None = None) -> Http
     return render_error(request, 400, MESSAGES["msg.err_400"])
 
 
+def _audit_denial(request: HttpRequest) -> None:
+    """Write `access_denied` for an authenticated 403 after the request transaction (RI-05).
+
+    Only a refusal raised by ``@policy`` sets the attribute, so a CSRF failure or a 403 of an
+    anonymous request writes nothing.
+    """
+    if not hasattr(request, DENIAL_ATTRIBUTE) or not _signed_in(request):
+        return
+    from audit.writer import record_after_refusal
+
+    record_after_refusal("access_denied", request.user, getattr(request, DENIAL_ATTRIBUTE))
+
+
 def handler403(request: HttpRequest, exception: Exception | None = None) -> HttpResponse:
+    _audit_denial(request)
     return render_error(request, 403, MESSAGES["msg.err_403"])
 
 
 def handler404(request: HttpRequest, exception: Exception | None = None) -> HttpResponse:
     return render_error(request, 404, MESSAGES["msg.err_404"])
+
+
+def csrf_failure(request: HttpRequest, reason: str = "") -> HttpResponse:
+    """``CSRF_FAILURE_VIEW``: the generic 403 page; the reason is never shown or logged."""
+    return render_error(request, 403, MESSAGES["msg.err_403"])
 
 
 def handler429(request: HttpRequest, exception: Exception | None = None) -> HttpResponse:
