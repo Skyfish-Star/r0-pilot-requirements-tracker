@@ -129,4 +129,4 @@ Run by the skill with the profile's commands. Raw output is in `reports/`.
 
 ## Remaining findings
 
-(to be filled) Tool findings not fixed, each with the reason it is accepted (false positive, risk accepted at G3, fixed in a later phase). Write "None" if there are none.
+Two semgrep findings are suppressed as false positives (CI run 45246692899 and the run after it). Rule `python.django.security.django-no-csrf-token`, on the `<form>` line of `src/accounts/templates/accounts/login.html` and of `src/accounts/templates/accounts/password.html`. Both forms contain `{% csrf_token %}` on the next line; the generic-mode rule's ellipsis does not span the whole form. Each form carries `{# nosemgrep: python.django.security.django-no-csrf-token #}` on the line above. The control is proved by `test_a_login_post_without_a_csrf_token_is_refused_and_changes_nothing` (`tests/test_accounts_login.py`: 403, no session, no failure count) and `test_a_password_post_without_a_csrf_token_is_refused_and_changes_nothing` (`tests/test_accounts_password.py`: 403, password unchanged), both with `enforce_csrf_checks=True` over the HTTPS client.

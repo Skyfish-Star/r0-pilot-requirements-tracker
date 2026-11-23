@@ -423,3 +423,15 @@ def test_an_admin_without_totp_is_sent_to_enrolment_after_the_password_is_set() 
     assert client.get("/account/mfa/enrol").status_code == 200
     enrolled = signed_in_client(make_user("Admin", prefix="adm2", totp=True))
     assert enrolled.get("/items/").status_code == 200
+
+
+def test_a_login_post_without_a_csrf_token_is_refused_and_changes_nothing() -> None:
+    """Proof of the CSRF control behind the nosemgrep marker on the login form."""
+    user = make_user()
+    client = new_client(enforce_csrf_checks=True)
+    before = Session.objects.count()
+    response = client.post("/login", {"login_name": user.login_name, "password": shared_password()})
+    assert response.status_code == 403
+    assert Session.objects.count() == before
+    assert LoginFailure.objects.count() == 0
+    assert "__Host-sessionid" not in client.cookies

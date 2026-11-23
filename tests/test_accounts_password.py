@@ -310,3 +310,15 @@ def test_wrong_current_passwords_feed_the_address_throttle(breach: FakeBreachSer
     assert refused.status_code == 429
     other.refresh_from_db()
     assert other.failed_login_count == 0
+
+
+def test_a_password_post_without_a_csrf_token_is_refused_and_changes_nothing() -> None:
+    """Proof of the CSRF control behind the nosemgrep marker on the password form."""
+    user = make_user()
+    before = user.password
+    client = signed_in_client(user, enforce_csrf_checks=True)
+    response = change(client, shared_password(), new_password())
+    assert response.status_code == 403
+    user.refresh_from_db()
+    assert user.password == before
+    assert AuditLog.objects.count() == 0
