@@ -9,11 +9,14 @@ never point at a database that holds real data.
 
 from __future__ import annotations
 
+import os
 from collections.abc import Iterator
 from typing import Any
 
 import pytest
 from django.conf import settings
+
+from dbguard import check_reset_allowed
 
 SCHEMAS = ("tracker_ops", "tracker_audit")
 
@@ -31,6 +34,7 @@ def _connect() -> Any:
 def django_db_modify_db_settings(
     django_db_modify_db_settings_parallel_suffix: None,
 ) -> Iterator[None]:
+    check_reset_allowed(os.environ)
     connection = _connect()
     cursor = connection.cursor()
     for schema in SCHEMAS:
