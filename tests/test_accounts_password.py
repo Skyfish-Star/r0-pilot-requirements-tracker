@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 from django.utils import timezone
 
-from accounts.models import User
+from accounts.models import LoginFailure, LoginThrottle, User
 from accounts_support import (
     FakeBreachService,
     make_user,
@@ -257,3 +257,56 @@ def test_busy_hash_slots_answer_429_on_a_password_change(
     assert text("msg.too_many") in response.content.decode()
     user.refresh_from_db()
     assert can_log_in(user, shared_password())
+
+
+def test_four_wrong_current_passwords_then_the_right_one_changes_and_resets(
+    breach: FakeBreachService,
+) -> None:
+    user = make_user()
+    client = signed_in_client(user)
+    for _ in range(4):
+        response = change(client, "wrong-" + shared_password(), new_password())
+        assert text("msg.pw_current_wrong") in response.content.decode()
+    user.refresh_from_db()
+    assert user.failed_login_count == 4
+    assert change(client, shared_password(), new_password()).status_code == 302
+    user.refresh_from_db()
+    assert (user.failed_login_count, user.locked_until) == (0, None)
+
+
+def test_five_wrong_current_passwords_lock_the_account_and_refuse_without_hashing(
+    breach: FakeBreachService, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from accounts import views
+
+    user = make_user()
+    client = signed_in_client(user)
+    for _ in range(5):
+        change(client, "wrong-" + shared_password(), new_password())
+    user.refresh_from_db()
+    assert user.locked_until is not None
+    assert AuditLog.objects.filter(action="account_lock", target_id=user.pk).count() == 1
+    assert AuditLog.objects.filter(action="login_failure", target_id=user.pk).count() == 5
+
+    def never(*args: Any) -> Any:
+        raise AssertionError("the password must not be verified while locked")
+
+    monkeypatch.setattr(views, "verify_password", never)
+    refused = change(client, shared_password(), new_password())
+    assert refused.status_code == 429
+    assert text("msg.too_many") in refused.content.decode()
+    monkeypatch.undo()
+    assert not can_log_in(user, shared_password())  # a correct login is refused generically
+
+
+def test_wrong_current_passwords_feed_the_address_throttle(breach: FakeBreachService) -> None:
+    users = [make_user() for _ in range(10)]
+    for user in users:
+        change(signed_in_client(user), "wrong-" + shared_password(), new_password())
+    assert LoginFailure.objects.count() == 10
+    assert LoginThrottle.objects.count() == 1
+    other = make_user()
+    refused = change(signed_in_client(other), shared_password(), new_password())
+    assert refused.status_code == 429
+    other.refresh_from_db()
+    assert other.failed_login_count == 0

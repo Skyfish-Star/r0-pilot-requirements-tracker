@@ -44,9 +44,7 @@ def test_a_login_name_with_a_trailing_newline_is_refused_by_the_database() -> No
     assert _users() == 1
 
 
-@pytest.mark.parametrize(
-    "name", ["ab", "a" * 65, "has space", "tab\there", "Anonymised user 7", "ünïcode"]
-)
+@pytest.mark.parametrize("name", ["ab", "has space", "tab\there", "Anonymised user 7", "ünïcode"])
 def test_login_name_pattern_refuses_other_shapes(name: str) -> None:
     _refused(INSERT_USER, [name], "ck_user_login_name")
     assert _users() == 0
@@ -114,5 +112,31 @@ def test_address_columns_hold_four_or_sixteen_bytes(sql: str, constraint: str) -
     for length in (4, 16):
         with transaction.atomic(), connection.cursor() as cursor:
             cursor.execute(sql, [bytes([1]) * length])
-    for length in (3, 5, 15, 17):
+    for length in (3, 5, 15):
         _refused(sql, [bytes([1]) * length], constraint)
+
+
+def _too_long(sql: str, params: list[object], column: str) -> None:
+    with pytest.raises(DatabaseError) as error, transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute(sql, params)
+    text = str(error.value)
+    assert "1406" in text
+    assert column in text
+
+
+@pytest.mark.db
+def test_login_name_of_65_characters_is_refused_as_too_long() -> None:
+    _too_long(INSERT_USER, ["a" * 65], "login_name")
+    assert _users() == 0
+
+
+@pytest.mark.db
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "INSERT INTO `tracker_ops`.`login_failure` (address) VALUES (%s)",
+        "INSERT INTO `tracker_ops`.`login_throttle` (address, blocked_until) VALUES (%s, NOW(6))",
+    ],
+)
+def test_address_of_17_bytes_is_refused_as_too_long(sql: str) -> None:
+    _too_long(sql, [bytes([1]) * 17], "address")

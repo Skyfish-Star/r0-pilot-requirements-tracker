@@ -141,12 +141,21 @@ def change_password(request: HttpRequest) -> HttpResponse:
     except ValidationError:
         return _password_page(request, "msg.pw_length")
 
-    # The current password is verified before any change (SEC-014).
+    # A throttled address or a locked account is refused before any hashing, with the 429 of
+    # a busy slot (CD-05, SEC-004, SEC-005).
+    now = timezone.now()
+    if throttle.is_blocked(throttle.request_address(request), now) or (
+        user.locked_until is not None and user.locked_until > now
+    ):
+        return _password_page(request, TOO_MANY, 429)
+    # The current password is verified before any change (SEC-014). A wrong one counts like a
+    # failed login: account counter, address throttle, audit (CD-05).
     try:
         current_ok, _ = verify_password(current, user.password)
     except SlotsBusy:
         return _password_page(request, TOO_MANY, 429)
     if not current_ok:
+        TrackerBackend.register_failure(request, user, now)
         return _password_page(request, "msg.pw_current_wrong")
 
     # The breached-password check fails closed (SEC-002, ADR-012).
@@ -164,7 +173,17 @@ def change_password(request: HttpRequest) -> HttpResponse:
     user.password = new_hash
     user.must_change_password = False
     user.temp_password_expires_at = None  # ck_user_temp_expiry: only while the flag is set
-    user.save(update_fields=["password", "must_change_password", "temp_password_expires_at"])
+    user.failed_login_count = 0  # a success resets the count (SEC-004)
+    user.locked_until = None
+    user.save(
+        update_fields=[
+            "password",
+            "must_change_password",
+            "temp_password_expires_at",
+            "failed_login_count",
+            "locked_until",
+        ]
+    )
     audit.record("password_change", user, ("user", int(user.pk)))
     # Every other session ends and the current key changes (SEC-020, SEC-018).
     revoke_others(user, request.session.session_key)

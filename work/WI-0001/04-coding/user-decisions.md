@@ -17,3 +17,9 @@ Phases 0 to 3 are read-only after their gates. These are the answers the user ga
 | --- | --- | --- |
 | CD-03 | Where deployment files go (build plan Q-01) | **Under `src/deploy/`, with one multi-stage `Dockerfile`.** The Caddy configuration, the backup job and the deploy scripts (`verify_release`, `restore_verify`) live under `src/deploy/`, which `code_paths` already guards. The three images (app, image worker, backup) are separate targets of one `Dockerfile`. `ssdlc.json` is unchanged. |
 | CD-04 | Compose-stack tests in phase 4 (build plan Q-02) | **On the GitHub Actions runner.** A separate CI job builds the images and runs the compose stack on the runner's Docker for TC-197 and TC-202, then tears it down. Nothing is deployed to the NAS or anywhere else. |
+
+## Answers during INC-03 (2026-11-23)
+
+| ID | Topic | User decision |
+| --- | --- | --- |
+| CD-05 | Wrong current password on change password (API-006) | **It counts toward the account lockout and the per-address throttle, like a failed login.** The design counts only login, TOTP and recovery-code failures, which would let someone holding a stolen session guess the current password at up to 300 requests a minute. Five wrong current passwords in a row lock the account for 15 minutes (SEC-004), and each one also feeds the per-address throttle (SEC-005). While the account is locked, API-006 refuses without verifying the password. This adds to the design; it removes nothing. |

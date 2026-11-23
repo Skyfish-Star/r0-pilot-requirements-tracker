@@ -96,6 +96,11 @@ class TrackerBackend:
             User.objects.filter(pk=user.pk).update(**changes)
 
     @staticmethod
+    def register_failure(request: HttpRequest, user: User, now: datetime) -> None:
+        """Count a wrong password outside the login form (API-006, CD-05) like a failed login."""
+        TrackerBackend._failed(request, user, now)
+
+    @staticmethod
     def _failed(request: HttpRequest, user: User | None, now: datetime) -> None:
         address = throttle.request_address(request)
         target = ("user", int(user.pk)) if user is not None else None

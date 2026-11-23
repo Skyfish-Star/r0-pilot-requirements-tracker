@@ -21,7 +21,14 @@ from accounts.passwords import hash_password
 from sessions_app.store import SessionStore
 from tracker.messages import TEXT
 
-HTTPS: dict[str, Any] = {"wsgi.url_scheme": "https"}
+
+class HttpsClient(Client):
+    """A test client whose every request is HTTPS, so the real SECURE_SSL_REDIRECT, the Secure
+    session cookie and the CSRF origin check of the production settings are exercised."""
+
+    def generic(self, method: str, path: str, *args: Any, **kwargs: Any) -> Any:
+        kwargs["secure"] = True
+        return super().generic(method, path, *args, **kwargs)
 
 
 @functools.cache
@@ -66,7 +73,7 @@ def make_user(
 
 
 def new_client(**kwargs: Any) -> Client:
-    return Client(**HTTPS, **kwargs)
+    return HttpsClient(**kwargs)
 
 
 def session_for(user: User) -> str:
