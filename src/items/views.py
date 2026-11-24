@@ -469,8 +469,6 @@ def item_status(request: HttpRequest, item_id: int) -> HttpResponse:
     if "to" in form.errors:
         return render_error(request, 400, MESSAGES["msg.err_400"])
     to = request.POST["to"]
-    if not allowed_transition(request.user, item, to):
-        return _transition_refused(request, item)
     if "version" in form.errors:
         return render_error(request, 400, MESSAGES["msg.err_400"])
     try:

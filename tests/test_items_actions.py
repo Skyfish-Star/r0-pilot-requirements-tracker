@@ -642,14 +642,25 @@ def test_a_policy_refusal_wins_over_an_invalid_value_and_an_unknown_item_over_bo
     assert anonymous.post(f"/items/{item.pk}/status", {"to": "In progress"}).status_code == 302
 
 
-def test_a_pair_outside_the_table_wins_over_a_bad_version_and_a_bad_value_over_stale() -> None:
+def test_a_bad_value_or_version_is_a_400_before_a_stale_version_is_a_409() -> None:
     item = make_item(reporter())
     client = client_for(triager())
-    assert move(client, item, "Completed", version="abc").status_code == 403
+    assert move(client, item, "Completed", version="abc").status_code == 400  # CD-07
+    assert move(client, item, "Completed", version="9").status_code == 409  # stale before the table
     assert move(client, item, "Done", version="1").status_code == 400
     assert move(client, item, "In progress", version="abc").status_code == 400
     assert set_priority(client, item, "Urgent", version="7").status_code == 400  # not 409
     assert set_assignee(client, item, "abc", version="7").status_code == 400
+
+
+def test_a_forbidden_pair_with_the_current_version_is_403_with_the_message_and_an_audit_entry() -> (
+    None
+):
+    item = make_item(reporter())
+    response = move(client_for(triager()), item, "Completed", version=1)
+    assert response.status_code == 403 and TRANSITION_REFUSED in body_of(response)
+    assert len(audit_rows("access_denied")) == 1 and not audit_rows("status_change")
+    assert stored(item).status == "New" and stored(item).version == 1
 
 
 @pytest.mark.tc("TC-267")
