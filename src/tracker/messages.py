@@ -55,7 +55,31 @@ TEXT: Final = {
     "msg.confirm_tick": 'Tick "I confirm" to anonymise this account.',
     "msg.enable_anonymised": "An anonymised account cannot be enabled again.",
     "msg.anon_refused": "Only a disabled account that is not yet anonymised can be anonymised.",
+    # Items (MOD-006, INC-07). `msg.list_empty`, `msg.filter_empty` and `msg.no_assignee` /
+    # `msg.no_attachments` are fixed by REQ-054, REQ-055 and REQ-056, `msg.assignee_disabled` by
+    # REQ-059 and REQ-044. Texts with a placeholder are filled by `fill()` from values the server
+    # chose (field labels, an error ID), never from the request.
+    "msg.list_empty": "No items yet.",
+    "msg.filter_empty": "No items match this filter.",
+    "msg.no_assignee": "No assignee",
+    "msg.no_attachments": "No attachments",
+    "msg.assignee_disabled": "{name} (disabled)",
+    "msg.read_only": "You can view this item but not change it.",
+    "msg.field_required": "{field} is required.",
+    "msg.field_too_long": "{field} must be at most {n} characters.",
+    "msg.bug_only": "Bug details apply to type Bug only. Clear {fields} or change the type.",
+    "msg.save_failed": (
+        "The item could not be saved because of a server error. Your input is still in the "
+        "form. Try again. Error ID: {id}"
+    ),
+    "msg.item_created": "Item captured.",
+    "msg.item_saved": "Item saved.",
 }
+
+
+def fill(key: str, **values: object) -> str:
+    """The text of a message key with its placeholders filled by server-chosen values."""
+    return TEXT[key].format(**values)
 
 
 def text_for(key: str | None) -> str | None:

@@ -22,6 +22,8 @@ PW_CHANGE_URL = "/account/password"
 ENROL_URL = "/account/mfa/enrol"
 END_OTHERS_URL = "/account/sessions/end-others"
 USERS_URL = "/manage/users/"
+ITEMS_URL = "/items/"
+CAPTURE_URL = "/items/new"
 
 
 def account_menu(request: HttpRequest) -> dict[str, Any]:
@@ -38,6 +40,8 @@ def account_menu(request: HttpRequest) -> dict[str, Any]:
         menu["change_password_url"] = PW_CHANGE_URL
         menu["enrol_url"] = ENROL_URL
         menu["end_others_url"] = END_OTHERS_URL
+        menu["items_url"] = ITEMS_URL  # the nav links "Items" and "Capture item" of SCR-005
+        menu["capture_url"] = CAPTURE_URL
         if can(user, "manage_users"):
             menu["users_url"] = USERS_URL  # the Admin entry of SCR-005
     return {"account": menu}

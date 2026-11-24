@@ -6,9 +6,9 @@ the other tests have no TC. They need MariaDB, so they run in CI (CD-01) and are
 locally with ``-m "not db"``. The ledger tests without a database are in ``test_privacy_ledger.py``.
 Every value is generated; the ledger file of each test is a temporary one.
 
-Two spots follow the design and not the wording of a test case, and say so where they occur:
-TC-043 and TC-048 name items of the accounts, and the item tables come with INC-07; the
-"items stay" half of those cases is added there.
+TC-043, TC-048 and TC-050 name items of the accounts. Since INC-07 the item tables exist, so
+each of the three also checks that the items of the account stay as they were (the account row is
+changed, never deleted, and ``fk_item_reporter`` and ``fk_item_assignee`` are ``RESTRICT``).
 """
 
 from __future__ import annotations
@@ -55,6 +55,9 @@ from admin_support import (
     token_rows,
 )
 from audit.models import AuditLog
+from items.models import Item
+from items_support import make_item
+from items_support import snapshot as item_snapshot
 from privacy import ledger
 from sessions_app import tokens
 from sessions_app.models import ActionToken, Session
@@ -246,9 +249,11 @@ def test_temporary_passwords_expire_after_24_hours_for_creation_and_for_reset(cl
 
 @pytest.mark.tc("TC-043")
 def test_a_disabled_account_shows_as_disabled_and_its_sessions_end() -> None:
-    """The two items of REP stay (their foreign keys are untouched); added with INC-07."""
+    """REP has 2 items; after the disable both are still there with REP as reporter."""
     admin = make_admin()
     rep = make_user("Reporter", prefix="rep")
+    items = [make_item(rep, title=f"item of REP {n}") for n in (1, 2)]
+    before = [item_snapshot(item) for item in items]
     key = session_for(rep)
     client = admin_client(admin)
     response = act(client, rep, "disable", confirm_token(client, rep, "disable"))
@@ -258,6 +263,14 @@ def test_a_disabled_account_shows_as_disabled_and_its_sessions_end() -> None:
     assert not Session.objects.filter(user_id=rep.pk).exists()  # SEC-021
     body = client.get(LIST).content.decode()
     assert "<td>Disabled</td>" in row_of(body, rep.login_name)
+    assert [item_snapshot(item) for item in items] == before  # the 2 items are unchanged
+    assert set(Item.objects.filter(reporter_id=rep.pk).values_list("pk", flat=True)) == {
+        item.pk for item in items
+    }
+    listing = client.get("/").content.decode()
+    assert all(item.title in listing for item in items)
+    page = client.get(f"/items/{items[0].pk}/").content.decode()
+    assert f'<dd class="col-sm-9">{rep.display_name}</dd>' in page  # still the reporter
     stale = signed_in_client(rep, key=key).get("/")
     assert stale.status_code == 302 and stale["Location"].startswith("/login")
     assert login(rep).status_code == 200  # the login is refused
@@ -297,6 +310,9 @@ def test_anonymise_replaces_the_names_deletes_the_credentials_and_refuses_the_re
     untouched = make_user("Triager", prefix="tri", is_enabled=False)
     recovery.issue(rep)
     session_for(rep)
+    reported = make_item(rep, title="reported by REP")
+    assigned = make_item(enabled, title="assigned to REP", assignee=rep)
+    items_before = [item_snapshot(reported), item_snapshot(assigned)]
     client = admin_client(admin)
 
     token = confirm_token(client, rep, "anonymise")
@@ -316,6 +332,14 @@ def test_anonymise_replaces_the_names_deletes_the_credentials_and_refuses_the_re
     assert (entry.actor_user_id, entry.target_type, entry.target_id) == (admin.pk, "user", rep.pk)
     assert [uid for uid, _ in ledger.read_all()] == [rep.pk]
     assert ledger_file.read_text(encoding="utf-8").count("\n") == 1
+    # The items stay with the account row as reporter and assignee, unchanged, and now show the
+    # placeholder (REQ-044).
+    assert [item_snapshot(reported), item_snapshot(assigned)] == items_before
+    assert (reported.reporter_id, assigned.assignee_id) == (rep.pk, rep.pk)
+    reporter_page = client.get(f"/items/{reported.pk}/").content.decode()
+    assert f'<dd class="col-sm-9">{placeholder}</dd>' in reporter_page
+    assignee_page = client.get(f"/items/{assigned.pk}/").content.decode()
+    assert f'<dd class="col-sm-9">{placeholder} (disabled)</dd>' in assignee_page
 
     entries = audit_count()
     for account in (enabled, rep):  # an enabled account, then the same one again
@@ -337,9 +361,11 @@ def test_anonymise_replaces_the_names_deletes_the_credentials_and_refuses_the_re
 
 @pytest.mark.tc("TC-050")
 def test_a_disabled_account_can_be_enabled_again_and_an_anonymised_one_cannot() -> None:
-    """The items of REP stay unchanged (nothing here touches them); added with INC-07."""
+    """The items of REP are unchanged by the disable state, the enable and the login."""
     admin = make_admin()
     rep = make_user("Reporter", prefix="rep", is_enabled=False)
+    items = [make_item(rep, title="REP item"), make_item(admin, title="assigned", assignee=rep)]
+    before = [item_snapshot(item) for item in items]
     placeholder = User.objects.create(
         login_name="Anonymised user 9",
         display_name="Anonymised user 9",
@@ -354,6 +380,8 @@ def test_a_disabled_account_can_be_enabled_again_and_an_anonymised_one_cannot() 
     assert (enabled.status_code, enabled["Location"]) == (302, UPDATED)
     signed = login(rep)  # the old password
     assert (signed.status_code, signed["Location"]) == (302, "/")
+    assert [item_snapshot(item) for item in items] == before  # the items are unchanged
+    assert (items[0].reporter_id, items[1].assignee_id) == (rep.pk, rep.pk)
     entry = AuditLog.objects.get(action="user_enable")
     assert (entry.actor_user_id, entry.target_id) == (admin.pk, rep.pk)
 

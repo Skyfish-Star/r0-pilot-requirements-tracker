@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load itemtags %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block content %}
+  <h1 class="h3">{{ item.title }}</h1>
+  <dl class="row">
+    <dt class="col-sm-3">Type</dt><dd class="col-sm-9">{{ item.type|capfirst }}</dd>
+    <dt class="col-sm-3">Priority</dt><dd class="col-sm-9">{{ item.priority.name }}</dd>
+    <dt class="col-sm-3">Status</dt><dd class="col-sm-9">{{ item.status }}</dd>
+    <dt class="col-sm-3">Rank position</dt><dd class="col-sm-9">{{ item.level_rank }}</dd>
+    <dt class="col-sm-3">Reporter</dt><dd class="col-sm-9">{{ item.reporter.display_name }}</dd>
+    <dt class="col-sm-3">Assignee</dt><dd class="col-sm-9">{{ item.assignee|assignee_label }}</dd>
+    <dt class="col-sm-3">Created</dt><dd class="col-sm-9"><time datetime="{{ item.created_at|utc_iso }}">{{ item.created_at|utc_text }}</time> <span class="text-body-secondary">(UTC: {{ item.created_at|utc_text }})</span></dd>
+    <dt class="col-sm-3">Updated</dt><dd class="col-sm-9"><time datetime="{{ item.updated_at|utc_iso }}">{{ item.updated_at|utc_text }}</time> <span class="text-body-secondary">(UTC: {{ item.updated_at|utc_text }})</span></dd>
+    <dt class="col-sm-3">Description</dt><dd class="col-sm-9 prewrap">{{ item.description }}</dd>
+  </dl>
+  {% if item.type == "bug" %}
+  <section aria-labelledby="bug-details">
+    <h2 class="h5" id="bug-details">Bug details</h2>
+    {% for label, text in bug_details %}
+    <h3 class="h6">{{ label }}</h3>
+    <p class="prewrap">{% if text %}{{ text }}{% else %}Not provided{% endif %}</p>
+    {% endfor %}
+  </section>
+  {% endif %}
+  <section aria-labelledby="actions-heading" class="mb-4">
+    <h2 class="h5" id="actions-heading">Actions</h2>
+    {% if can_edit %}<a class="btn btn-outline-primary" href="/items/{{ item.pk }}/edit">Edit</a>{% endif %}
+    {% if read_only %}<p class="mb-0">{{ read_only_text }}</p>{% endif %}
+  </section>
+  <section aria-labelledby="attachments-heading">
+    <h2 class="h5" id="attachments-heading">Attachments</h2>
+    <p>{{ no_attachments_text }}</p>
+  </section>
+  <p><a href="/items/">Back to the item list</a></p>
+{% endblock %}

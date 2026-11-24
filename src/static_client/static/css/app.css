@@ -99,3 +99,9 @@
 .table-responsive {
   overflow: hidden;
 }
+
+/* Text the user typed: keep line breaks (item description, bug details, current values). */
+.prewrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

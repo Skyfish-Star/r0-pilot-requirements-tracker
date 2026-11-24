@@ -1,0 +1,15 @@
+{% if f.editable %}
+    <div class="mb-3">
+      <label class="form-label" for="id_{{ f.name }}">{{ f.label }}</label>
+      {% if f.long %}<textarea class="form-control{% if f.invalid %} is-invalid{% endif %}" name="{{ f.name }}" id="id_{{ f.name }}" rows="{% if f.name == 'description' %}8{% else %}4{% endif %}" maxlength="{{ f.limit }}" aria-describedby="hint_{{ f.name }}"{% if f.invalid %} aria-invalid="true"{% endif %}{% if f.name == 'description' %} required{% endif %}>
+{{ f.value }}</textarea>{% else %}<input class="form-control{% if f.invalid %} is-invalid{% endif %}" type="text" name="{{ f.name }}" id="id_{{ f.name }}" maxlength="{{ f.limit }}" value="{{ f.value }}" aria-describedby="hint_{{ f.name }}"{% if f.invalid %} aria-invalid="true"{% endif %} required>{% endif %}
+      <div id="hint_{{ f.name }}" class="form-text">Up to {{ f.limit }} characters</div>
+      {% if f.error %}<div class="text-danger" id="err_{{ f.name }}">{{ f.error }}</div>{% endif %}
+      {% if f.current is not None %}<p class="form-text mb-0">Current value: <span class="prewrap">{{ f.current }}</span></p>{% endif %}
+    </div>
+{% else %}
+    <div class="mb-3">
+      <div class="form-label">{{ f.label }}</div>
+      <p class="prewrap mb-0">{{ f.value }}</p>
+    </div>
+{% endif %}

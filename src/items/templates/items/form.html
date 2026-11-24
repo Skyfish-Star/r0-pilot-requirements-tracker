@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == "capture" %}Capture item{% else %}Edit item{% endif %}{% endblock %}
+{% block notice %}<div id="notice-area" role="status" aria-live="polite">{% if banner %}<p class="alert {% if banner_kind == 'stale' %}alert-warning{% else %}alert-danger{% endif %}">{{ banner }}{% if banner_kind == "stale" %} <a href="/items/{{ item.pk }}/">Reload the latest version</a>{% endif %}</p>{% endif %}</div>{% endblock %}
+{% block content %}
+  <h1 class="h3">{% if mode == "capture" %}Capture item{% else %}Edit item{% endif %}</h1>
+  {% if summary %}<div class="alert alert-danger" role="alert" tabindex="-1"><ul class="mb-0">{% for entry in summary %}<li><a href="#{{ entry.anchor }}">{{ entry.text }}</a></li>{% endfor %}</ul></div>{% endif %}
+  <form method="post" action="{{ action }}" class="col-lg-8 px-0">{% csrf_token %}{% if mode == "edit" %}<input type="hidden" name="version" value="{{ version }}">{% endif %}{# nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token #}
+    {% include "items/_field.html" with f=fields.title %}
+    {% include "items/_field.html" with f=fields.description %}
+    {% if fields.type.editable %}
+    <fieldset class="mb-3"><legend class="form-label fs-6">Type</legend>
+      {% for type in types %}<div class="form-check"><input class="form-check-input{% if fields.type.invalid %} is-invalid{% endif %}" type="radio" name="type" id="{% if forloop.first %}id_type{% else %}id_type_{{ type }}{% endif %}" value="{{ type }}"{% if fields.type.value == type %} checked{% endif %} required><label class="form-check-label" for="{% if forloop.first %}id_type{% else %}id_type_{{ type }}{% endif %}">{{ type|capfirst }}</label></div>{% endfor %}
+      {% if fields.type.error %}<div class="text-danger">{{ fields.type.error }}</div>{% endif %}
+      {% if fields.type.current is not None %}<p class="form-text mb-0">Current value: {{ fields.type.current|capfirst }}</p>{% endif %}
+    </fieldset>
+    {% else %}
+    <div class="mb-3"><div class="form-label">Type</div><p class="mb-0">{{ fields.type.value|capfirst }}</p></div>
+    {% endif %}
+    {% if mode == "capture" %}
+    <div class="mb-3">
+      <label class="form-label" for="id_priority">Priority</label>
+      <select class="form-select{% if fields.priority.invalid %} is-invalid{% endif %}" name="priority" id="id_priority" required>
+        <option value=""{% if not fields.priority.value %} selected{% endif %}>Choose a priority</option>
+        {% for level in priorities %}<option value="{{ level }}"{% if fields.priority.value == level %} selected{% endif %}>{{ level }}</option>{% endfor %}
+      </select>
+      {% if fields.priority.error %}<div class="text-danger">{{ fields.priority.error }}</div>{% endif %}
+    </div>
+    {% endif %}
+    <fieldset class="mb-3"><legend class="form-label fs-6">Bug details (only for type Bug, all optional)</legend>
+      {% include "items/_field.html" with f=fields.bug_steps %}
+      {% include "items/_field.html" with f=fields.bug_expected %}
+      {% include "items/_field.html" with f=fields.bug_actual %}
+    </fieldset>
+    <button type="submit" class="btn btn-primary">{% if mode == "capture" %}Capture item{% else %}Save changes{% endif %}</button>
+    <a class="btn btn-link" href="{{ cancel_url }}">Cancel</a>
+  </form>
+{% endblock %}

@@ -19,6 +19,7 @@ INSTALLED_APPS = [
     "sessions_app",
     "audit",
     "accounts",
+    "items",
     "usermgmt",
 ]
 

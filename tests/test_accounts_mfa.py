@@ -6,8 +6,8 @@ are the planned cases; the other tests have no TC and check the lockout and thro
 MariaDB, so they run in CI (CD-01) and are deselected locally with ``-m "not db"``. TC-213 and
 TC-214 are in ``test_accounts_mfa_units.py``. Every value is generated.
 
-The item list (INC-07) does not exist yet: ``urls_accounts`` supplies a declared stand-in for
-``/`` and ``/items/``, so "reaches the item list" is checked against that page.
+Since INC-07 the item list behind ``/`` and ``/items/`` is the real one (the INC-03 stand-ins of
+``urls_accounts`` are gone), so "reaches the item list" is checked against the real page.
 """
 
 from __future__ import annotations

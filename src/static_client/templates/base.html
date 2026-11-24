@@ -18,6 +18,7 @@
     <div class="container">
       {% block brand %}<a class="navbar-brand" href="/">Requirements Tracker</a>{% endblock %}
       {% block nav %}{% endblock %}
+      {% if account.items_url %}<a class="nav-link" href="{{ account.items_url }}">Items</a><a class="nav-link" href="{{ account.capture_url }}">Capture item</a>{% endif %}
       {% if account.users_url %}<a class="nav-link" href="{{ account.users_url }}">Users</a>{% endif %}
       {% if account %}
       <details class="account-menu ms-auto">

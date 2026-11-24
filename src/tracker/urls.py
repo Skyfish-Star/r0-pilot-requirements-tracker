@@ -7,6 +7,7 @@ neither is routed here.
 from django.urls import URLPattern, URLResolver, path
 
 from accounts import views as account_views
+from items import views as item_views
 from usermgmt import actions as usermgmt_actions
 from usermgmt import views as usermgmt_views
 
@@ -23,6 +24,12 @@ urlpatterns: list[URLPattern | URLResolver] = [
         account_views.end_other_sessions,
         name="end_other_sessions",
     ),
+    # Items (MOD-006, INC-07): list, capture, view, edit. Each view declares its policy action.
+    path("", item_views.item_list, name="home"),
+    path("items/", item_views.item_list, name="item_list"),
+    path("items/new", item_views.item_capture, name="item_capture"),
+    path("items/<int:item_id>/", item_views.item_view, name="item_view"),
+    path("items/<int:item_id>/edit", item_views.item_edit, name="item_edit"),
     # Admin user screens (MOD-005); each view declares the ``manage_users`` policy action.
     path("manage/users/", usermgmt_views.user_list, name="user_list"),
     path("manage/users/new", usermgmt_views.user_create, name="user_create"),

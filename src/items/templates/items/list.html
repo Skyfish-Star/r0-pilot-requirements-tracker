@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Items{% endblock %}
+{% block notice %}{% endblock %}
+{% block content %}
+  <h1 class="h3">Items</h1>
+  <p><a class="btn btn-primary" href="/items/new">Capture item</a></p>
+  <form method="get" action="/items/" class="row g-2 align-items-end mb-3" hx-get="/items/" hx-target="#item-list" hx-swap="outerHTML" hx-push-url="true">
+    <div class="col-auto">
+      <label class="form-label" for="id_status">Status</label>
+      <select class="form-select" name="status" id="id_status">
+        <option value=""{% if not status %} selected{% endif %}>All</option>
+        {% for value in statuses %}<option value="{{ value }}"{% if status == value %} selected{% endif %}>{{ value }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-auto">
+      <label class="form-label" for="id_type">Type</label>
+      <select class="form-select" name="type" id="id_type">
+        <option value=""{% if not type %} selected{% endif %}>All</option>
+        {% for value in types %}<option value="{{ value }}"{% if type == value %} selected{% endif %}>{{ value|capfirst }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-auto">
+      <button type="submit" class="btn btn-primary">Apply filter</button>
+      <a class="btn btn-link" href="/items/">Clear filters</a>
+    </div>
+  </form>
+  {% include "items/_list.html" %}
+{% endblock %}

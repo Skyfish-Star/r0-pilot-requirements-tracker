@@ -5,8 +5,8 @@ check the lockout, the address throttle, the slot guard, session rotation and th
 that INC-03 builds. They need MariaDB, so they run in CI (CD-01) and are deselected locally with
 ``-m "not db"``. Every value is generated.
 
-The item list (INC-07) does not exist yet: ``urls_accounts`` supplies declared stand-ins for
-``/`` and ``/items/``, so "the next GET answers 200" is checked against a stand-in page.
+Since INC-07 the item list behind ``/`` and ``/items/`` is the real one (the INC-03 stand-ins of
+``urls_accounts`` are gone), so "the next GET answers 200" is checked against the real list.
 """
 
 from __future__ import annotations
@@ -36,6 +36,7 @@ from accounts_support import (
     without_csrf,
 )
 from audit.models import AuditLog
+from items_support import make_item
 from sessions_app.models import Session
 
 pytestmark = [
@@ -92,9 +93,14 @@ def test_login_without_mfa_opens_a_session_and_the_next_page_loads() -> None:
     assert response.status_code == 302
     assert response["Location"] == "/"
     assert Session.objects.filter(user_id=user.pk).count() == 1
+    item = make_item(user, title="A title for the list of TC-001")
     page = client.get("/")
     assert page.status_code == 200
-    assert "<h1>Items</h1>" in page.content.decode()
+    body = page.content.decode()
+    # The real item list (INC-07): its heading, its table and the stored item. The INC-03 stand-in
+    # check `<h1>Items</h1>` is replaced; this one is stricter.
+    assert '<h1 class="h3">Items</h1>' in body
+    assert "Items, ordered by priority and rank" in body and item.title in body
     assert AuditLog.objects.filter(action="login_success", actor_user_id=user.pk).count() == 1
 
 
