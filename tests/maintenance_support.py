@@ -28,9 +28,6 @@ from django.db.backends.base.base import BaseDatabaseWrapper
 from attachments import files
 from attachments.models import PurgeQueueEntry
 
-# The real connection check, kept before any test case patches it (see ``maintenance_accounts``).
-_REAL_ENSURE_CONNECTION = BaseDatabaseWrapper.ensure_connection
-
 OPS_ALIAS = "maint_test"
 AUDIT_ALIAS = "audit_retention_test"
 _ACCOUNTS = (
@@ -45,9 +42,34 @@ def _drop_accounts() -> None:
             cursor.execute("DROP USER IF EXISTS %s@'%%'", [user])
 
 
+def allow_job_aliases(monkeypatch: pytest.MonkeyPatch, django_db_blocker: Any) -> None:
+    """Let the two job aliases connect inside a Django test case (undone by ``monkeypatch``).
+
+    ``BaseDatabaseWrapper.ensure_connection`` is wrapped twice while a database test runs:
+    pytest-django swaps it for a blocker or for the real method (``unblock``), and Django's test
+    case wraps whatever is there with a check that refuses undeclared aliases. The real method is
+    the one pytest-django saved (``django_db_blocker._real_ensure_connection``): reading the
+    class attribute at import time would return the blocker instead.
+    """
+    real = django_db_blocker._real_ensure_connection
+    assert real is not None and real is not django_db_blocker._blocking_wrapper
+    guarded = BaseDatabaseWrapper.ensure_connection
+
+    def ensure_connection(self: Any, *args: Any, **kwargs: Any) -> None:
+        if self.alias in (OPS_ALIAS, AUDIT_ALIAS):
+            real(self, *args, **kwargs)
+        else:
+            guarded(self, *args, **kwargs)
+
+    monkeypatch.setattr(BaseDatabaseWrapper, "ensure_connection", ensure_connection)
+
+
 @pytest.fixture
 def maintenance_accounts(
-    transactional_db: None, settings: Any, monkeypatch: pytest.MonkeyPatch
+    transactional_db: None,
+    settings: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    django_db_blocker: Any,
 ) -> Iterator[None]:
     """Accounts with the grants of ``maint`` and ``audit_retention``; the jobs connect with them.
 
@@ -57,15 +79,7 @@ def maintenance_accounts(
     for it, before the fixture can add them). The refusal is lifted for these two aliases only:
     every other alias keeps Django's check.
     """
-    guarded = BaseDatabaseWrapper.ensure_connection
-
-    def ensure_connection(self: Any, *args: Any, **kwargs: Any) -> None:
-        if self.alias in (OPS_ALIAS, AUDIT_ALIAS):
-            _REAL_ENSURE_CONNECTION(self, *args, **kwargs)
-        else:
-            guarded(self, *args, **kwargs)
-
-    monkeypatch.setattr(BaseDatabaseWrapper, "ensure_connection", ensure_connection)
+    allow_job_aliases(monkeypatch, django_db_blocker)
     _drop_accounts()
     password = secrets.token_urlsafe(24)
     with connection.cursor() as cursor:
