@@ -605,7 +605,7 @@ def test_the_second_parallel_upload_under_htmx_is_the_too_many_fragment(
     second = upload(client_for(rep), item, png(), htmx=True)
     assert_fragment(second, 429, TOO_MANY)
     worker.release.set()
-    assert first.result().status_code == 200  # HX-Redirect to the item page (panel: INC-11)
+    assert first.result().status_code == 200  # the attachments panel (INC-11)
 
 
 # --- TC-249 and TC-258: the worker is absent --------------------------------------------------
@@ -739,11 +739,17 @@ def test_a_plain_upload_redirects_to_the_item_page_that_shows_the_notice_once(
     assert TEXT["msg.attachment_uploaded"] in notice_area(page)
 
 
-def test_an_htmx_upload_redirects_the_browser_to_the_item_page(worker: WorkerStub) -> None:
+def test_an_htmx_upload_answers_the_attachments_panel_with_the_notice(worker: WorkerStub) -> None:
+    # INC-11 correction: the interim ``HX-Redirect`` answer of INC-10 is replaced by the panel
+    # fragment that the design names (API-018, SCR-010, DC-006).
     item = make_item(reporter())
     response = upload(client_for(triager()), item, png(), htmx=True)
     assert response.status_code == 200
-    assert response["HX-Redirect"] == f"/items/{item.pk}/?notice=attachment_uploaded"
+    assert "HX-Redirect" not in response
+    body = body_of(response)
+    assert body.count(TEXT["msg.attachment_uploaded"]) == 1 and 'id="attachments-panel"' in body
+    row = Attachment.objects.get(item_id=item.pk)
+    assert f"/items/{item.pk}/attachments/{row.pk}/inline" in body
 
 
 # --- TC-329: two uploads race for the fifth place ----------------------------------------------

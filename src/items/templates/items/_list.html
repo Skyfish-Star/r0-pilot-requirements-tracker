@@ -1,6 +1,6 @@
 {% load itemtags %}
 <div id="item-list">
-  <div id="notice-area" role="status" aria-live="polite">{% if notice_text %}<p class="alert alert-info">{{ notice_text }}</p>{% endif %}</div>
+  {% if not landing %}{% include "_notice.html" %}{% endif %}
   {% if not has_items %}
   <p>{{ empty_text }}</p>
   {% else %}
@@ -11,7 +11,7 @@
         <tr><th scope="col">Priority</th><th scope="col">Rank</th><th scope="col">Title</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Assignee</th><th scope="col">Updated</th>{% if show_move %}<th scope="col">Move</th>{% endif %}</tr>
       </thead>
       {% for level in levels %}
-      {% include "items/_level.html" %}
+      {% include "items/_level.html" with notice_text=None error_text=None %}
       {% endfor %}
     </table>
   </div>

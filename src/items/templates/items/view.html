@@ -14,9 +14,6 @@
   </section>
   {% endif %}
   {% include "items/_actions.html" %}
-  <section aria-labelledby="attachments-heading">
-    <h2 class="h5" id="attachments-heading">Attachments</h2>
-    <p>{{ no_attachments_text }}</p>
-  </section>
+  {% include "attachments/_panel.html" %}
   <p><a href="/items/">Back to the item list</a></p>
 {% endblock %}

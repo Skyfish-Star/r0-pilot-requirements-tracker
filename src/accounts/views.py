@@ -65,7 +65,16 @@ def _render(
 def _login_page(
     request: HttpRequest, next_value: str, message_key: str | None, status: int = 200
 ) -> HttpResponse:
-    context = {"next": next_value, "message": text_for(message_key)}
+    # The reasons of the query string are confirmations (role "status"); a failed login and a
+    # throttle are errors (role "alert"). Both keys are always set, so the ``?notice=`` text of
+    # the context processor never shows on this page.
+    is_error = message_key in (LOGIN_FAILED, TOO_MANY)
+    text = text_for(message_key)
+    context = {
+        "next": next_value,
+        "notice_text": None if is_error else text,
+        "error_text": text if is_error else None,
+    }
     return _render(request, "accounts/login.html", context, status)
 
 
@@ -305,7 +314,7 @@ def _enrol_page(
     """Render SCR-004: the start form, the secret with its QR, or the recovery codes (once)."""
     user: User = request.user
     context: dict[str, Any] = {
-        "message": text_for(message_key),
+        "error_text": text_for(message_key),
         "forced_message": text_for("msg.must_enrol") if user.must_enrol_mfa else None,
         "codes": codes,
         "recovery_text": text_for("msg.recovery_once"),

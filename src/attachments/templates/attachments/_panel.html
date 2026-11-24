@@ -1,0 +1,30 @@
+<section id="attachments-panel" aria-labelledby="attachments-heading" class="mb-4">
+  <h2 class="h5" id="attachments-heading">Attachments ({{ panel.count|default:0 }} of {{ panel.limit|default:5 }})</h2>
+  {% if not panel.rows %}<p>{{ no_attachments_text }}</p>{% endif %}
+  <ul class="list-group mb-3">
+    {% for row in panel.rows %}
+    <li class="list-group-item d-flex flex-wrap gap-3 align-items-center">
+      <img class="img-thumbnail" src="/items/{{ item.pk }}/attachments/{{ row.id }}/inline" alt="Attachment {{ row.number }} of {{ item.title }}" width="160" loading="lazy">
+      <a href="/items/{{ item.pk }}/attachments/{{ row.id }}/download">Download<span class="visually-hidden"> attachment {{ row.number }}</span></a>
+      {% if row.can_remove %}
+      <form method="post" action="/items/{{ item.pk }}/attachments/{{ row.id }}/remove" hx-post="/items/{{ item.pk }}/attachments/{{ row.id }}/remove" hx-target="#attachments-panel" hx-swap="outerHTML">{% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-outline-danger">Remove<span class="visually-hidden"> attachment {{ row.number }}</span></button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% if panel.show_upload %}
+  <form method="post" action="/items/{{ item.pk }}/attachments" enctype="multipart/form-data" hx-post="/items/{{ item.pk }}/attachments" hx-encoding="multipart/form-data" hx-target="#attachments-panel" hx-swap="outerHTML" hx-indicator="#upload-wait">{% csrf_token %}
+    <div class="mb-2">
+      <label class="form-label" for="id_file">Image file</label>
+      <input class="form-control" type="file" name="file" id="id_file" accept="{{ panel.accept }}" aria-describedby="file-help" required>
+      <div id="file-help" class="form-text">PNG, JPEG, WebP or GIF, up to 10 MB (10,000,000 bytes). At most 5 attachments.</div>
+    </div>
+    <button type="submit" class="btn btn-primary">Upload</button>
+    <span id="upload-wait" class="htmx-indicator ms-2">Uploading, please wait</span>
+  </form>
+  {% elif panel.show_full %}
+  <p>{{ upload_count_text }}</p>
+  {% endif %}
+</section>

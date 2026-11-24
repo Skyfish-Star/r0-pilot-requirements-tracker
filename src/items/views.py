@@ -34,6 +34,7 @@ from django.http import (
 from django.shortcuts import render
 
 from accounts.models import User
+from attachments.panel import panel_context
 from audit.writer import record_after_refusal
 from items import rank, service
 from items.forms import (
@@ -336,6 +337,7 @@ def item_view(request: HttpRequest, item_id: int) -> HttpResponse:
         return refused
     item: Item = request.policy_item
     context = _action_context(request.user, item)
+    context.update(panel_context(request.user, item))  # the attachments panel (SCR-010)
     context["bug_details"] = [
         ("Steps to reproduce", item.bug_steps),
         ("Expected behaviour", item.bug_expected),
@@ -442,9 +444,9 @@ def _answer(request: HttpRequest, item_id: int, notice: str, action_text: str) -
         suffix = f"?notice={notice}" if notice else ""
         return HttpResponseRedirect(f"/items/{item_id}/{suffix}")
     item = _fresh_item(item_id)
-    response = render(
-        request, "items/_actions_response.html", _action_context(request.user, item, action_text)
-    )
+    context = _action_context(request.user, item, action_text)
+    context.update({"notice_text": None, "error_text": None})  # the notice area is cleared
+    response = render(request, "items/_actions_response.html", context)
     response["Cache-Control"] = "no-store"
     return response
 
@@ -577,6 +579,8 @@ def _rank_answer(
         "level": {"name": name, "priority_id": saved.priority_id, "items": rows},
         "show_move": True,
         "move_text": text,
+        "notice_text": None,
+        "error_text": None,
     }
     response = render(request, "items/_level.html", context)
     response["Cache-Control"] = "no-store"

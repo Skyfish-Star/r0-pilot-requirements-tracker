@@ -1,0 +1,1 @@
+<div id="notice-area" data-notice role="{% if error_text %}alert{% else %}status{% endif %}"{% if not error_text %} aria-live="polite"{% endif %}{% if oob %} hx-swap-oob="outerHTML"{% endif %}>{% if error_text %}<p class="alert alert-danger">{{ error_text }}</p>{% elif notice_text %}<p class="alert alert-info">{{ notice_text }}</p>{% endif %}</div>

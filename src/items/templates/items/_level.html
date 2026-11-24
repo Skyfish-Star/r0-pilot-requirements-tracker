@@ -1,5 +1,5 @@
 {% load itemtags %}<tbody>
-        {% if move_text %}<tr><td colspan="8" role="status" aria-live="polite" class="text-body-secondary">{{ move_text }}</td></tr>{% endif %}
+        {% firstof error_text move_text notice_text as notice %}<tr><td colspan="8" data-notice{% if error_text %} role="alert"{% elif notice %} role="status" aria-live="polite"{% endif %} class="text-body-secondary">{{ notice|default:"" }}</td></tr>
         {% for item in level.items %}
         <tr data-item-id="{{ item.pk }}" data-version="{{ item.version }}">
           <td>{{ level.name }}</td>

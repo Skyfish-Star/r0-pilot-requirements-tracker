@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Log in{% endblock %}
-{% block notice %}<div id="notice-area" role="status" aria-live="polite">{% if message %}<p class="alert alert-info">{{ message }}</p>{% endif %}</div>{% endblock %}
+{% block notice %}{% include "_notice.html" %}{% endblock %}
 {% block content %}
   <h1 class="h3">Log in</h1>
   <form method="post" action="/login" class="col-md-6 px-0">{# nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token #}

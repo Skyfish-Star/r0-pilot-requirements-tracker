@@ -36,11 +36,26 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("items/<int:item_id>/assignee", item_views.item_assignee, name="item_assignee"),
     path("items/<int:item_id>/rank", item_views.item_rank, name="item_rank"),
     path("items/<int:item_id>/move", item_views.item_move, name="item_move"),
-    # Attachments (MOD-007, INC-10): upload. Serve and remove are added by INC-11.
+    # Attachments (MOD-007): upload (INC-10), inline, download and remove (INC-11).
     path(
         "items/<int:item_id>/attachments",
         attachment_views.attachment_upload,
         name="attachment_upload",
+    ),
+    path(
+        "items/<int:item_id>/attachments/<int:att_id>/inline",
+        attachment_views.attachment_inline,
+        name="attachment_inline",
+    ),
+    path(
+        "items/<int:item_id>/attachments/<int:att_id>/download",
+        attachment_views.attachment_download,
+        name="attachment_download",
+    ),
+    path(
+        "items/<int:item_id>/attachments/<int:att_id>/remove",
+        attachment_views.attachment_remove,
+        name="attachment_remove",
     ),
     # Admin user screens (MOD-005); each view declares the ``manage_users`` policy action.
     path("manage/users/", usermgmt_views.user_list, name="user_list"),

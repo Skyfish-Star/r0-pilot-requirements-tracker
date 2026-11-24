@@ -21,7 +21,7 @@ from django.test.client import FakePayload
 from PIL import Image
 
 from accounts.models import User
-from attachments import imgclient
+from attachments import files, imgclient
 from attachments.models import Attachment
 from imgworker import jobs
 from items.models import Item
@@ -81,6 +81,28 @@ def add_attachments(item: Item, user: User, count: int) -> list[Attachment]:
         )
         for _ in range(count)
     ]
+
+
+FORMAT_NAMES = {1: "PNG", 2: "JPEG", 3: "WEBP", 4: "GIF"}
+
+
+def stored(
+    item: Item, user: User, *, format_code: int = 1, data: bytes | None = None
+) -> tuple[Attachment, bytes]:
+    """A not-removed attachment with its file in the attachment root; returns the row and bytes."""
+    payload = data if data is not None else image_bytes(FORMAT_NAMES[format_code])
+    token = uuid.uuid4()
+    row = Attachment.objects.create(
+        item_id=item.pk,
+        uuid=token,
+        format_code=format_code,
+        size_bytes=len(payload),
+        uploaded_by_id=user.pk,
+    )
+    path = files.final_path(token, format_code)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(payload)
+    return row, payload
 
 
 def files_under(root: Path) -> list[str]:

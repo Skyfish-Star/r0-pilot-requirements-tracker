@@ -92,6 +92,8 @@ TEXT: Final = {
     "msg.upload_quota": "Uploads are not possible right now. Ask an Admin.",
     "msg.upload_down": "Upload temporarily unavailable",
     "msg.attachment_uploaded": "Attachment uploaded.",
+    # INC-11. The text of the redirect notice and of the panel fragment is the same (DC-006).
+    "msg.attachment_removed": "Attachment removed.",
 }
 
 

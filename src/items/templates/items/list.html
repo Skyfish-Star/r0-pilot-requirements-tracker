@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% block title %}Items{% endblock %}
-{% block notice %}{% endblock %}
 {% block content %}
   <h1 class="h3">Items</h1>
   <p><a class="btn btn-primary" href="/items/new">Capture item</a></p>
@@ -24,5 +23,5 @@
       <a class="btn btn-link" href="/items/">Clear filters</a>
     </div>
   </form>
-  {% include "items/_list.html" %}
+  {% include "items/_list.html" with landing=True %}
 {% endblock %}

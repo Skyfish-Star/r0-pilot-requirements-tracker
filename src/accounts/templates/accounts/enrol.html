@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{% if codes %}Recovery codes{% else %}Authenticator app{% endif %}{% endblock %}
-{% block notice %}<div id="notice-area" role="status" aria-live="polite">{% if notice_text %}<p class="alert alert-info">{{ notice_text }}</p>{% endif %}{% if message %}<p class="alert alert-danger">{{ message }}</p>{% endif %}</div>{% endblock %}
+{% block notice %}{% include "_notice.html" %}{% endblock %}
 {% block content %}
 {% if codes %}
   <h1 class="h3">Recovery codes</h1>
