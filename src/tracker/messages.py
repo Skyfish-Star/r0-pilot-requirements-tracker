@@ -28,6 +28,12 @@ TEXT: Final = {
     "msg.pw_mismatch": "The two new passwords do not match.",
     "msg.pw_current_wrong": "The current password is not correct.",
     "msg.pw_changed": "Your password has been changed.",
+    "msg.code_failed": "The code was not accepted. Try again.",
+    "msg.enrol_code_wrong": "The code is not correct. Check your authenticator app and try again.",
+    "msg.already_enrolled": "An authenticator app is already set up for your account.",
+    "msg.recovery_once": (
+        "Save these recovery codes now. They are shown only once and each works once."
+    ),
 }
 
 

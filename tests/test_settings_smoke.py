@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from cryptography.fernet import Fernet
 
 SRC = Path(__file__).resolve().parent.parent / "src"
 
@@ -35,9 +36,15 @@ def app_secrets(tmp_path: Path) -> dict[str, str]:
     key.write_text(secrets.token_urlsafe(64) + "\n", encoding="utf-8")
     password = tmp_path / "db_app_password"
     password.write_text(secrets.token_urlsafe(24) + "\n", encoding="utf-8")
+    encryption = tmp_path / "app_encryption_key"
+    encryption.write_text(Fernet.generate_key().decode() + "\n", encoding="utf-8")
+    recovery = tmp_path / "recovery_code_key"
+    recovery.write_text(secrets.token_urlsafe(32) + "\n", encoding="utf-8")
     return {
         "DJANGO_SECRET_KEY_FILE": str(key),
         "DB_APP_PASSWORD_FILE": str(password),
+        "APP_ENCRYPTION_KEY_FILE": str(encryption),
+        "RECOVERY_CODE_KEY_FILE": str(recovery),
         "TRACKER_PUBLIC_HOST": "tracker.example.invalid",
     }
 
@@ -107,3 +114,42 @@ def test_maintenance_settings_hold_no_secret_key_and_no_app_account(tmp_path: Pa
     result = _run("tracker.settings_maint", code, env)
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout) == {"users": ["audit_retention", "maint"], "key": False}
+
+
+def test_app_settings_read_the_encryption_and_recovery_keys_from_files(
+    app_secrets: dict[str, str], tmp_path: Path
+) -> None:
+    previous = tmp_path / "previous_encryption_key"
+    previous.write_text(Fernet.generate_key().decode(), encoding="utf-8")
+    code = (
+        "import json, pathlib, os\n"
+        "from django.conf import settings\n"
+        "read = lambda name: pathlib.Path(os.environ[name]).read_text().strip()\n"
+        "print(json.dumps({\n"
+        "  'enc': list(settings.TRACKER_ENCRYPTION_KEYS) == [read('APP_ENCRYPTION_KEY_FILE'),\n"
+        "    read('APP_ENCRYPTION_KEY_PREVIOUS_FILE')],\n"
+        "  'rec': list(settings.TRACKER_RECOVERY_KEYS) == [read('RECOVERY_CODE_KEY_FILE')]}))\n"
+    )
+    env = {**app_secrets, "APP_ENCRYPTION_KEY_PREVIOUS_FILE": str(previous)}
+    result = _run("tracker.settings", code, env)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == {"enc": True, "rec": True}
+
+
+@pytest.mark.parametrize("name", ["APP_ENCRYPTION_KEY_FILE", "RECOVERY_CODE_KEY_FILE"])
+def test_app_settings_refuse_to_start_without_a_key_file(
+    app_secrets: dict[str, str], name: str
+) -> None:
+    del app_secrets[name]
+    result = _run("tracker.settings", "import django.conf as c; c.settings.SECRET_KEY", app_secrets)
+    assert result.returncode != 0
+    assert f"{name} is not set" in result.stderr
+
+
+def test_a_previous_key_file_that_cannot_be_read_stops_the_start(
+    app_secrets: dict[str, str], tmp_path: Path
+) -> None:
+    env = {**app_secrets, "RECOVERY_CODE_KEY_PREVIOUS_FILE": str(tmp_path / "missing")}
+    result = _run("tracker.settings", "import django.conf as c; c.settings.SECRET_KEY", env)
+    assert result.returncode != 0
+    assert "RECOVERY_CODE_KEY_PREVIOUS_FILE names a file that cannot be read" in result.stderr

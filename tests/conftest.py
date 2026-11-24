@@ -58,6 +58,7 @@ _OPS_TABLES = (
     "`tracker_ops`.`session`",
     "`tracker_ops`.`login_failure`",
     "`tracker_ops`.`login_throttle`",
+    "`tracker_ops`.`pending_login`",
     "`tracker_ops`.`action_token`",
     "`tracker_audit`.`audit_log`",
 )
@@ -67,6 +68,7 @@ def _wipe_ops_tables() -> None:
     from django.db import connection
 
     with connection.cursor() as cursor:
+        cursor.execute("DELETE FROM `recovery_code`")
         for table in _OPS_TABLES:
             cursor.execute(f"DELETE FROM {table}")  # noqa: S608 - fixed names, test database
 
@@ -76,6 +78,18 @@ def clean_ops_tables(transactional_db: None) -> Iterator[None]:
     _wipe_ops_tables()
     yield
     _wipe_ops_tables()
+
+
+@pytest.fixture
+def clock(monkeypatch: pytest.MonkeyPatch) -> Any:
+    """A frozen ``timezone.now``; the test advances it instead of waiting."""
+    from django.utils import timezone
+
+    from accounts_support import Clock
+
+    frozen = Clock()
+    monkeypatch.setattr(timezone, "now", frozen)
+    return frozen
 
 
 @pytest.fixture(autouse=True)

@@ -30,3 +30,15 @@ def read_secret(env_name: str, environ: Mapping[str, str] | None = None) -> str:
     if not value:
         raise ImproperlyConfigured(f"{env_name} names an empty file")
     return value
+
+
+def read_optional_secret(env_name: str, environ: Mapping[str, str] | None = None) -> str | None:
+    """Like ``read_secret``, but a variable that is not set (or empty) means "no such secret".
+
+    For a fallback key that exists only during a key rotation. A variable that is set must name
+    a readable, non-empty file, so a typo never silently drops a key.
+    """
+    env = os.environ if environ is None else environ
+    if not env.get(env_name, ""):
+        return None
+    return read_secret(env_name, environ)

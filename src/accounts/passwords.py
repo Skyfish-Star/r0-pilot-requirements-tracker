@@ -14,7 +14,9 @@ forgotten.
 from __future__ import annotations
 
 import hashlib
+import secrets
 import ssl
+import string
 import unicodedata
 from http.client import HTTPException, HTTPSConnection
 from typing import Final
@@ -26,6 +28,9 @@ from accounts.slots import hash_slot
 
 MIN_LENGTH: Final = 12
 MAX_LENGTH: Final = 128
+
+TEMP_PASSWORD_LENGTH: Final = 16
+TEMP_PASSWORD_ALPHABET: Final = string.ascii_letters + string.digits  # 62 characters
 
 BREACH_HOST: Final = "api.pwnedpasswords.com"
 BREACH_PATH: Final = "/range/"
@@ -43,6 +48,15 @@ DUMMY_HASH: Final = (
 
 class BreachCheckUnavailable(Exception):
     """The range API could not be reached or answered badly (fail closed, ADR-012)."""
+
+
+def generate_temp_password() -> str:
+    """A temporary password: 16 characters from 62, drawn with ``secrets`` (about 95 bits).
+
+    Used by the Admin screens and the operator commands (REQ-063, SEC-013); it is shown once and
+    stored only as an Argon2id hash.
+    """
+    return "".join(secrets.choice(TEMP_PASSWORD_ALPHABET) for _ in range(TEMP_PASSWORD_LENGTH))
 
 
 def normalise(password: str) -> str:

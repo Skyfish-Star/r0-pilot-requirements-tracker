@@ -11,7 +11,7 @@ import os
 from django.core.exceptions import ImproperlyConfigured
 
 from tracker.dbconfig import app_database
-from tracker.secretfile import read_secret
+from tracker.secretfile import read_optional_secret, read_secret
 from tracker.settings_base import *  # noqa: F403
 
 SECRET_KEY = read_secret("DJANGO_SECRET_KEY_FILE")
@@ -22,6 +22,26 @@ if not _public_host:
 ALLOWED_HOSTS = [_public_host]
 CSRF_TRUSTED_ORIGINS = [f"https://{_public_host}"]
 TRACKER_PROXY_ADDRESS = os.environ.get("TRACKER_PROXY_ADDRESS", "")
+
+# Keys for the TOTP secrets and the recovery codes (ADR-002, ADR-007, SEC-011, SEC-052). Newest
+# first; a previous key exists only during a rotation (MultiFernet decrypts with any of them,
+# a recovery code is checked against the current and the previous key).
+TRACKER_ENCRYPTION_KEYS = tuple(
+    key
+    for key in (
+        read_secret("APP_ENCRYPTION_KEY_FILE"),
+        read_optional_secret("APP_ENCRYPTION_KEY_PREVIOUS_FILE"),
+    )
+    if key is not None
+)
+TRACKER_RECOVERY_KEYS = tuple(
+    key
+    for key in (
+        read_secret("RECOVERY_CODE_KEY_FILE"),
+        read_optional_secret("RECOVERY_CODE_KEY_PREVIOUS_FILE"),
+    )
+    if key is not None
+)
 
 DATABASES = {
     "default": app_database(

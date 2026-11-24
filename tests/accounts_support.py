@@ -12,10 +12,14 @@ import hashlib
 import re
 import secrets
 import time
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import pyotp
 from django.test import Client
 
+from accounts import crypto
+from accounts import totp as totp_module
 from accounts.models import User
 from accounts.passwords import hash_password
 from sessions_app.store import SessionStore
@@ -67,7 +71,7 @@ def make_user(
         must_change_password=must_change_password,
         temp_password_expires_at=temp_password_expires_at,
         password=password_hash if password_hash is not None else shared_hash(),
-        totp_secret_enc=b"x" * 40 if totp else None,
+        totp_secret_enc=crypto.encrypt(totp_module.new_secret()) if totp else None,
         **extra,
     )
 
@@ -171,3 +175,42 @@ def sha1_upper(password: str) -> str:
     """The upper-case SHA-1 hex of a password: the key the range API is queried with."""
     digest = hashlib.sha1(password.encode(), usedforsecurity=False)  # nosemgrep
     return digest.hexdigest().upper()
+
+
+class Clock:
+    """A frozen clock for ``timezone.now``: tests advance it instead of waiting."""
+
+    def __init__(self) -> None:
+        self.current = datetime.now(UTC)
+
+    def __call__(self) -> datetime:
+        return self.current
+
+    def advance(self, **kwargs: float) -> None:
+        self.current += timedelta(**kwargs)
+
+    def epoch(self) -> float:
+        return self.current.timestamp()
+
+
+def secret_of(user: User) -> str:
+    """The plain TOTP secret of a user created with ``totp=True`` (generated, never real)."""
+    user.refresh_from_db()
+    assert user.totp_secret_enc is not None
+    return crypto.decrypt(user.totp_secret_enc)
+
+
+def code_at(secret: str, step: int) -> str:
+    """The valid six-digit code of a given TOTP step."""
+    return pyotp.TOTP(secret).generate_otp(step)
+
+
+def current_code(secret: str, clock: Clock, offset: int = 0) -> str:
+    """The valid code of the clock's step plus ``offset``."""
+    return code_at(secret, totp_module.step_at(clock.epoch()) + offset)
+
+
+def wrong_code(secret: str, clock: Clock) -> str:
+    """A six-digit code that is wrong in every step of the window."""
+    valid = {current_code(secret, clock, offset) for offset in (-1, 0, 1)}
+    return next(f"{n:06d}" for n in range(1, 1000) if f"{n:06d}" not in valid)

@@ -20,7 +20,7 @@ import pytest
 from django.utils import timezone
 
 from accounts import backend
-from accounts.models import LoginFailure, LoginThrottle, User
+from accounts.models import LoginFailure, LoginThrottle, PendingLogin, User
 from accounts.passwords import verify_password
 from accounts.slots import hash_slot
 from accounts_support import (
@@ -350,9 +350,12 @@ def test_login_cycles_the_session_key_and_the_old_key_is_dead() -> None:
 
 
 def test_an_account_with_totp_is_not_signed_in_by_the_password_alone() -> None:
+    """INC-04 replaced the INC-03 fail-closed branch: the password alone opens a pending record."""
     user = make_user(totp=True)
-    _, response = login(user.login_name, shared_password())
-    assert failed(response)
+    client, response = login(user.login_name, shared_password())
+    assert (response.status_code, response["Location"]) == (302, "/login/code")
+    assert "__Host-pendinglogin" in client.cookies
+    assert PendingLogin.objects.filter(user_id=user.pk).count() == 1
     assert not Session.objects.filter(user_id__isnull=False).exists()
     user.refresh_from_db()
     assert user.failed_login_count == 0  # a right password is not a failure

@@ -8,12 +8,14 @@ from django.urls import URLPattern, URLResolver, path
 
 from accounts import views as account_views
 
-# Account routes (MOD-004). The URL names ``login``, ``logout`` (and ``login_code``, INC-04) are
+# Account routes (MOD-004). The URL names ``login``, ``login_code`` and ``logout`` are
 # the public ones of ``DenyByDefaultMiddleware``; every other view declares ``@policy``.
 urlpatterns: list[URLPattern | URLResolver] = [
     path("login", account_views.login_view, name="login"),
+    path("login/code", account_views.login_code_view, name="login_code"),
     path("logout", account_views.logout_view, name="logout"),
     path("account/password", account_views.change_password, name="change_own_password"),
+    path("account/mfa/enrol", account_views.enrol_mfa, name="enrol_mfa"),
     path(
         "account/sessions/end-others",
         account_views.end_other_sessions,

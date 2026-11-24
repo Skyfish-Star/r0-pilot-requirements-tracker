@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{% if codes %}Recovery codes{% else %}Authenticator app{% endif %}{% endblock %}
+{% block notice %}<div id="notice-area" role="status" aria-live="polite">{% if notice_text %}<p class="alert alert-info">{{ notice_text }}</p>{% endif %}{% if message %}<p class="alert alert-danger">{{ message }}</p>{% endif %}</div>{% endblock %}
+{% block content %}
+{% if codes %}
+  <h1 class="h3">Recovery codes</h1>
+  <p class="alert alert-warning">{{ recovery_text }}</p>
+  <ol class="list-group list-group-numbered col-md-6 px-0 mb-3">
+    {% for code in codes %}<li class="list-group-item font-monospace">{{ code }}</li>
+    {% endfor %}
+  </ol>
+  <p>Each code works once.</p>
+  <a class="btn btn-primary" href="/">I have saved these codes, continue</a>
+{% else %}
+  <h1 class="h3">Authenticator app</h1>
+  {% if forced_message %}<p class="alert alert-warning">{{ forced_message }}</p>{% endif %}
+  {% if secret_text %}
+  <div class="row">
+    <div class="col-md-6">
+      <label class="form-label" for="id_secret">Secret</label>
+      <input class="form-control font-monospace" type="text" id="id_secret" value="{{ secret_text }}" readonly>
+      <div class="form-text">Type this secret into your authenticator app if you cannot scan the QR code. Copy it from the field.</div>
+    </div>
+    <div class="col-md-6">
+      <svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="qr-title" width="{{ qr.size }}" height="{{ qr.size }}" viewBox="0 0 {{ qr.modules }} {{ qr.modules }}" shape-rendering="crispEdges">
+        <title id="qr-title">QR code for the authenticator app. The same secret is shown as text beside it.</title>
+        <rect width="{{ qr.modules }}" height="{{ qr.modules }}" fill="#ffffff" stroke="none"/>
+        <path d="{{ qr.path }}" fill="#000000" stroke="none"/>
+      </svg>
+    </div>
+  </div>
+  <form method="post" action="/account/mfa/enrol" class="col-md-6 px-0 mt-3">{% csrf_token %}<input type="hidden" name="step" value="confirm">
+    <div class="mb-3">
+      <label class="form-label" for="id_code">Code from the app</label>
+      <input class="form-control" type="text" name="code" id="id_code" maxlength="16" autocomplete="one-time-code" inputmode="numeric" required></div>
+    <button type="submit" class="btn btn-primary">Confirm</button>
+  </form>
+  {% else %}
+  <p>Set up an authenticator app for a second login step.</p>
+  <form method="post" action="/account/mfa/enrol">{% csrf_token %}<input type="hidden" name="step" value="start">
+    <button type="submit" class="btn btn-primary">Start enrolment</button>
+  </form>
+  {% endif %}
+{% endif %}
+{% endblock %}

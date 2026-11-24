@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Enter your code{% endblock %}
+{% block notice %}<div id="notice-area" role="status" aria-live="polite">{% if message %}<p class="alert alert-danger">{{ message }}</p>{% endif %}</div>{% endblock %}
+{% block content %}
+  <h1 class="h3">Enter your code</h1>
+  {# The form is kept short on purpose: the semgrep CSRF rule reads a limited number of lines. #}
+  <form method="post" action="/login/code" class="col-md-6 px-0">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+    <div class="mb-3">
+      <label class="form-label" for="id_code">Code</label>
+      <input class="form-control" type="text" name="code" id="id_code" maxlength="128" autocomplete="one-time-code" aria-describedby="code-hint" required autofocus>
+      <div id="code-hint" class="form-text">Enter the 6 digit code from your authenticator app, or one of your recovery codes.</div></div>
+    <button type="submit" class="btn btn-primary">Continue</button>
+  </form>
+  <p class="mt-3"><a href="/login">Back to login</a></p>
+{% endblock %}

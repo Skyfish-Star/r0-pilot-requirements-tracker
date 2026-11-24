@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from django import forms
 
+from accounts.codes import CODE_MAX_LENGTH
 from accounts.passwords import MAX_LENGTH
 
 # Upper bound for the new-password fields only: a longer value is answered with the length
@@ -24,3 +25,9 @@ class PasswordChangeForm(forms.Form):
     current_password = forms.CharField(max_length=MAX_LENGTH, strip=False)
     new_password = forms.CharField(max_length=_INPUT_LIMIT, strip=False)
     new_password2 = forms.CharField(max_length=_INPUT_LIMIT, strip=False)
+
+
+class CodeForm(forms.Form):
+    """The one ``code`` field of the login code step and the enrolment confirmation."""
+
+    code = forms.CharField(max_length=CODE_MAX_LENGTH, strip=False)

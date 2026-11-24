@@ -10,11 +10,16 @@ from __future__ import annotations
 import os
 import secrets
 
+from cryptography.fernet import Fernet
+
 from tracker.dbconfig import app_database
 from tracker.settings_base import *  # noqa: F403
 from tracker.settings_base import BASE_DIR
 
 SECRET_KEY = secrets.token_urlsafe(64)
+# Generated at every start, like the secret key (no key in the repository).
+TRACKER_ENCRYPTION_KEYS = (Fernet.generate_key().decode(),)
+TRACKER_RECOVERY_KEYS = (secrets.token_urlsafe(32),)
 ALLOWED_HOSTS = ["testserver"]
 # Serve the app's own static folder directly; no collectstatic step is needed in tests.
 STATIC_ROOT = BASE_DIR / "static_client" / "static"

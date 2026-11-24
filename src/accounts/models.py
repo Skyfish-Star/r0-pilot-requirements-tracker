@@ -65,6 +65,40 @@ class User(AbstractBaseUser):
         return bool(self.role == "Admin" and self.totp_secret_enc is None)
 
 
+class RecoveryCode(models.Model):
+    """One of the 10 recovery codes of an account (DAT-002): only the keyed HMAC is stored."""
+
+    id = models.BigAutoField(primary_key=True)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, db_column="user_id")
+    code_hmac = models.BinaryField(max_length=32)
+    used_at = models.DateTimeField(null=True)
+    created_at = models.DateTimeField(db_default=Now())
+
+    class Meta:
+        db_table = "recovery_code"
+
+    def __str__(self) -> str:
+        return "recovery code"  # never the HMAC
+
+
+class PendingLogin(models.Model):
+    """The 5-minute record between the password step and the code step (DAT-009).
+
+    It grants no privileges. Only the SHA-256 of the random token in the pending cookie is stored.
+    """
+
+    token_hash = models.BinaryField(max_length=32, primary_key=True)
+    user_id = models.PositiveIntegerField()
+    created_at = models.DateTimeField(db_default=Now())
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        db_table = "`tracker_ops`.`pending_login`"
+
+    def __str__(self) -> str:
+        return "pending login"  # never the hash
+
+
 class LoginFailure(models.Model):
     """One wrong password, wrong TOTP code or wrong recovery code (DAT-010, SEC-005, SEC-070).
 
