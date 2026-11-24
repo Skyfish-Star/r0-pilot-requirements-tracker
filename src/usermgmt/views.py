@@ -1,5 +1,7 @@
 """Admin user list, create form and role change (API-022, API-023, API-024; MOD-005).
 
+The confirmation pages and the other row actions are in ``usermgmt.actions`` (INC-06).
+
 Every view declares ``@policy("manage_users")`` and never tests a role itself. Check order
 (software design, "Status order and silent cases"): authentication, policy (403), object lookup
 (404), input validation, then the token and the change. For API-023 the order rule DC-016 holds:
@@ -12,12 +14,11 @@ readable form, logged or put in a notice.
 
 from __future__ import annotations
 
-import re
 from datetime import timedelta
 from typing import Any, Final
 
 from django.db import IntegrityError, transaction
-from django.http import HttpRequest, HttpResponse, HttpResponseNotAllowed, HttpResponseRedirect
+from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
 from django.utils import timezone
 
@@ -29,27 +30,18 @@ from policy.decorators import policy
 from sessions_app.tokens import consume_token, issue_token
 from tracker.errors import handler404, render_error
 from tracker.messages import text_for
+from usermgmt.common import UPDATED_REDIRECT, echo_token, wrong_method
 from usermgmt.forms import ROLE_CHOICES, RoleForm, UserCreateForm
 from usermgmt.guard import last_admin_guard
 
-LIST_PATH: Final = "/manage/users/"
-UPDATED_REDIRECT: Final = f"{LIST_PATH}?notice=user_updated"
 TEMP_PASSWORD_LIFETIME: Final = timedelta(hours=24)
 DUPLICATE_KEY_ERROR: Final = 1062  # MariaDB ER_DUP_ENTRY
-
-# The form token is 22 URL-safe characters; only a value of that alphabet is echoed back.
-_TOKEN_SHAPE: Final = re.compile(r"[A-Za-z0-9_-]{1,64}")
 
 _FIELD_MESSAGES: Final = {
     "login_name": "msg.loginname_invalid",
     "display_name": "msg.displayname_invalid",
     "role": "msg.role_invalid",
 }
-
-
-def _wrong_method(request: HttpRequest, allowed: list[str]) -> HttpResponse | None:
-    """405 with ``Allow`` for any other method."""
-    return None if request.method in allowed else HttpResponseNotAllowed(allowed)
 
 
 def _state_text(user: User, now: Any) -> str:
@@ -63,22 +55,30 @@ def _state_text(user: User, now: Any) -> str:
     return "Enabled"
 
 
+def _row(account: User, now: Any, caller_id: Any) -> dict[str, Any]:
+    state = _state_text(account, now)
+    return {
+        "id": account.pk,
+        "display_name": account.display_name,
+        "login_name": account.login_name,
+        "role": account.role,
+        "state": state,
+        "mfa": "Enrolled" if account.has_totp else "Not enrolled",
+        "is_self": account.pk == caller_id,
+        "is_enabled": account.is_enabled,
+        "anonymised": account.anonymised,
+        "locked": state == "Locked",
+    }
+
+
 @policy("manage_users")
 def user_list(request: HttpRequest) -> HttpResponse:
     """API-022: the list of all accounts (never empty: the caller is in it)."""
-    if (refused := _wrong_method(request, ["GET"])) is not None:
+    if (refused := wrong_method(request, ["GET"])) is not None:
         return refused
     now = timezone.now()
     rows = [
-        {
-            "id": account.pk,
-            "display_name": account.display_name,
-            "login_name": account.login_name,
-            "role": account.role,
-            "state": _state_text(account, now),
-            "mfa": "Enrolled" if account.has_totp else "Not enrolled",
-            "is_self": account.pk == request.user.pk,
-        }
+        _row(account, now, request.user.pk)
         for account in User.objects.order_by("display_name", "pk")
     ]
     context = {"rows": rows, "roles": [value for value, _ in ROLE_CHOICES]}
@@ -88,10 +88,6 @@ def user_list(request: HttpRequest) -> HttpResponse:
 def login_name_taken(login_name: str) -> bool:
     """The uniqueness pre-check (REQ-065); the column collation ignores case."""
     return bool(User.objects.filter(login_name=login_name).exists())
-
-
-def _echo_token(value: object) -> str:
-    return value if isinstance(value, str) and _TOKEN_SHAPE.fullmatch(value) else ""
 
 
 def _create_page(
@@ -124,14 +120,14 @@ def _is_duplicate_key(error: IntegrityError) -> bool:
 @policy("manage_users")
 def user_create(request: HttpRequest) -> HttpResponse:
     """API-023: GET issues the form token; POST validates, consumes the token last, creates."""
-    if (refused := _wrong_method(request, ["GET", "POST"])) is not None:
+    if (refused := wrong_method(request, ["GET", "POST"])) is not None:
         return refused
     admin: User = request.user
     if request.method == "GET":
         return _create_page(request, token=issue_token(admin, "new_user"))
 
     token = request.POST.get("form_token")
-    echoed = _echo_token(token)
+    echoed = echo_token(token)
     form = UserCreateForm(request.POST)
     values = {
         "login_name": request.POST.get("login_name", "")[:64],
@@ -191,7 +187,7 @@ def user_create(request: HttpRequest) -> HttpResponse:
 @policy("manage_users")
 def user_role(request: HttpRequest, user_id: int) -> HttpResponse:
     """API-024: change a role; the last enabled Admin cannot be demoted (REQ-038)."""
-    if (refused := _wrong_method(request, ["POST"])) is not None:
+    if (refused := wrong_method(request, ["POST"])) is not None:
         return refused
     admin: User = request.user
     if not User.objects.filter(pk=user_id).exists():

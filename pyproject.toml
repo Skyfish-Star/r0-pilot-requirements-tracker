@@ -34,7 +34,7 @@ ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 # Models, session stores and middleware derive from Django classes, which mypy sees as Any.
-module = ["sessions_app.*", "audit.*", "policy.*", "tracker.*", "accounts.*", "usermgmt.*"]
+module = ["sessions_app.*", "audit.*", "policy.*", "tracker.*", "accounts.*", "usermgmt.*", "privacy.*"]
 disallow_subclassing_any = false
 
 [tool.pytest.ini_options]

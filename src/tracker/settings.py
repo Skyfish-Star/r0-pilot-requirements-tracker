@@ -22,6 +22,7 @@ if not _public_host:
 ALLOWED_HOSTS = [_public_host]
 CSRF_TRUSTED_ORIGINS = [f"https://{_public_host}"]
 TRACKER_PROXY_ADDRESS = os.environ.get("TRACKER_PROXY_ADDRESS", "")
+TRACKER_LEDGER_PATH = os.environ.get("TRACKER_LEDGER_PATH", TRACKER_LEDGER_PATH)  # noqa: F405
 
 # Keys for the TOTP secrets and the recovery codes (ADR-002, ADR-007, SEC-011, SEC-052). Newest
 # first; a previous key exists only during a rotation (MultiFernet decrypts with any of them,

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block notice %}<div id="notice-area" role="status" aria-live="polite">{% if banner %}<p class="alert alert-danger">{{ banner }}</p>{% endif %}</div>{% endblock %}
+{% block content %}
+  <h1 class="h3" tabindex="-1">{{ heading }}</h1>
+  <div class="card col-md-6 px-0">
+    <div class="card-body">
+      <p>Account: <strong>{{ target.display_name }}</strong> ({{ target.login_name }})</p>
+      <p class="alert alert-warning">{% if action == "disable" %}This ends all sessions of {{ target.display_name }}.{% elif action == "reset-password" %}A new temporary password will be shown once.{% elif action == "reset-mfa" %}The authenticator and recovery codes of {{ target.display_name }} will be removed.{% else %}The personal data of {{ target.display_name }} will be removed. This cannot be undone.{% endif %}</p>
+      <form method="post" action="{{ post_url }}">{% csrf_token %}<input type="hidden" name="confirm_token" value="{{ token }}">
+        {% if action == "anonymise" %}<div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="confirmation" value="yes" id="id_confirmation"><label class="form-check-label" for="id_confirmation">I confirm</label></div>{% endif %}
+        <button type="submit" class="btn btn-danger">{{ button }}</button>
+        <a class="btn btn-outline-secondary" href="/manage/users/">Cancel</a>
+      </form>
+    </div>
+  </div>
+{% endblock %}

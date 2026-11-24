@@ -5,9 +5,9 @@ TC-322 and TC-334 are the planned cases; the other tests have no TC. They need M
 run in CI (CD-01) and are deselected locally with ``-m "not db"``. The tests of the forms alone
 (no database) are in ``test_usermgmt_forms.py`` and run locally. Every value is generated.
 
-TC-127 also names API-027 (password reset, INC-06); this file checks its API-023 half and INC-06
-adds the rest. A signed-in Admin needs TOTP, otherwise the forced-enrolment middleware redirects
-every request (REQ-049), so ``make_admin`` enrols the test account.
+TC-127 also names API-027 (password reset, INC-06); this file checks both halves. A signed-in
+Admin needs TOTP, otherwise the forced-enrolment middleware redirects every request (REQ-049),
+so ``make_admin`` enrols the test account.
 """
 
 from __future__ import annotations
@@ -36,6 +36,7 @@ from accounts_support import (
     signed_in_client,
     text,
 )
+from admin_support import act, confirm_token
 from audit.models import AuditLog
 from sessions_app.models import ActionToken, Session
 from tracker.errors import conflict_messages
@@ -301,7 +302,7 @@ def test_role_values_on_create_and_on_role_change() -> None:
 
 @pytest.mark.tc("TC-127")
 def test_a_replayed_or_tokenless_create_post_is_a_409_without_a_password() -> None:
-    """The API-023 half of TC-127; the API-027 half (password reset) is added in INC-06."""
+    """The API-023 half of TC-127; the API-027 half is the next test."""
     client = admin_client(make_admin())
     token = form_token(client)
     first = create(client, token, login_name="once.only")
@@ -316,6 +317,31 @@ def test_a_replayed_or_tokenless_create_post_is_a_409_without_a_password() -> No
         assert 'id="temp-password"' not in body and shown_password(first) not in body
     assert (User.objects.count(), audit_count()) == (users, entries)
     assert not User.objects.filter(login_name__in=["twice.no", "none.tok"]).exists()
+
+
+@pytest.mark.tc("TC-127")
+def test_a_replayed_or_tokenless_reset_post_is_a_409_without_a_password() -> None:
+    """The API-027 half of TC-127: a replayed result page, a missing and a used confirm token."""
+    admin = make_admin()
+    client = admin_client(admin)
+    target = make_user("Reporter", prefix="rep")
+    token = confirm_token(client, target, "reset-password")
+    first = act(client, target, "reset-password", token)
+    assert first.status_code == 200
+    password = shown_password(first)
+    users, entries = User.objects.count(), audit_count()
+    stored = User.objects.get(pk=target.pk).password
+    replay = act(client, target, "reset-password", token)  # the POST of the result page again
+    missing = act(client, target, "reset-password", None)
+    consumed = act(client, target, "reset-password", token)  # a confirm token already consumed
+    for response in (replay, missing, consumed):
+        assert response.status_code == 409
+        body = response.content.decode()
+        assert conflict_messages["already_submitted"] in body
+        assert 'id="temp-password"' not in body and password not in body
+    assert (User.objects.count(), audit_count()) == (users, entries)
+    assert User.objects.get(pk=target.pk).password == stored
+    assert audit_count("password_reset") == 1
 
 
 @pytest.mark.tc("TC-237")

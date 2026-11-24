@@ -51,6 +51,10 @@ TEXT: Final = {
     "msg.last_admin": (
         "This would leave no enabled Admin. At least one enabled Admin is required."
     ),
+    # Confirmation actions (INC-06).
+    "msg.confirm_tick": 'Tick "I confirm" to anonymise this account.',
+    "msg.enable_anonymised": "An anonymised account cannot be enabled again.",
+    "msg.anon_refused": "Only a disabled account that is not yet anonymised can be anonymised.",
 }
 
 

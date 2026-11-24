@@ -15,13 +15,14 @@ import secrets
 from datetime import timedelta
 from typing import Any, Final
 
-from django.db import connection, transaction
+from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 
 from sessions_app.models import ActionToken
 from tracker.errors import ConflictError
 
 TOKEN_LIFETIME: Final = timedelta(minutes=5)
+_ISSUE_ATTEMPTS: Final = 3
 
 # Purposes allowed by ck_token_purpose, each with the conflict code of its consuming endpoint:
 # API-023 (new_user) and API-027 (reset-password) show a one-time temporary password and answer
@@ -56,22 +57,33 @@ def issue_token(user: Any, purpose: str, target: int | None = None) -> str:
     """Return a new 128-bit token for ``user`` and ``purpose``; any earlier one is replaced.
 
     The delete and the insert run in one transaction (a savepoint inside the request's
-    transaction), so both succeed or both roll back.
+    transaction), so both succeed or both roll back. Two requests that issue a token for the same
+    Admin and purpose at the same moment (two tabs, TC-243) can both delete the old row and then
+    insert: the second insert meets the unique key of the first, which commits later. The
+    savepoint is rolled back and the pair is repeated, so the second delete removes the first
+    request's row and both requests get a token; the last one issued is the valid one.
     """
     _check_purpose(purpose, target)
-    value = secrets.token_urlsafe(16)
-    now = timezone.now()
-    with transaction.atomic():
-        ActionToken.objects.filter(user_id=user.pk, purpose=purpose).delete()
-        ActionToken.objects.create(
-            token_hash=_hash(value),
-            user_id=user.pk,
-            purpose=purpose,
-            target_id=target,
-            created_at=now,
-            expires_at=now + TOKEN_LIFETIME,
-        )
-    return value
+    for attempt in range(_ISSUE_ATTEMPTS):
+        value = secrets.token_urlsafe(16)
+        now = timezone.now()
+        try:
+            with transaction.atomic():
+                ActionToken.objects.filter(user_id=user.pk, purpose=purpose).delete()
+                ActionToken.objects.create(
+                    token_hash=_hash(value),
+                    user_id=user.pk,
+                    purpose=purpose,
+                    target_id=target,
+                    created_at=now,
+                    expires_at=now + TOKEN_LIFETIME,
+                )
+        except IntegrityError:
+            if attempt == _ISSUE_ATTEMPTS - 1:
+                raise
+            continue
+        return value
+    raise AssertionError("unreachable")  # pragma: no cover
 
 
 def consume_token(user: Any, purpose: str, target: int | None, value: object) -> None:

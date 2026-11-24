@@ -7,6 +7,7 @@ neither is routed here.
 from django.urls import URLPattern, URLResolver, path
 
 from accounts import views as account_views
+from usermgmt import actions as usermgmt_actions
 from usermgmt import views as usermgmt_views
 
 # Account routes (MOD-004). The URL names ``login``, ``login_code`` and ``logout`` are
@@ -26,6 +27,30 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("manage/users/", usermgmt_views.user_list, name="user_list"),
     path("manage/users/new", usermgmt_views.user_create, name="user_create"),
     path("manage/users/<int:user_id>/role", usermgmt_views.user_role, name="user_role"),
+    # Confirmation page and the actions (INC-06, API-025 to API-030, API-047).
+    path(
+        "manage/users/<int:user_id>/confirm/<str:action>",
+        usermgmt_actions.user_confirm,
+        name="user_confirm",
+    ),
+    path("manage/users/<int:user_id>/disable", usermgmt_actions.user_disable, name="user_disable"),
+    path("manage/users/<int:user_id>/enable", usermgmt_actions.user_enable, name="user_enable"),
+    path(
+        "manage/users/<int:user_id>/reset-password",
+        usermgmt_actions.user_reset_password,
+        name="user_reset_password",
+    ),
+    path(
+        "manage/users/<int:user_id>/reset-mfa",
+        usermgmt_actions.user_reset_mfa,
+        name="user_reset_mfa",
+    ),
+    path("manage/users/<int:user_id>/unlock", usermgmt_actions.user_unlock, name="user_unlock"),
+    path(
+        "manage/users/<int:user_id>/anonymise",
+        usermgmt_actions.user_anonymise,
+        name="user_anonymise",
+    ),
 ]
 
 handler400 = "tracker.errors.handler400"

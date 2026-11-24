@@ -71,6 +71,8 @@ AUTHENTICATION_BACKENDS = ["accounts.backend.TrackerBackend"]
 PASSWORD_HASHERS = ["accounts.hashers.TrackerArgon2PasswordHasher"]
 # Directory of the two Argon2id slot lock files (SEC-088); empty means the temporary directory.
 TRACKER_SLOT_DIR = ""
+# The anonymisation ledger (MOD-010, SEC-081): one append-only file on the named volume `ledger`.
+TRACKER_LEDGER_PATH = "/ledger/anonymisations.jsonl"
 
 # Time and language (NFR-012: times are stored and shown in UTC, the browser converts).
 USE_TZ = True
