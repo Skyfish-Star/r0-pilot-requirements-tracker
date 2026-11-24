@@ -60,6 +60,8 @@ _OPS_TABLES = (
     "`tracker_ops`.`login_throttle`",
     "`tracker_ops`.`pending_login`",
     "`tracker_ops`.`action_token`",
+    "`tracker_ops`.`upload_attempt`",
+    "`tracker_ops`.`attachment_purge_queue`",
     "`tracker_audit`.`audit_log`",
 )
 

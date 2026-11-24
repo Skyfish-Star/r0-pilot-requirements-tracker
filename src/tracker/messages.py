@@ -84,6 +84,14 @@ TEXT: Final = {
     "msg.rank_moved": "Moved to position {n} of {m} in {priority}.",
     "msg.rank_edge": "Already at the {edge} of {priority}.",
     "msg.rank_failed": "The order could not be changed. The list shows the current order.",
+    # Attachments (MOD-007, INC-10). `msg.upload_type` is fixed by REQ-032, `msg.upload_down` by the
+    # software design (error handling); the others are the proposed texts of the UX design.
+    "msg.upload_type": "File type not allowed. Allowed types: PNG, JPEG, WebP, GIF.",
+    "msg.upload_count": "An item can have at most 5 attachments.",
+    "msg.upload_size": "The file is larger than 10 MB (10,000,000 bytes).",
+    "msg.upload_quota": "Uploads are not possible right now. Ask an Admin.",
+    "msg.upload_down": "Upload temporarily unavailable",
+    "msg.attachment_uploaded": "Attachment uploaded.",
 }
 
 

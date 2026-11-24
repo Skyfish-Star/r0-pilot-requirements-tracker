@@ -20,6 +20,7 @@ INSTALLED_APPS = [
     "audit",
     "accounts",
     "items",
+    "attachments",
     "usermgmt",
 ]
 
@@ -74,6 +75,13 @@ PASSWORD_HASHERS = ["accounts.hashers.TrackerArgon2PasswordHasher"]
 TRACKER_SLOT_DIR = ""
 # The anonymisation ledger (MOD-010, SEC-081): one append-only file on the named volume `ledger`.
 TRACKER_LEDGER_PATH = "/ledger/anonymisations.jsonl"
+
+# Attachments (MOD-007, MOD-008, SEC-039, SEC-087). The volume path of the files, the Unix socket
+# of the image worker on the volume ``imgsock``, and the directory of the per-user upload lock
+# files (empty means the temporary directory, a tmpfs in the container).
+TRACKER_ATTACHMENT_ROOT = "/data/attachments"
+TRACKER_IMGWORKER_SOCKET = "/imgsock/imgworker.sock"
+TRACKER_UPLOAD_LOCK_DIR = ""
 
 # Time and language (NFR-012: times are stored and shown in UTC, the browser converts).
 USE_TZ = True

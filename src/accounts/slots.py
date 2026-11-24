@@ -31,7 +31,7 @@ def _slot_directory() -> Path:
     return Path(configured) if configured else Path(tempfile.gettempdir())
 
 
-def _try_lock(fd: int) -> bool:
+def try_lock(fd: int) -> bool:
     if sys.platform == "win32":  # development PC only; the container is Linux
         import msvcrt
 
@@ -49,7 +49,7 @@ def _try_lock(fd: int) -> bool:
     return True
 
 
-def _unlock(fd: int) -> None:
+def unlock(fd: int) -> None:
     if sys.platform == "win32":
         import msvcrt
 
@@ -67,12 +67,12 @@ def hash_slot() -> Iterator[None]:
     directory = _slot_directory()
     for number in range(SLOT_COUNT):
         fd = os.open(directory / f"tracker-hash-slot-{number}.lock", os.O_RDWR | os.O_CREAT, 0o600)
-        if _try_lock(fd):
+        if try_lock(fd):
             try:
                 yield
             finally:
                 try:
-                    _unlock(fd)
+                    unlock(fd)
                 finally:
                     os.close(fd)
             return

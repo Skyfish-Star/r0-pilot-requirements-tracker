@@ -7,6 +7,7 @@ neither is routed here.
 from django.urls import URLPattern, URLResolver, path
 
 from accounts import views as account_views
+from attachments import views as attachment_views
 from items import views as item_views
 from usermgmt import actions as usermgmt_actions
 from usermgmt import views as usermgmt_views
@@ -35,6 +36,12 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("items/<int:item_id>/assignee", item_views.item_assignee, name="item_assignee"),
     path("items/<int:item_id>/rank", item_views.item_rank, name="item_rank"),
     path("items/<int:item_id>/move", item_views.item_move, name="item_move"),
+    # Attachments (MOD-007, INC-10): upload. Serve and remove are added by INC-11.
+    path(
+        "items/<int:item_id>/attachments",
+        attachment_views.attachment_upload,
+        name="attachment_upload",
+    ),
     # Admin user screens (MOD-005); each view declares the ``manage_users`` policy action.
     path("manage/users/", usermgmt_views.user_list, name="user_list"),
     path("manage/users/new", usermgmt_views.user_create, name="user_create"),
