@@ -67,7 +67,7 @@ def start() -> Iterator[Any]:
     def run(mode: str, max_jobs: int = 50, job_timeout: float = 10.0) -> Worker:
         path = os.path.join(directory, "w.sock")
         env = {**os.environ, "PYTHONPATH": str(SRC), "PYTHONDONTWRITEBYTECODE": "1"}
-        process = subprocess.Popen(  # nosemgrep
+        process = subprocess.Popen(  # fixed argv built by the test, no shell
             [sys.executable, str(HOOKS), path, mode, str(max_jobs), str(job_timeout)], env=env
         )
         worker = Worker(path, process)
