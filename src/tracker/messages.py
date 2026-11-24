@@ -48,6 +48,8 @@ TEXT: Final = {
         "It stops working 24 hours after it was created."
     ),
     "msg.user_updated": "The account has been updated.",
+    # Audit log (INC-12). `msg.audit_empty` is fixed by REQ-067.
+    "msg.audit_empty": "No audit entries.",
     "msg.last_admin": (
         "This would leave no enabled Admin. At least one enabled Admin is required."
     ),

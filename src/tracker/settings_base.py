@@ -22,6 +22,7 @@ INSTALLED_APPS = [
     "items",
     "attachments",
     "usermgmt",
+    "opsmgmt",
 ]
 
 # Order matters. The header middleware is outermost so that every response, including the
@@ -82,6 +83,9 @@ TRACKER_LEDGER_PATH = "/ledger/anonymisations.jsonl"
 TRACKER_ATTACHMENT_ROOT = "/data/attachments"
 TRACKER_IMGWORKER_SOCKET = "/imgsock/imgworker.sock"
 TRACKER_UPLOAD_LOCK_DIR = ""
+
+# The volume ``proxy_logs`` as the maintenance container mounts it (``purge_proxy_logs``, MOD-013).
+TRACKER_PROXY_LOG_DIR = "/var/log/caddy"
 
 # Time and language (NFR-012: times are stored and shown in UTC, the browser converts).
 USE_TZ = True

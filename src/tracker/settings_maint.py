@@ -13,10 +13,19 @@ from tracker.dbconfig import maintenance_database
 from tracker.secretfile import read_secret
 
 DEBUG = False
-INSTALLED_APPS: list[str] = []
+# The one app with no models: it only carries the maintenance commands, so ``manage.py`` finds them.
+INSTALLED_APPS: list[str] = ["maintenance"]
 USE_TZ = True
 TIME_ZONE = "UTC"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Which connection each job uses (``maintenance.jobs``): ``maint`` on ``tracker_ops`` is the
+# default, ``audit_retention`` on ``tracker_audit`` is ``audit``.
+TRACKER_MAINT_OPS_ALIAS = "default"
+TRACKER_MAINT_AUDIT_ALIAS = "audit"
+# The volumes the jobs delete from (ADR-011): attachments and the rolled proxy logs.
+TRACKER_ATTACHMENT_ROOT = os.environ.get("TRACKER_ATTACHMENT_ROOT", "/data/attachments")
+TRACKER_PROXY_LOG_DIR = os.environ.get("TRACKER_PROXY_LOG_DIR", "/var/log/caddy")
 
 _host = os.environ.get("DB_HOST", "db")
 _port = os.environ.get("DB_PORT", "3306")

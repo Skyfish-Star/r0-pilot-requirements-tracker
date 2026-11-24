@@ -8,6 +8,7 @@ from django.urls import URLPattern, URLResolver, path
 
 from accounts import views as account_views
 from attachments import views as attachment_views
+from audit import views as audit_views
 from items import views as item_views
 from usermgmt import actions as usermgmt_actions
 from usermgmt import views as usermgmt_views
@@ -61,6 +62,8 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("manage/users/", usermgmt_views.user_list, name="user_list"),
     path("manage/users/new", usermgmt_views.user_create, name="user_create"),
     path("manage/users/<int:user_id>/role", usermgmt_views.user_role, name="user_role"),
+    # Audit viewer (MOD-009, INC-12): Admin only, declared with the ``read_audit`` action.
+    path("manage/audit", audit_views.audit_log, name="audit_log"),
     # Confirmation page and the actions (INC-06, API-025 to API-030, API-047).
     path(
         "manage/users/<int:user_id>/confirm/<str:action>",

@@ -16,6 +16,9 @@ from tracker.dbconfig import app_database
 from tracker.settings_base import *  # noqa: F403
 from tracker.settings_base import BASE_DIR
 
+# The maintenance commands run in their own container with ``settings_maint``; the tests call
+# them on the one test connection (or on accounts with the maintenance grants, see the tests).
+INSTALLED_APPS = [*INSTALLED_APPS, "maintenance"]  # noqa: F405
 SECRET_KEY = secrets.token_urlsafe(64)
 # Generated at every start, like the secret key (no key in the repository).
 TRACKER_ENCRYPTION_KEYS = (Fernet.generate_key().decode(),)

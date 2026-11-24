@@ -22,6 +22,7 @@ PW_CHANGE_URL = "/account/password"
 ENROL_URL = "/account/mfa/enrol"
 END_OTHERS_URL = "/account/sessions/end-others"
 USERS_URL = "/manage/users/"
+AUDIT_URL = "/manage/audit"
 ITEMS_URL = "/items/"
 CAPTURE_URL = "/items/new"
 
@@ -44,6 +45,8 @@ def account_menu(request: HttpRequest) -> dict[str, Any]:
         menu["capture_url"] = CAPTURE_URL
         if can(user, "manage_users"):
             menu["users_url"] = USERS_URL  # the Admin entry of SCR-005
+        if can(user, "read_audit"):
+            menu["audit_url"] = AUDIT_URL  # the "Audit log" entry of UC-027
     return {"account": menu}
 
 

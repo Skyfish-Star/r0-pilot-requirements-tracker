@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load itemtags %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+  <h1 class="h3">Audit log</h1>
+  <form method="get" action="/manage/audit" class="row g-2 align-items-end mb-3">
+    <div class="col-auto">
+      <label class="form-label" for="id_from">From (UTC date)</label>
+      <input class="form-control" type="date" name="from" id="id_from" value="{{ from_value }}">
+    </div>
+    <div class="col-auto">
+      <label class="form-label" for="id_to">To (UTC date)</label>
+      <input class="form-control" type="date" name="to" id="id_to" value="{{ to_value }}">
+    </div>
+    <div class="col-auto">
+      <label class="form-label" for="id_action">Action</label>
+      <select class="form-select" name="action" id="id_action">
+        <option value=""{% if not action %} selected{% endif %}>All</option>
+        {% for code in actions %}<option value="{{ code }}"{% if action == code %} selected{% endif %}>{{ code }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-auto">
+      <button type="submit" class="btn btn-primary">Apply filter</button>
+      <a class="btn btn-link" href="/manage/audit">Clear filters</a>
+    </div>
+  </form>
+  {% if not rows %}
+  <p>{{ empty_text }}</p>
+  {% else %}
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <caption>Audit log, newest first</caption>
+      <thead>
+        <tr><th scope="col">Time</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">Outcome</th></tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td><time datetime="{{ row.time|utc_iso }}">{{ row.time|utc_text }}</time> <span class="text-body-secondary">(UTC: {{ row.time|utc_text }})</span></td>
+          <td>{{ row.actor }}</td>
+          <td>{{ row.action }}</td>
+          <td>{{ row.target }}</td>
+          <td>{{ row.outcome }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p>Page {{ page }} of {{ pages }}.
+    {% if newer_url %}<a href="{{ newer_url }}">Newer entries</a>{% endif %}
+    {% if older_url %}<a href="{{ older_url }}">Older entries</a>{% endif %}
+  </p>
+  {% endif %}
+{% endblock %}
