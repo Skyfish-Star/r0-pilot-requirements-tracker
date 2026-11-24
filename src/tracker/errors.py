@@ -142,7 +142,20 @@ def handler404(request: HttpRequest, exception: Exception | None = None) -> Http
 
 
 def csrf_failure(request: HttpRequest, reason: str = "") -> HttpResponse:
-    """``CSRF_FAILURE_VIEW``: the generic 403 page; the reason is never shown or logged."""
+    """``CSRF_FAILURE_VIEW``: the generic 403 page; the reason is never shown or logged.
+
+    The CSRF secret lives in the session (SD-04), so a form POST after the session expired fails
+    the check before ``@policy`` runs. When no user is signed in and the route is not public,
+    answer as the policy does for an expired session (REQ-057, CD-06): 302 to the login page,
+    or 401 with ``HX-Redirect`` for HTMX. Nothing is stored and no audit entry is written. The
+    public login, login code and logout forms keep the 403 (SEC-022).
+    """
+    from policy.decorators import login_redirect
+    from policy.middleware import PUBLIC_VIEW_NAMES
+
+    match = getattr(request, "resolver_match", None)
+    if not _signed_in(request) and match is not None and match.url_name not in PUBLIC_VIEW_NAMES:
+        return login_redirect(request)
     return render_error(request, 403, MESSAGES["msg.err_403"])
 
 

@@ -733,7 +733,9 @@ def test_an_expired_session_redirects_to_the_login_and_the_user_returns_to_the_s
     tri = triager()
     item = make_item(tri, title="stored title")
     key = session_for(tri)
-    client = signed_in_client(tri, key=key, raise_request_exception=False)
+    client = signed_in_client(
+        tri, key=key, raise_request_exception=False, enforce_csrf_checks=True
+    )  # CSRF checks on: the expired session also loses the CSRF secret (CD-06)
     assert client.get(f"/items/{item.pk}/edit").status_code == 200
     Session.objects.filter(session_key=key).delete()  # the session has expired
     before = snapshot(item)
@@ -751,6 +753,7 @@ def test_an_expired_session_redirects_to_the_login_and_the_user_returns_to_the_s
     assert urlsplit(location).path == "/login"
     assert query == {"reason": ["session_expired"], "next": [f"/items/{item.pk}/edit"]}
     assert snapshot(item) == before
+    assert AuditLog.objects.count() == 0  # an unauthenticated refusal writes no entry
 
     fresh = new_client()
     login_page = body_of(fresh.get(location))
@@ -762,6 +765,79 @@ def test_an_expired_session_redirects_to_the_login_and_the_user_returns_to_the_s
     assert (signed.status_code, signed["Location"]) == (302, f"/items/{item.pk}/edit")
     assert 'value="stored title"' in body_of(fresh.get(signed["Location"]))
     assert "stored title" in body_of(fresh.get(f"/items/{item.pk}/"))
+
+
+def test_an_expired_session_on_an_htmx_post_with_csrf_checks_gets_401_and_the_login_location() -> (
+    None
+):
+    tri = triager()
+    item = make_item(tri, title="htmx stored")
+    key = session_for(tri)
+    client = signed_in_client(tri, key=key, raise_request_exception=False, enforce_csrf_checks=True)
+    Session.objects.filter(session_key=key).delete()
+    before = snapshot(item)
+    response = client.post(
+        f"/items/{item.pk}/edit",
+        edit_data(item, title="typed after expiry"),
+        HTTP_HX_REQUEST="true",
+        HTTP_HX_CURRENT_URL=f"https://testserver/items/{item.pk}/edit",
+    )
+    assert response.status_code == 401
+    assert response["HX-Redirect"] == (
+        f"/login?next=%2Fitems%2F{item.pk}%2Fedit&reason=session_expired"
+    )
+    assert snapshot(item) == before and AuditLog.objects.count() == 0
+
+
+def test_a_signed_in_user_posting_with_a_wrong_csrf_token_still_gets_403_and_changes_nothing() -> (
+    None
+):
+    tri = triager()
+    item = make_item(tri, title="csrf kept")
+    client = client_for(tri, enforce_csrf_checks=True)
+    before, items, entries = snapshot(item), Item.objects.count(), AuditLog.objects.count()
+    wrong = {"csrfmiddlewaretoken": "wrong" * 13}
+    edit_response = client.post(
+        f"/items/{item.pk}/edit",
+        {**edit_data(item, title="csrf changed"), **wrong},
+        HTTP_ORIGIN="https://testserver",
+    )
+    htmx_response = client.post(
+        "/items/new",
+        {**capture_data(), **wrong},
+        HTTP_ORIGIN="https://testserver",
+        HTTP_HX_REQUEST="true",
+    )
+    assert (edit_response.status_code, htmx_response.status_code) == (403, 403)
+    assert "Location" not in edit_response and "HX-Redirect" not in htmx_response
+    assert snapshot(item) == before and Item.objects.count() == items
+    assert AuditLog.objects.count() == entries
+
+
+def test_a_login_post_without_a_csrf_token_still_gets_403_not_a_redirect() -> None:
+    tri = triager()
+    client = new_client(raise_request_exception=False, enforce_csrf_checks=True)
+    for path in ("/login", "/login/code", "/logout"):
+        response = client.post(path, {"login_name": tri.login_name, "password": shared_password()})
+        assert response.status_code == 403, path
+        assert "Location" not in response, path
+
+
+def test_next_after_an_expired_session_only_comes_through_safe_next() -> None:
+    tri = triager()
+    item = make_item(tri, title="next kept")
+    client = new_client(raise_request_exception=False, enforce_csrf_checks=True)
+    path = f"/items/{item.pk}/edit"
+    for source in (
+        "https://testserver//evil.example/x",
+        "https://testserver/no/such/route",
+        "https://testserver/login",
+    ):
+        response = client.post(path, edit_data(item), HTTP_REFERER=source)
+        assert response.status_code == 302, source
+        assert response["Location"] == "/login?reason=session_expired", source
+    # an unknown route is never routed, so CSRF does not run and it stays a 404
+    assert client.post("/no/such/route", {}).status_code == 404
 
 
 def test_the_edit_form_shows_the_stored_values_and_the_hidden_version() -> None:

@@ -23,3 +23,9 @@ Phases 0 to 3 are read-only after their gates. These are the answers the user ga
 | ID | Topic | User decision |
 | --- | --- | --- |
 | CD-05 | Wrong current password on change password (API-006) | **It counts toward the account lockout and the per-address throttle, like a failed login.** The design counts only login, TOTP and recovery-code failures, which would let someone holding a stolen session guess the current password at up to 300 requests a minute. Five wrong current passwords in a row lock the account for 15 minutes (SEC-004), and each one also feeds the per-address throttle (SEC-005). While the account is locked, API-006 refuses without verifying the password. This adds to the design; it removes nothing. |
+
+## Answers during INC-07 (2026-11-24)
+
+| ID | Topic | User decision |
+| --- | --- | --- |
+| CD-06 | Expired session on a form submit (REQ-057, UC-013) | **Redirect to the login page, as REQ-057 describes.** The CSRF secret lives in the session (SD-04), so after the session expires Django's CSRF check refuses a form POST with 403 before the app can redirect. The CSRF failure handler now does this: when no user is signed in and the route is not one of the public routes (login, login code, logout, static, health), it answers like the policy does for an expired session, 302 to `/login?reason=session_expired&next=<validated path>` for a normal request and 401 for an HTMX request. The POST is still refused and nothing is stored. A signed-in user with a missing or wrong token still gets 403, and so do the public login forms (SEC-022). TC-069 is tightened to run with CSRF checks on. |
