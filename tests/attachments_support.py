@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import io
 import threading
+import time
 import uuid
 from pathlib import Path
 from typing import Any
@@ -167,6 +168,7 @@ class Background:
     def __init__(self, function: Any) -> None:
         self._value: Any = None
         self._error: BaseException | None = None
+        self._done = threading.Event()
 
         def work() -> None:
             from django.db import connections
@@ -177,9 +179,21 @@ class Background:
                 self._error = error
             finally:
                 connections.close_all()
+                self._done.set()
 
         self._thread = threading.Thread(target=work)
         self._thread.start()
+
+    def wait_for(self, event: threading.Event, timeout: float = 30) -> None:
+        """Wait until ``event`` is set; if the thread ends first, raise its real error at once."""
+        deadline = time.monotonic() + timeout
+        while not event.wait(0.05):
+            if self._done.is_set() and not event.is_set():
+                if self._error is not None:
+                    raise self._error
+                raise AssertionError("the background run ended before it reached the event")
+            if time.monotonic() > deadline:
+                raise AssertionError("the background run did not reach the event in time")
 
     def result(self, timeout: float = 60) -> Any:
         self._thread.join(timeout)

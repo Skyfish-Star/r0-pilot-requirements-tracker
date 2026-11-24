@@ -23,9 +23,13 @@ from typing import Any
 import pytest
 from django.core.management import load_command_class
 from django.db import connection, connections
+from django.db.backends.base.base import BaseDatabaseWrapper
 
 from attachments import files
 from attachments.models import PurgeQueueEntry
+
+# The real connection check, kept before any test case patches it (see ``maintenance_accounts``).
+_REAL_ENSURE_CONNECTION = BaseDatabaseWrapper.ensure_connection
 
 OPS_ALIAS = "maint_test"
 AUDIT_ALIAS = "audit_retention_test"
@@ -42,8 +46,26 @@ def _drop_accounts() -> None:
 
 
 @pytest.fixture
-def maintenance_accounts(transactional_db: None, settings: Any) -> Iterator[None]:
-    """Accounts with the grants of ``maint`` and ``audit_retention``; the jobs connect with them."""
+def maintenance_accounts(
+    transactional_db: None, settings: Any, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[None]:
+    """Accounts with the grants of ``maint`` and ``audit_retention``; the jobs connect with them.
+
+    Django's test case refuses a first connection to any alias in ``settings.DATABASES`` that the
+    test did not declare in ``databases``. These two aliases exist only while this fixture runs,
+    so they cannot be declared (the declaration is validated, and a test database would be built
+    for it, before the fixture can add them). The refusal is lifted for these two aliases only:
+    every other alias keeps Django's check.
+    """
+    guarded = BaseDatabaseWrapper.ensure_connection
+
+    def ensure_connection(self: Any, *args: Any, **kwargs: Any) -> None:
+        if self.alias in (OPS_ALIAS, AUDIT_ALIAS):
+            _REAL_ENSURE_CONNECTION(self, *args, **kwargs)
+        else:
+            guarded(self, *args, **kwargs)
+
+    monkeypatch.setattr(BaseDatabaseWrapper, "ensure_connection", ensure_connection)
     _drop_accounts()
     password = secrets.token_urlsafe(24)
     with connection.cursor() as cursor:

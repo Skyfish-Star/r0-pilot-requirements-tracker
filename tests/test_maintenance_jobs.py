@@ -222,7 +222,7 @@ def test_a_second_prune_ops_run_while_one_is_working_does_nothing(clock: Clock) 
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(prune_ops, "delete_in_batches", held)
         first = Background(lambda: run_command("prune_ops"))
-        assert entered.wait(30)
+        first.wait_for(entered)
         code, out, _ = run_command("prune_ops")  # while the first run holds the lock
         assert code == 0 and "Another run of prune_ops is working" in out
         assert ActionToken.objects.count() == 1  # the second run deleted nothing
@@ -436,7 +436,7 @@ def test_a_second_purge_run_while_one_is_working_does_nothing(
 
     monkeypatch.setattr(purge, "process_row", held)
     first = Background(lambda: run_command("purge_removed_attachments"))
-    assert entered.wait(30)  # the first run holds the lock and is about to take the row
+    first.wait_for(entered)  # the first run holds the lock and is about to take the row
     code, out, err = run_command("purge_removed_attachments")
     assert code == 0 and err == ""
     assert "Another run of purge_removed_attachments is working; nothing was done." in out
