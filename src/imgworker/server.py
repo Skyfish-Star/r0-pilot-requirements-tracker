@@ -49,7 +49,9 @@ if sys.platform != "win32":
     class _Running:
         conn: socket.socket
         started: float
+        done_fd: int  # read end of the pipe in which the child reports "reply complete"
         killed: bool = False
+        replied: bool = False
 
     def _recv_exact(conn: socket.socket, size: int) -> bytes | None:
         """Read exactly ``size`` bytes; None when the peer closes first."""
@@ -88,13 +90,24 @@ if sys.platform != "win32":
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 
     def _run_child(
-        conn: socket.socket, data: bytes, job: Job, inherited: list[socket.socket]
+        conn: socket.socket,
+        data: bytes,
+        job: Job,
+        inherited: list[socket.socket],
+        pipes: tuple[int, int, list[int]],
     ) -> NoReturn:
-        """The forked child: limits, one job, one reply, exit. It never returns."""
+        """The forked child: limits, one job, one reply, exit. It never returns.
+
+        ``pipes`` is (own read end, own write end, read ends of the other jobs). After the reply
+        is sent completely the child writes one byte to its write end, so the parent knows the
+        slot is about to be free (see ``_wait_for_finished``).
+        """
         status = 1
         try:
             for other in inherited:
                 other.close()
+            for fd in (pipes[0], *pipes[2]):
+                os.close(fd)
             os.setpgid(0, 0)
             _limit_child()
             conn.settimeout(REPLY_TIMEOUT_SECONDS)
@@ -104,6 +117,7 @@ if sys.platform != "win32":
                 conn.sendall(protocol.reply_frame(protocol.ERROR_DECODE))
             else:
                 conn.sendall(protocol.reply_frame(code, output))
+            os.write(pipes[1], b"1")
             status = 0
         except BaseException:
             status = 1
@@ -138,7 +152,32 @@ if sys.platform != "win32":
             if not (os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0):
                 _send(job.conn, protocol.reply_frame(protocol.ERROR_DECODE))
             job.conn.close()
+            os.close(job.done_fd)
             del running[pid]
+
+    def _has_replied(job: _Running) -> bool:
+        """True once the child reported that its reply is complete (it is about to exit)."""
+        if job.replied:
+            return True
+        if select.select([job.done_fd], [], [], 0)[0]:
+            job.replied = os.read(job.done_fd, 1) == b"1"
+        return job.replied
+
+    def _wait_for_finished(running: dict[int, _Running], slots: int, timeout: float) -> None:
+        """Free the slots of jobs whose reply is complete before a request is judged.
+
+        A child writes its reply and then exits; the client can send its next request in between.
+        Judging "busy" on the process table alone would count that finished job, so while a job
+        has reported "reply complete" but is not reaped yet, wait for it (a few milliseconds,
+        bounded). A job still working has not reported and is never waited for, so a real "busy"
+        stays immediate. The number of live children never goes above ``slots``.
+        """
+        deadline = time.monotonic() + 2.0
+        while len(running) >= slots and time.monotonic() < deadline:
+            _reap(running, timeout)
+            if len(running) < slots or not any(_has_replied(job) for job in running.values()):
+                return
+            time.sleep(0.002)
 
     def _handle(
         conn: socket.socket,
@@ -146,6 +185,7 @@ if sys.platform != "win32":
         running: dict[int, _Running],
         job: Job,
         slots: int,
+        timeout: float,
     ) -> bool:
         """Serve one connection; return True when it started a job."""
         conn.settimeout(IO_TIMEOUT_SECONDS)
@@ -166,16 +206,25 @@ if sys.platform != "win32":
         if data is None:  # a violation by the peer: close the connection
             conn.close()
             return False
+        _wait_for_finished(running, slots, timeout)
         if len(running) >= slots:
             _send(conn, protocol.reply_frame(protocol.ERROR_BUSY))
             conn.close()
             return False
+        read_end, write_end = os.pipe()
         pid = os.fork()
         if pid == 0:
-            _run_child(conn, data, job, [listener, *(entry.conn for entry in running.values())])
+            _run_child(
+                conn,
+                data,
+                job,
+                [listener, *(entry.conn for entry in running.values())],
+                (read_end, write_end, [entry.done_fd for entry in running.values()]),
+            )
+        os.close(write_end)
         with contextlib.suppress(OSError):  # also done by the child; whoever is first wins
             os.setpgid(pid, pid)
-        running[pid] = _Running(conn, time.monotonic())
+        running[pid] = _Running(conn, time.monotonic(), read_end)
         return True
 
     def serve(
@@ -207,7 +256,7 @@ if sys.platform != "win32":
                 if not select.select([listener], [], [], 0.05)[0]:
                     continue
                 conn, _ = listener.accept()
-                if _handle(conn, listener, running, job, slots):
+                if _handle(conn, listener, running, job, slots, job_timeout):
                     jobs += 1
         finally:
             listener.close()

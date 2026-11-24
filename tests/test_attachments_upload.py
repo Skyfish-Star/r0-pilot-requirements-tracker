@@ -19,7 +19,7 @@ import logging
 import re
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -33,7 +33,7 @@ from django.utils import timezone
 from accounts.models import User
 from accounts_support import csrf_token_of, make_user, new_client, notice_area, signed_in_client
 from admin_support import make_admin, run_in_parallel
-from attachments import files, imgclient, quota, service
+from attachments import files, handlers, imgclient, quota, service
 from attachments.models import Attachment, UploadAttempt
 from attachments_support import (
     Background,
@@ -79,11 +79,13 @@ def priority_levels(transactional_db: None) -> None:
 
 
 @pytest.fixture(autouse=True)
-def volume(settings: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+def volume(settings: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     """A temporary attachment root with its ``incoming`` folder; lock files in a temporary folder.
 
     The socket path names a file that does not exist, so a test that does not use the ``worker``
-    fixture meets an absent worker. The free space is fixed at 50 GB.
+    fixture meets an absent worker. The free space is fixed at 50 GB. The upload handler's
+    temporary files are recorded: at the end of every test each one must have been closed by the
+    view itself (CD-10), and the temporary folder holds nothing but the per-user lock files.
     """
     root = tmp_path / "attachments"
     (root / "incoming").mkdir(parents=True)
@@ -93,7 +95,29 @@ def volume(settings: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Pa
     settings.TRACKER_UPLOAD_LOCK_DIR = str(locks)
     settings.TRACKER_IMGWORKER_SOCKET = str(tmp_path / "absent.sock")
     monkeypatch.setattr(quota, "free_bytes", lambda: 50_000_000_000)
-    return root
+
+    created: list[Any] = []
+    closed_by_view: list[Any] = []
+    real_temporary_file = handlers.tempfile.TemporaryFile
+    real_close = handlers.CappedUploadHandler.close
+
+    def recording_temporary_file(*args: Any, **kwargs: Any) -> Any:
+        handle = real_temporary_file(*args, **kwargs)
+        created.append(handle)
+        return handle
+
+    def recording_close(self: Any) -> None:
+        if self.spool is not None:
+            closed_by_view.append(self.spool)
+        real_close(self)
+
+    monkeypatch.setattr(handlers.tempfile, "TemporaryFile", recording_temporary_file)
+    monkeypatch.setattr(handlers.CappedUploadHandler, "close", recording_close)
+    yield root
+    monkeypatch.undo()
+    assert all(any(handle is seen for seen in closed_by_view) for handle in created)
+    assert all(handle.closed for handle in created)
+    assert [p.name for p in locks.iterdir() if not p.name.startswith("upload-")] == []
 
 
 @pytest.fixture
@@ -412,12 +436,30 @@ def test_a_failing_commit_leaves_no_final_file_no_row_and_no_part_file(
     tri = triager()
     item = make_item(reporter())
 
+    client = client_for(tri)  # created first: creating a session commits too
+    real_commit = DatabaseWrapper.commit
+    real_store = service.store
+    state = {"inside": False, "failed": 0}
+
+    def armed_store(*args: Any, **kwargs: Any) -> Any:
+        state["inside"] = True
+        try:
+            return real_store(*args, **kwargs)
+        finally:
+            state["inside"] = False
+
     def deadlock(self: Any) -> None:
-        raise OperationalError(1213, "Deadlock found when trying to get lock; try restarting")
+        # Only the COMMIT of the phase B transaction fails; every other commit is the real one.
+        if state["inside"]:
+            state["failed"] += 1
+            raise OperationalError(1213, "Deadlock found when trying to get lock; try restarting")
+        real_commit(self)
 
     with monkeypatch.context() as patch:
+        patch.setattr(service, "store", armed_store)
         patch.setattr(DatabaseWrapper, "commit", deadlock)
-        response = upload(client_for(tri), item, png())
+        response = upload(client, item, png())
+    assert state["failed"] == 1  # the commit of the phase B atomic() was reached and failed
     assert response.status_code == 500
     nothing_stored(volume)  # no two-character folder, no row, the .part file is deleted
 

@@ -176,3 +176,30 @@ def test_the_upload_view_is_not_wrapped_in_a_request_transaction_and_declares_it
     assert getattr(match.func, "_non_atomic_requests", set()) == {"default"}  # DC-015
     assert getattr(match.func, "policy_action", None) == "upload"  # SEC-023
     assert getattr(match.func, "csrf_exempt", False) is True  # the check runs inside the view
+
+
+def test_the_handler_streams_the_chunks_to_an_unnamed_temporary_file_and_deletes_it(
+    settings: Any, tmp_path: Path
+) -> None:
+    settings.TRACKER_UPLOAD_LOCK_DIR = str(tmp_path)
+    data = padded(png(), 10_000_000)  # exactly the cap: accepted
+    request, handler, _ = parsed({"file": SimpleUploadedFile("../../x.png", data)})
+    assert not handler.too_large and handler.size == 10_000_000
+    stored = request.FILES["file"]
+    assert stored.name == "upload"  # the client's name is not used
+    assert stored.read() == data  # the chunks went to the file and come back whole
+    assert handler.spool is not None and not handler.spool.closed
+    handler.close()
+    assert handler.spool is None and stored.closed
+    handler.close()  # idempotent
+    assert not list(tmp_path.iterdir())  # nothing is left in the folder
+
+
+def test_one_byte_over_the_cap_stops_the_stream_and_deletes_the_temporary_file(
+    settings: Any, tmp_path: Path
+) -> None:
+    settings.TRACKER_UPLOAD_LOCK_DIR = str(tmp_path)
+    request, handler, _ = parsed({"file": SimpleUploadedFile("a.png", padded(png(), 10_000_001))})
+    assert handler.too_large and len(request.FILES) == 0
+    assert handler.spool is None  # closed by the handler itself when it refused the chunk
+    assert not list(tmp_path.iterdir())

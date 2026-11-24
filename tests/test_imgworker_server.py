@@ -125,6 +125,15 @@ def test_a_job_round_trip_and_the_health_ping(start: Any) -> None:
     assert ping(worker.path)  # the parent survives a refused file
 
 
+def test_sequential_jobs_each_started_after_the_previous_reply_all_succeed(start: Any) -> None:
+    # A slot must be free as soon as its job's reply is complete, even if the child has not been
+    # reaped yet (the cause of 503 on back-to-back uploads): 12 jobs, one at a time.
+    worker = start("real")
+    for number in range(12):
+        fmt = ("PNG", "JPEG", "WEBP", "GIF")[number % 4]
+        assert ask(worker, image_bytes(fmt)).format_code == (number % 4) + 1
+
+
 def test_a_third_job_gets_busy_at_once_while_two_run(start: Any) -> None:
     worker = start("hold")
     first, second, third = worker.connect(), worker.connect(), worker.connect(timeout=1.0)

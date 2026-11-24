@@ -66,18 +66,21 @@ def _receive(request: HttpRequest, item_id: int) -> HttpResponse:
         return _refuse(request, 413, "msg.upload_size")
     if handler.rejected or len(uploaded_files) != 1 or len(uploaded_files.getlist(FIELD_NAME)) != 1:
         return render_error(request, 400, MESSAGES["msg.err_400"])
-    payload = uploaded_files[FIELD_NAME].read()
+    size = handler.size  # the bytes in the temporary file, counted while they were written
 
     if service.attached_count(item_id) >= service.MAX_ATTACHMENTS:
         return _refuse(request, 400, "msg.upload_count")
-    if not quota.allows(len(payload)):
+    if not quota.allows(size):
         return _refuse(request, 400, "msg.upload_quota")
-    if not payload:  # nothing to decode; the worker protocol reserves length 0 for its ping
+    if size == 0:  # nothing to decode; the worker protocol reserves length 0 for its ping
         return _refuse(request, 400, "msg.upload_type")
 
     try:
         with user_worker_lock(user.pk):
-            image = imgclient.process(payload)
+            # The bytes are read from the temporary file only now, under the one-job-per-user
+            # lock: at most one upload's body per user is in memory, for the length of the call.
+            uploaded_files[FIELD_NAME].seek(0)
+            image = imgclient.process(uploaded_files[FIELD_NAME].read())
     except UserBusy:
         return _refuse(request, 429, "msg.too_many")
     except imgclient.DecodeFailed:
@@ -85,7 +88,6 @@ def _receive(request: HttpRequest, item_id: int) -> HttpResponse:
     except imgclient.WorkerError as error:  # down, busy, or a reply that broke a rule
         logger.warning("image worker unavailable: %s", type(error).__name__)
         return _refuse(request, 503, "msg.upload_down")
-    del payload
 
     token = uuid.uuid4()
     part: Path | None = None
@@ -117,7 +119,11 @@ def _upload(request: HttpRequest, item_id: int) -> HttpResponse:
     request.upload_handlers = [CappedUploadHandler(request)]  # before anything reads the body
     if service.record_attempt(user.pk) > service.ATTEMPTS_PER_HOUR:
         return _refuse(request, 429, "msg.too_many")
-    response: HttpResponse = _checked_receive(request, item_id)
+    handler = request.upload_handlers[0]
+    try:
+        response: HttpResponse = _checked_receive(request, item_id)
+    finally:
+        handler.close()  # the temporary file is deleted on every path
     return response
 
 
