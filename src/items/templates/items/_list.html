@@ -11,20 +11,7 @@
         <tr><th scope="col">Priority</th><th scope="col">Rank</th><th scope="col">Title</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Assignee</th><th scope="col">Updated</th>{% if show_move %}<th scope="col">Move</th>{% endif %}</tr>
       </thead>
       {% for level in levels %}
-      <tbody>
-        {% for item in level.items %}
-        <tr>
-          <td>{{ level.name }}</td>
-          <td>{{ item.level_rank }}</td>
-          <td><a href="/items/{{ item.pk }}/">{{ item.title }}</a></td>
-          <td>{{ item.type|capfirst }}</td>
-          <td>{{ item.status }}</td>
-          <td>{{ item.assignee|assignee_label }}</td>
-          <td><time datetime="{{ item.updated_at|utc_iso }}">{{ item.updated_at|utc_text }}</time></td>
-          {% if show_move %}<td></td>{% endif %}
-        </tr>
-        {% endfor %}
-      </tbody>
+      {% include "items/_level.html" %}
       {% endfor %}
     </table>
   </div>

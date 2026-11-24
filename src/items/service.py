@@ -16,7 +16,7 @@ with ``WHERE version = ?`` and write the audit entry in the same savepoint.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any, Final
 
 from django.db import transaction
@@ -166,6 +166,53 @@ def change_priority(user: Any, item_id: int, expected_version: int, priority: st
         audit.record("priority_change", user, ("item", item_id), detail=["priority", "rank"])
 
     rank.run_with_one_retry(operation)
+
+
+def _change_rank(
+    user: Any, item_id: int, expected_version: int, mover: Callable[[Item], rank.MoveResult]
+) -> rank.MoveResult:
+    """Lock the level and the item, compare the version, then let ``mover`` reorder the level.
+
+    Order on the locked rows (CD-07 by analogy): the version first, so a request built on an old
+    state is stale (409) and never a refusal; then the right on the locked row. The level of the
+    item comes from an unlocked read (the lock needs the id first); if the locked item is in
+    another level by then, a concurrent priority change won and the request is stale. Only a
+    move that changes the order bumps the item's version and date and writes ``rank_change``;
+    items that only shifted are not touched (DAT-004). One retry after a deadlock or duplicate key.
+    """
+    guessed = int(Item.objects.values_list("priority_id", flat=True).get(pk=item_id))
+
+    def operation() -> rank.MoveResult:
+        rank.lock_levels(guessed)
+        current = Item.objects.select_for_update().get(pk=item_id)
+        if current.version != expected_version or current.priority_id != guessed:
+            raise StaleVersion(current)
+        if not can(user, "set_rank", current):
+            raise RightsLost
+        result = mover(current)
+        if result.changed:
+            _bump(item_id, expected_version)
+            audit.record("rank_change", user, ("item", item_id), detail=["rank"])
+        return result
+
+    return rank.run_with_one_retry(operation)
+
+
+def change_rank(user: Any, item_id: int, expected_version: int, position: int) -> rank.MoveResult:
+    """Drag: put the item at ``position`` of its level (API-016).
+
+    Raises ``StaleVersion``, ``RightsLost`` or ``rank.PositionOutOfRange``.
+    """
+    return _change_rank(
+        user, item_id, expected_version, lambda current: rank.move_to(current, position)
+    )
+
+
+def step_rank(user: Any, item_id: int, expected_version: int, step: int) -> rank.MoveResult:
+    """Up (``-1``) or Down (``+1``): move the item one place in its level (API-017)."""
+    return _change_rank(
+        user, item_id, expected_version, lambda current: rank.move_step(current, step)
+    )
 
 
 def change_assignee(

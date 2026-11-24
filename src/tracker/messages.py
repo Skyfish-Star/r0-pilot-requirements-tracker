@@ -82,6 +82,8 @@ TEXT: Final = {
     "msg.transition_refused": "That status change is not allowed.",
     "msg.assignee_invalid": "Choose an enabled user as assignee.",
     "msg.rank_moved": "Moved to position {n} of {m} in {priority}.",
+    "msg.rank_edge": "Already at the {edge} of {priority}.",
+    "msg.rank_failed": "The order could not be changed. The list shows the current order.",
 }
 
 

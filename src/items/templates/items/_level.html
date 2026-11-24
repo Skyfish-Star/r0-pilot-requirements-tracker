@@ -1,0 +1,25 @@
+{% load itemtags %}<tbody>
+        {% if move_text %}<tr><td colspan="8" role="status" aria-live="polite" class="text-body-secondary">{{ move_text }}</td></tr>{% endif %}
+        {% for item in level.items %}
+        <tr data-item-id="{{ item.pk }}" data-version="{{ item.version }}">
+          <td>{{ level.name }}</td>
+          <td>{{ item.level_rank }}</td>
+          <td><a href="/items/{{ item.pk }}/">{{ item.title }}</a></td>
+          <td>{{ item.type|capfirst }}</td>
+          <td>{{ item.status }}</td>
+          <td>{{ item.assignee|assignee_label }}</td>
+          <td><time datetime="{{ item.updated_at|utc_iso }}">{{ item.updated_at|utc_text }}</time></td>
+          {% if show_move %}<td>
+            <button type="button" class="btn btn-outline-secondary rounded-circle" data-drag-handle aria-label="Drag to reorder: {{ item.title }}" title="Drag to reorder: {{ item.title }}">&#8942;&#8942;</button>
+            <form class="d-inline" method="post" action="/items/{{ item.pk }}/move" hx-post="/items/{{ item.pk }}/move" hx-target="closest tbody" hx-swap="outerHTML">{% csrf_token %}
+              <input type="hidden" name="direction" value="up"><input type="hidden" name="version" value="{{ item.version }}">
+              <button type="submit" id="move-up-{{ item.pk }}" class="btn btn-sm btn-outline-secondary" data-move="up">Up<span class="visually-hidden"> {{ item.title }}</span></button>
+            </form>
+            <form class="d-inline" method="post" action="/items/{{ item.pk }}/move" hx-post="/items/{{ item.pk }}/move" hx-target="closest tbody" hx-swap="outerHTML">{% csrf_token %}
+              <input type="hidden" name="direction" value="down"><input type="hidden" name="version" value="{{ item.version }}">
+              <button type="submit" id="move-down-{{ item.pk }}" class="btn btn-sm btn-outline-secondary" data-move="down">Down<span class="visually-hidden"> {{ item.title }}</span></button>
+            </form>
+          </td>{% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>

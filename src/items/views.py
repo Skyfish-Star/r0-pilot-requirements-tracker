@@ -35,14 +35,16 @@ from django.shortcuts import render
 
 from accounts.models import User
 from audit.writer import record_after_refusal
-from items import service
+from items import rank, service
 from items.forms import (
     ALL_FIELDS,
     LABELS,
     LIMITS,
     AssigneeForm,
     ItemForm,
+    MoveForm,
     PriorityForm,
+    RankForm,
     StatusForm,
 )
 from items.models import Item
@@ -131,13 +133,13 @@ def item_list(request: HttpRequest) -> HttpResponse:
     filtered = status is not None or item_type is not None
 
     levels = [
-        {"name": rows[0].priority.name, "items": rows}
+        {"name": rows[0].priority.name, "priority_id": rows[0].priority_id, "items": rows}
         for _, group in groupby(items, key=attrgetter("priority_id"))
         for rows in [list(group)]
     ]
     user = request.user
     # The Move column is hidden while a filter is active: the user never ranks inside a partial
-    # view (SD-07). The controls themselves come with INC-09.
+    # view (SD-07).
     show_move = not filtered and any(can(user, "set_rank", item) for item in items)
     context = {
         "levels": levels,
@@ -534,3 +536,99 @@ def item_assignee(request: HttpRequest, item_id: int) -> HttpResponse:
     except service.InvalidAssignee:
         return invalid
     return _answer(request, item.pk, "", "")
+
+
+# --- API-016 and API-017: rank (drag, Up and Down) ----------------------------------------------
+
+
+def _rank_400(request: HttpRequest) -> HttpResponse:
+    """400 for an invalid ``position``, ``direction`` or ``version``; nothing is changed.
+
+    An HTMX request shows ``msg.rank_failed`` in the notice area (TC-264); a normal request gets
+    the generic page with ``msg.err_400`` (TC-312, TC-313).
+    """
+    text = TEXT["msg.rank_failed"] if is_htmx(request) else MESSAGES["msg.err_400"]
+    return render_error(request, 400, text)
+
+
+def _rank_answer(
+    request: HttpRequest, item_id: int, result: rank.MoveResult, edge: str
+) -> HttpResponse:
+    """302 to the list, or the item's level table body for HTMX (rows with the new versions).
+
+    The body starts with the status text: ``msg.rank_moved`` with the position the server saved,
+    or ``msg.rank_edge`` when a step found the item already at the top or bottom (``edge``).
+    """
+    if not is_htmx(request):
+        return HttpResponseRedirect("/items/")
+    saved = _fresh_item(item_id)
+    name = saved.priority.name
+    if result.changed or not edge:
+        text = fill("msg.rank_moved", n=result.position, m=result.size, priority=name)
+    else:
+        text = fill("msg.rank_edge", edge=edge, priority=name)
+    rows = list(
+        Item.objects.select_related("priority", "assignee")
+        .defer("description", "bug_steps", "bug_expected", "bug_actual")
+        .filter(priority_id=saved.priority_id)
+        .order_by("level_rank")
+    )
+    context = {
+        "level": {"name": name, "priority_id": saved.priority_id, "items": rows},
+        "show_move": True,
+        "move_text": text,
+    }
+    response = render(request, "items/_level.html", context)
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@policy("set_rank", loader=item_loader)
+def item_rank(request: HttpRequest, item_id: int) -> HttpResponse:
+    """API-016: put the item at ``position`` within its whole level (REQ-016, REQ-062).
+
+    The level is read from the item. ``position`` is checked against the size of the level (400)
+    before the version (409); the service checks the size again under the lock.
+    """
+    if (refused := _wrong_method(request, ["POST"])) is not None:
+        return refused
+    item: Item = request.policy_item
+    form = RankForm(request.POST)
+    if not form.is_valid():
+        return _rank_400(request)
+    position: int = form.cleaned_data["position"]
+    if not 1 <= position <= Item.objects.filter(priority_id=item.priority_id).count():
+        return _rank_400(request)
+    try:
+        result = service.change_rank(request.user, item.pk, form.cleaned_data["version"], position)
+    except service.StaleVersion:
+        raise ConflictError("stale") from None
+    except service.RightsLost:
+        raise _lost_right(request, item) from None
+    except rank.PositionOutOfRange:
+        return _rank_400(request)
+    return _rank_answer(request, item.pk, result, "")
+
+
+@policy("set_rank", loader=item_loader)
+def item_move(request: HttpRequest, item_id: int) -> HttpResponse:
+    """API-017: one place up or down within the whole level (REQ-061, REQ-062).
+
+    At the top or bottom nothing changes and the answer says so (``msg.rank_edge``).
+    """
+    if (refused := _wrong_method(request, ["POST"])) is not None:
+        return refused
+    item: Item = request.policy_item
+    form = MoveForm(request.POST)
+    if not form.is_valid():
+        return _rank_400(request)
+    up = form.cleaned_data["direction"] == "up"
+    try:
+        result = service.step_rank(
+            request.user, item.pk, form.cleaned_data["version"], -1 if up else 1
+        )
+    except service.StaleVersion:
+        raise ConflictError("stale") from None
+    except service.RightsLost:
+        raise _lost_right(request, item) from None
+    return _rank_answer(request, item.pk, result, "top" if up else "bottom")

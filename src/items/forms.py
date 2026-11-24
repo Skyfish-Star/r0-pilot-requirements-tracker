@@ -163,3 +163,27 @@ class AssigneeForm(forms.Form):
             return cleaned
         cleaned["assignee_id"] = int(value) if value else None
         return cleaned
+
+
+class PositionField(forms.Field):
+    """A 1-based rank position as digits only (SEC-031); its range is the level's size, which the
+    view checks against the database (and the service again under the lock)."""
+
+    def to_python(self, value: Any) -> int | None:
+        if not isinstance(value, str) or not _ID_SHAPE.fullmatch(value):
+            raise ValidationError("not a position", code="invalid")
+        return int(value)
+
+
+class RankForm(forms.Form):
+    """API-016: ``position`` and ``version``; the level is read from the item, never the request."""
+
+    position = PositionField()
+    version = VersionField()
+
+
+class MoveForm(forms.Form):
+    """API-017: ``direction`` must be exactly ``up`` or ``down`` (no strip, no case folding)."""
+
+    direction = forms.ChoiceField(choices=[("up", "up"), ("down", "down")])
+    version = VersionField()

@@ -15,6 +15,8 @@ from typing import Any
 from django.http import HttpRequest, HttpResponse
 from django.template.loader import render_to_string
 
+from tracker.messages import TEXT
+
 logger = logging.getLogger("tracker.errors")
 
 # Request attribute set only by RestoreGateMiddleware (INC-13), never read from the request, so
@@ -132,9 +134,21 @@ def _audit_denial(request: HttpRequest) -> None:
     record_after_refusal("access_denied", request.user, getattr(request, DENIAL_ATTRIBUTE))
 
 
+# The two rank routes (API-016, API-017) show `msg.rank_failed` for a 403 or 500 under HTMX
+# (ux-design.md, Notice area table; TC-265, TC-266). The route comes from the resolver, never
+# from the request data.
+_RANK_ROUTES = frozenset({"item_rank", "item_move"})
+
+
+def _is_rank_fragment(request: HttpRequest) -> bool:
+    match = getattr(request, "resolver_match", None)
+    return is_htmx(request) and match is not None and match.url_name in _RANK_ROUTES
+
+
 def handler403(request: HttpRequest, exception: Exception | None = None) -> HttpResponse:
     _audit_denial(request)
-    return render_error(request, 403, MESSAGES["msg.err_403"])
+    text = TEXT["msg.rank_failed"] if _is_rank_fragment(request) else MESSAGES["msg.err_403"]
+    return render_error(request, 403, text)
 
 
 def handler404(request: HttpRequest, exception: Exception | None = None) -> HttpResponse:
@@ -164,7 +178,8 @@ def handler429(request: HttpRequest, exception: Exception | None = None) -> Http
 
 
 def handler500(request: HttpRequest) -> HttpResponse:
-    return render_error(request, 500, MESSAGES["msg.err_500"])
+    text = TEXT["msg.rank_failed"] if _is_rank_fragment(request) else MESSAGES["msg.err_500"]
+    return render_error(request, 500, text)
 
 
 def handler503(request: HttpRequest, exception: Exception | None = None) -> HttpResponse:
