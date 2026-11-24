@@ -35,3 +35,9 @@ Phases 0 to 3 are read-only after their gates. These are the answers the user ga
 | ID | Topic | User decision |
 | --- | --- | --- |
 | CD-07 | A stale status move (two people move the same item with the same version) | **The second request gets 409 stale, not 403.** On the locked item row the version is checked before the transition table, so a request based on an old state gets 409 `msg.stale` and writes no `access_denied` entry. A forbidden move sent with the current version still gets 403 `msg.transition_refused`, a role with no right to change status at all still gets the policy 403 first, and an invalid `to` value is still 400. This departs from the design's general status order (403 before 409) for this case only. |
+
+## Answers during INC-09 (2026-11-24)
+
+| ID | Topic | User decision |
+| --- | --- | --- |
+| CD-08 | A session revoked by another request while its own request is still running (TC-338, SD-04) | **The request's own answer stands.** Sessions are saved on every request, so when another Admin disables or resets an account, that account's in-flight request found its session row gone at the final save, and Django replaced the answer with a generic 400. The session store now treats a session deleted during the request as already ended: it skips the save and never re-creates the row, so the revocation holds and the next request from that browser goes to the login page. The request keeps its own response, for example 400 `msg.last_admin` in TC-338. Authentication, policy and the guards ran while the session was still valid, so nothing is shown that the user could not see a moment earlier. TC-338 stays as written. |

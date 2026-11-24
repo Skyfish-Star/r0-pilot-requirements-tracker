@@ -16,7 +16,7 @@ from datetime import timedelta
 from typing import Any
 
 from django.conf import settings
-from django.contrib.sessions.backends.base import CreateError, SessionBase, UpdateError
+from django.contrib.sessions.backends.base import CreateError, SessionBase
 from django.core.exceptions import SuspiciousOperation
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -97,7 +97,10 @@ class SessionStore(SessionBase):
                 session_data=payload, expire_date=expire, user_id=user_id
             )
             if updated == 0:
-                raise UpdateError
+                # The row was deleted while the request ran (another request revoked this
+                # session, CD-08). The session is already ended: skip the save, never re-create
+                # the row, so the revocation holds and the request keeps its own answer.
+                logger.info("session ended during the request, save skipped")
         return None
 
     def delete(self, session_key: str | None = None) -> None:
