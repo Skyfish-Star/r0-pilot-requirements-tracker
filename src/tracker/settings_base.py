@@ -19,6 +19,7 @@ INSTALLED_APPS = [
     "sessions_app",
     "audit",
     "accounts",
+    "usermgmt",
 ]
 
 # Order matters. The header middleware is outermost so that every response, including the

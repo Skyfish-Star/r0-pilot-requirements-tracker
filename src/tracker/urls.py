@@ -7,6 +7,7 @@ neither is routed here.
 from django.urls import URLPattern, URLResolver, path
 
 from accounts import views as account_views
+from usermgmt import views as usermgmt_views
 
 # Account routes (MOD-004). The URL names ``login``, ``login_code`` and ``logout`` are
 # the public ones of ``DenyByDefaultMiddleware``; every other view declares ``@policy``.
@@ -21,6 +22,10 @@ urlpatterns: list[URLPattern | URLResolver] = [
         account_views.end_other_sessions,
         name="end_other_sessions",
     ),
+    # Admin user screens (MOD-005); each view declares the ``manage_users`` policy action.
+    path("manage/users/", usermgmt_views.user_list, name="user_list"),
+    path("manage/users/new", usermgmt_views.user_create, name="user_create"),
+    path("manage/users/<int:user_id>/role", usermgmt_views.user_role, name="user_role"),
 ]
 
 handler400 = "tracker.errors.handler400"

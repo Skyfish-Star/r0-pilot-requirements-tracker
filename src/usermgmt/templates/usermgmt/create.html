@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}New user{% endblock %}
+{% block notice %}<div id="notice-area" role="status" aria-live="polite">{% if banner %}<p class="alert alert-danger">{{ banner }}</p>{% endif %}</div>{% endblock %}
+{% block content %}
+  <h1 class="h3">New user</h1>
+  {% if errors %}<div class="alert alert-danger" role="alert" tabindex="-1"><ul class="mb-0">{% for text in errors.values %}<li>{{ text }}</li>{% endfor %}</ul></div>{% endif %}
+  <form method="post" action="/manage/users/new" class="col-md-6 px-0">{% csrf_token %}<input type="hidden" name="form_token" value="{{ token }}">
+    <div class="mb-3">
+      <label class="form-label" for="id_login_name">Login name</label>
+      <input class="form-control" type="text" name="login_name" id="id_login_name" maxlength="64" value="{{ values.login_name }}" autocomplete="off" aria-describedby="login-hint" required>
+      <div id="login-hint" class="form-text">3 to 64 characters: letters, digits, dot, underscore or hyphen.</div></div>
+    <div class="mb-3">
+      <label class="form-label" for="id_display_name">Display name</label>
+      <input class="form-control" type="text" name="display_name" id="id_display_name" maxlength="100" value="{{ values.display_name }}" autocomplete="off" required></div>
+    <fieldset class="mb-3"><legend class="form-label fs-6">Role</legend>
+      {% for role in roles %}<div class="form-check"><input class="form-check-input" type="radio" name="role" id="id_role_{{ role }}" value="{{ role }}"{% if values.role == role %} checked{% endif %} required><label class="form-check-label" for="id_role_{{ role }}">{{ role }}</label></div>{% endfor %}
+    </fieldset>
+    <button type="submit" class="btn btn-primary">Create account</button>
+  </form>
+  <p class="mt-3"><a href="/manage/users/">Back to the user list</a></p>
+{% endblock %}

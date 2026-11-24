@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+  <h1 class="h3">Users</h1>
+  <p><a class="btn btn-primary" href="/manage/users/new">New user</a></p>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <caption class="visually-hidden">Accounts</caption>
+      <thead>
+        <tr><th scope="col">Display name</th><th scope="col">Login name</th><th scope="col">Role</th><th scope="col">State</th><th scope="col">MFA</th><th scope="col">Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.display_name }}</td>
+          <td>{{ row.login_name }}</td>
+          <td>{{ row.role }}</td>
+          <td>{{ row.state }}</td>
+          <td>{{ row.mfa }}</td>
+          <td>
+            <form method="post" action="/manage/users/{{ row.id }}/role" class="d-flex gap-2">{% csrf_token %}<label class="visually-hidden" for="role-{{ row.id }}">Role of {{ row.display_name }}</label><select class="form-select form-select-sm" name="role" id="role-{{ row.id }}">{% for role in roles %}<option value="{{ role }}"{% if role == row.role %} selected{% endif %}>{{ role }}</option>{% endfor %}</select><button type="submit" class="btn btn-sm btn-outline-primary">Change role</button></form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

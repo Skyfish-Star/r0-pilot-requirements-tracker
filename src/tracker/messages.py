@@ -34,6 +34,23 @@ TEXT: Final = {
     "msg.recovery_once": (
         "Save these recovery codes now. They are shown only once and each works once."
     ),
+    # Admin screens (MOD-005, INC-05). `msg.login_used` is fixed by REQ-065.
+    "msg.login_used": "Login name already in use.",
+    "msg.loginname_invalid": (
+        "Login name must be 3 to 64 characters: letters, digits, dot, underscore or hyphen."
+    ),
+    "msg.displayname_invalid": (
+        "Display name must be 1 to 100 characters with no control characters."
+    ),
+    "msg.role_invalid": "Choose a role: Reporter, Triager or Admin.",
+    "msg.temp_once": (
+        "This temporary password is shown only once. Copy it now and do not reload this page. "
+        "It stops working 24 hours after it was created."
+    ),
+    "msg.user_updated": "The account has been updated.",
+    "msg.last_admin": (
+        "This would leave no enabled Admin. At least one enabled Admin is required."
+    ),
 }
 
 

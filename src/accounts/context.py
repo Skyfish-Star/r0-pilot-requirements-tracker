@@ -13,6 +13,7 @@ from typing import Any
 
 from django.http import HttpRequest
 
+from policy.rules import can
 from sessions_app.helpers import message_code
 from tracker.messages import text_for
 
@@ -20,6 +21,7 @@ LOGOUT_URL = "/logout"
 PW_CHANGE_URL = "/account/password"
 ENROL_URL = "/account/mfa/enrol"
 END_OTHERS_URL = "/account/sessions/end-others"
+USERS_URL = "/manage/users/"
 
 
 def account_menu(request: HttpRequest) -> dict[str, Any]:
@@ -36,6 +38,8 @@ def account_menu(request: HttpRequest) -> dict[str, Any]:
         menu["change_password_url"] = PW_CHANGE_URL
         menu["enrol_url"] = ENROL_URL
         menu["end_others_url"] = END_OTHERS_URL
+        if can(user, "manage_users"):
+            menu["users_url"] = USERS_URL  # the Admin entry of SCR-005
     return {"account": menu}
 
 
