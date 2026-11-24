@@ -74,6 +74,14 @@ TEXT: Final = {
     ),
     "msg.item_created": "Item captured.",
     "msg.item_saved": "Item saved.",
+    # Item actions (INC-08). `msg.status_changed` is the notice of a redirect and takes no value;
+    # the fragment text names the status the server saved, never a request value (design, notice
+    # table). `msg.rank_moved` is the position text of the priority fragment (API-014).
+    "msg.status_changed": "Status changed.",
+    "msg.status_changed_to": "Status changed to {status}.",
+    "msg.transition_refused": "That status change is not allowed.",
+    "msg.assignee_invalid": "Choose an enabled user as assignee.",
+    "msg.rank_moved": "Moved to position {n} of {m} in {priority}.",
 }
 
 

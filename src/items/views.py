@@ -1,4 +1,4 @@
-"""Item list, capture, view and edit (API-009 to API-012; MOD-006).
+"""Item list, capture, view and edit (API-009 to API-015; MOD-006).
 
 Every view declares one ``@policy`` action and never tests a role itself. Check order (software
 design, "Status order and silent cases"): authentication (302 or 401), object lookup (404, in the
@@ -6,6 +6,12 @@ loader), policy (403), input validation (400, or 200 with the form re-rendered),
 check (API-012: 200 with the current values). The write of a form is one savepoint with its audit
 entry; a database error rolls both back and the form is shown again with ``msg.save_failed`` and
 an error ID, so no partial change is stored (REQ-058).
+
+The three action endpoints (API-013 to API-015) check in the same order: policy (403), then the
+values (400), then the version of the locked row (409 through ``ConflictError``). A valid ``to``
+that the transition table refuses is a 403 (``msg.transition_refused``), never a 400. They answer
+an HTMX request with the whole action area (and the facts list out of band) carrying the new
+version, and a normal request with a 302.
 """
 
 from __future__ import annotations
@@ -27,14 +33,25 @@ from django.http import (
 )
 from django.shortcuts import render
 
+from accounts.models import User
+from audit.writer import record_after_refusal
 from items import service
-from items.forms import ALL_FIELDS, LABELS, LIMITS, ItemForm
+from items.forms import (
+    ALL_FIELDS,
+    LABELS,
+    LIMITS,
+    AssigneeForm,
+    ItemForm,
+    PriorityForm,
+    StatusForm,
+)
 from items.models import Item
 from policy.decorators import policy
-from policy.rules import STATUSES, can, editable_fields
+from policy.rules import STATUSES, allowed_transition, can, editable_fields
 from tracker.errors import (
     DENIAL_ATTRIBUTE,
     MESSAGES,
+    ConflictError,
     conflict_messages,
     is_htmx,
     new_error_id,
@@ -269,6 +286,44 @@ def item_capture(request: HttpRequest) -> HttpResponse:
     return HttpResponseRedirect(f"/items/{item.pk}/?notice=item_created")
 
 
+# --- the action area shared by API-011 and API-013 to API-015 -----------------------------------
+
+
+def _action_context(user: Any, item: Item, action_text: str = "") -> dict[str, Any]:
+    """What the action area shows the user for the item as it is now (SCR-008, UC-014 to UC-018).
+
+    The buttons are exactly the transitions ``allowed_transition`` gives this user; the priority
+    and assignee panels are for the roles that ``can()`` allows. The assignee picker lists enabled
+    users only (display names and ids) and is built for those roles only (UX issue 3d).
+    """
+    can_edit = can(user, "edit_fields", item)
+    moves = [to for to in STATUSES if allowed_transition(user, item, to)]
+    can_priority = can(user, "set_priority", item)
+    can_assignee = can(user, "set_assignee", item)
+    assignees: list[dict[str, Any]] = []
+    if can_assignee:
+        assignees = [
+            {"id": pk, "name": name}
+            for pk, name in User.objects.filter(is_enabled=True)
+            .order_by("display_name", "pk")
+            .values_list("pk", "display_name")
+        ]
+    return {
+        "item": item,
+        "can_edit": can_edit,
+        "status_moves": moves,
+        "can_set_priority": can_priority,
+        "can_set_assignee": can_assignee,
+        "priorities": _PRIORITY_CHOICES,
+        "assignees": assignees,
+        "no_assignee_text": TEXT["msg.no_assignee"],
+        "read_only": not (can_edit or can_priority or can_assignee or moves),
+        "read_only_text": TEXT["msg.read_only"],
+        "no_attachments_text": TEXT["msg.no_attachments"],
+        "action_text": action_text,
+    }
+
+
 # --- API-011: the item page -------------------------------------------------------------------
 
 
@@ -278,23 +333,12 @@ def item_view(request: HttpRequest, item_id: int) -> HttpResponse:
     if (refused := _wrong_method(request, ["GET"])) is not None:
         return refused
     item: Item = request.policy_item
-    user = request.user
-    can_edit = can(user, "edit_fields", item)
-    has_panel = can_edit or any(
-        can(user, action, item) for action in ("set_priority", "set_assignee", "move_status")
-    )
-    context = {
-        "item": item,
-        "can_edit": can_edit,
-        "read_only": not has_panel,
-        "read_only_text": TEXT["msg.read_only"],
-        "no_attachments_text": TEXT["msg.no_attachments"],
-        "bug_details": [
-            ("Steps to reproduce", item.bug_steps),
-            ("Expected behaviour", item.bug_expected),
-            ("Actual behaviour", item.bug_actual),
-        ],
-    }
+    context = _action_context(request.user, item)
+    context["bug_details"] = [
+        ("Steps to reproduce", item.bug_steps),
+        ("Expected behaviour", item.bug_expected),
+        ("Actual behaviour", item.bug_actual),
+    ]
     return render(request, "items/view.html", context)
 
 
@@ -378,3 +422,117 @@ def item_edit(request: HttpRequest, item_id: int) -> HttpResponse:
             status=500,
         )
     return HttpResponseRedirect(f"/items/{item.pk}/?notice=item_saved")
+
+
+# --- API-013 to API-015: status, priority, assignee ---------------------------------------------
+
+
+def _fresh_item(item_id: int) -> Item:
+    item: Item = (
+        Item.objects.select_related("priority", "reporter", "assignee").filter(pk=item_id).get()
+    )
+    return item
+
+
+def _answer(request: HttpRequest, item_id: int, notice: str, action_text: str) -> HttpResponse:
+    """302 to the item page, or the whole action area with the new version for HTMX."""
+    if not is_htmx(request):
+        suffix = f"?notice={notice}" if notice else ""
+        return HttpResponseRedirect(f"/items/{item_id}/{suffix}")
+    item = _fresh_item(item_id)
+    response = render(
+        request, "items/_actions_response.html", _action_context(request.user, item, action_text)
+    )
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+def _lost_right(request: HttpRequest, item: Item) -> PermissionDenied:
+    setattr(request, DENIAL_ATTRIBUTE, ("item", int(item.pk)))
+    return PermissionDenied()
+
+
+def _transition_refused(request: HttpRequest, item: Item) -> HttpResponse:
+    """403 with ``msg.transition_refused``; the authenticated refusal is audited (RI-05)."""
+    record_after_refusal("access_denied", request.user, ("item", int(item.pk)))
+    return render_error(request, 403, TEXT["msg.transition_refused"])
+
+
+@policy("move_status", loader=item_loader)
+def item_status(request: HttpRequest, item_id: int) -> HttpResponse:
+    """API-013: one status move, checked against the transition table (REQ-019 to REQ-025)."""
+    if (refused := _wrong_method(request, ["POST"])) is not None:
+        return refused
+    item: Item = request.policy_item
+    form = StatusForm(request.POST)
+    form.is_valid()
+    if "to" in form.errors:
+        return render_error(request, 400, MESSAGES["msg.err_400"])
+    to = request.POST["to"]
+    if not allowed_transition(request.user, item, to):
+        return _transition_refused(request, item)
+    if "version" in form.errors:
+        return render_error(request, 400, MESSAGES["msg.err_400"])
+    try:
+        service.change_status(request.user, item.pk, form.cleaned_data["version"], to)
+    except service.StaleVersion:
+        raise ConflictError("stale") from None
+    except service.RightsLost:
+        return _transition_refused(request, item)
+    saved = _fresh_item(item.pk)
+    return _answer(
+        request, item.pk, "status_changed", fill("msg.status_changed_to", status=saved.status)
+    )
+
+
+@policy("set_priority", loader=item_loader)
+def item_priority(request: HttpRequest, item_id: int) -> HttpResponse:
+    """API-014: the item goes last in the new level; both levels stay 1 to n (REQ-014, REQ-015)."""
+    if (refused := _wrong_method(request, ["POST"])) is not None:
+        return refused
+    item: Item = request.policy_item
+    form = PriorityForm(request.POST)
+    if not form.is_valid():
+        return render_error(request, 400, MESSAGES["msg.err_400"])
+    try:
+        service.change_priority(
+            request.user, item.pk, form.cleaned_data["version"], form.cleaned_data["priority"]
+        )
+    except service.StaleVersion:
+        raise ConflictError("stale") from None
+    except service.RightsLost:
+        raise _lost_right(request, item) from None
+    saved = _fresh_item(item.pk)
+    size = Item.objects.filter(priority_id=saved.priority_id).count()
+    position = fill("msg.rank_moved", n=saved.level_rank, m=size, priority=saved.priority.name)
+    return _answer(request, item.pk, "", position)
+
+
+@policy("set_assignee", loader=item_loader)
+def item_assignee(request: HttpRequest, item_id: int) -> HttpResponse:
+    """API-015: set an enabled user or clear the assignee (REQ-017, REQ-018)."""
+    if (refused := _wrong_method(request, ["POST"])) is not None:
+        return refused
+    item: Item = request.policy_item
+    form = AssigneeForm(request.POST)
+    form.is_valid()
+    if "version" in form.errors:
+        return render_error(request, 400, MESSAGES["msg.err_400"])
+    invalid = render_error(request, 400, TEXT["msg.assignee_invalid"])
+    if "assignee" in form.errors:
+        return invalid
+    assignee_id: int | None = form.cleaned_data["assignee_id"]
+    if (
+        assignee_id is not None
+        and not User.objects.filter(pk=assignee_id, is_enabled=True).exists()
+    ):
+        return invalid
+    try:
+        service.change_assignee(request.user, item.pk, form.cleaned_data["version"], assignee_id)
+    except service.StaleVersion:
+        raise ConflictError("stale") from None
+    except service.RightsLost:
+        raise _lost_right(request, item) from None
+    except service.InvalidAssignee:
+        return invalid
+    return _answer(request, item.pk, "", "")

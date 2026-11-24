@@ -12,6 +12,7 @@ counts what the user sees. An empty bug detail is stored as NULL ("Not provided"
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from typing import Any, Final
 
@@ -19,6 +20,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 
 from items.service import BUG_FIELDS, PRIORITY_IDS, TYPES
+from policy.rules import STATUSES
 
 TITLE_MAX: Final = 200
 DESCRIPTION_MAX: Final = 10_000
@@ -108,3 +110,56 @@ class ItemForm(forms.Form):
             for name, errors in self.errors.as_data().items()
             if errors
         }
+
+
+# --- the action forms of API-013 to API-015 (one form per action, SEC-074) ----------------------
+
+_VERSION_SHAPE: Final = re.compile(r"[0-9]{1,10}")
+_ID_SHAPE: Final = re.compile(r"[0-9]{1,10}")
+VERSION_MAX: Final = 4_294_967_295
+
+
+class VersionField(forms.Field):
+    """The item version a form was built from: digits only, within the column range (SEC-031)."""
+
+    def to_python(self, value: Any) -> int | None:
+        if not isinstance(value, str) or not _VERSION_SHAPE.fullmatch(value):
+            raise ValidationError("not a version", code="invalid")
+        number = int(value)
+        if number > VERSION_MAX:
+            raise ValidationError("not a version", code="invalid")
+        return number
+
+
+class StatusForm(forms.Form):
+    """API-013: ``to`` must be exactly one of the four statuses (no strip, no case folding)."""
+
+    to = forms.ChoiceField(choices=[(name, name) for name in STATUSES])
+    version = VersionField()
+
+
+class PriorityForm(forms.Form):
+    """API-014: ``priority`` must be exactly one of the four level names."""
+
+    priority = forms.ChoiceField(choices=[(name, name) for name in PRIORITY_IDS])
+    version = VersionField()
+
+
+class AssigneeForm(forms.Form):
+    """API-015: ``assignee`` is a user id, or present and empty to clear; absent is invalid.
+
+    Whether the user exists and is enabled is decided against the database in the view and again
+    under the row lock in the service; ``assignee_id`` is None for "clear".
+    """
+
+    assignee = forms.CharField(required=False, strip=False)
+    version = VersionField()
+
+    def clean(self) -> dict[str, Any]:
+        cleaned: dict[str, Any] = super().clean() or {}
+        value = self.data.get("assignee")
+        if not isinstance(value, str) or (value != "" and not _ID_SHAPE.fullmatch(value)):
+            self.add_error("assignee", ValidationError("not a user id", code="invalid"))
+            return cleaned
+        cleaned["assignee_id"] = int(value) if value else None
+        return cleaned

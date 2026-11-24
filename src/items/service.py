@@ -8,6 +8,10 @@ entry names the changed fields and never a value (SEC-048).
 locked row (lock-then-read, DC-015); the ``UPDATE`` also carries ``WHERE version = ?``, the
 compare-and-increment of REQ-029. A stale version raises ``StaleVersion`` with the locked current
 row so API-012 can show the current values; nothing is written and no audit entry exists.
+
+``change_status``, ``change_priority`` and ``change_assignee`` (API-013 to API-015) follow the same
+pattern: lock, compare the version of the locked row, re-check the right on the locked row, write
+with ``WHERE version = ?`` and write the audit entry in the same savepoint.
 """
 
 from __future__ import annotations
@@ -20,9 +24,10 @@ from django.db.models import F
 from django.utils import timezone
 
 import audit
+from accounts.models import User
 from items import rank
 from items.models import Item
-from policy.rules import NEW, editable_fields
+from policy.rules import NEW, allowed_transition, can, editable_fields
 
 # Priority level names and their `priority_level.id` (DAT-003: ascending id is the list order).
 PRIORITY_IDS: Final = {"Critical": 1, "High": 2, "Medium": 3, "Low": 4}
@@ -40,6 +45,10 @@ class StaleVersion(Exception):  # noqa: N818 - a signal, not an error type
 
 class RightsLost(Exception):  # noqa: N818 - a signal, not an error type
     """The user may no longer edit the item as it is now (checked on the locked row)."""
+
+
+class InvalidAssignee(Exception):  # noqa: N818 - a signal, not an error type
+    """The chosen user does not exist or is not enabled (checked under the user row lock)."""
 
 
 def capture(user: Any, data: Mapping[str, Any]) -> Item:
@@ -103,3 +112,81 @@ def change(user: Any, item_id: int, expected_version: int, values: Mapping[str, 
             raise StaleVersion(current)
         audit.record("item_edit", user, ("item", item_id), detail=changed)
         return changed
+
+
+def _bump(item_id: int, expected_version: int, **values: Any) -> None:
+    """Write the item's own fields, bump the version and the date (compare-and-increment)."""
+    updated = Item.objects.filter(pk=item_id, version=expected_version).update(
+        **values, version=F("version") + 1, updated_at=timezone.now()
+    )
+    if updated != 1:  # cannot happen under the row lock; fail closed
+        raise RuntimeError("compare-and-increment matched no row")
+
+
+def change_status(user: Any, item_id: int, expected_version: int, to: str) -> None:
+    """Move the item to ``to`` if the version matches and the table allows it for the user now.
+
+    Version first (a second click on the same move is a stale request, not a refusal), then
+    ``allowed_transition`` on the locked row (SEC-029). Raises ``StaleVersion`` or ``RightsLost``.
+    Priority and rank are not touched, also when a Completed item is reopened (REQ-024).
+    """
+    with transaction.atomic():
+        current = Item.objects.select_for_update().get(pk=item_id)
+        if current.version != expected_version:
+            raise StaleVersion(current)
+        if not allowed_transition(user, current, to):
+            raise RightsLost
+        _bump(item_id, expected_version, status=to)
+        audit.record("status_change", user, ("item", item_id), detail=["status"])
+
+
+def change_priority(user: Any, item_id: int, expected_version: int, priority: str) -> None:
+    """Put the item last in the level ``priority``; both levels stay 1 to n (REQ-014, REQ-015).
+
+    The level rows of the old and the new level are locked in ascending id order before the item
+    row is read. The old level comes from an unlocked read; if the locked item is in another level
+    by then, a concurrent change won and the request is stale. The same level is a no-op: nothing
+    is written. One retry after a deadlock or a duplicate key (``rank.run_with_one_retry``).
+    """
+    new_id = PRIORITY_IDS[priority]
+    guessed = int(Item.objects.values_list("priority_id", flat=True).get(pk=item_id))
+
+    def operation() -> None:
+        rank.lock_levels(guessed, new_id)
+        current = Item.objects.select_for_update().get(pk=item_id)
+        if current.version != expected_version or current.priority_id != guessed:
+            raise StaleVersion(current)
+        if not can(user, "set_priority", current):
+            raise RightsLost
+        if current.priority_id == new_id:
+            return
+        new_rank = rank.place_last(new_id)
+        _bump(item_id, expected_version, priority_id=new_id, level_rank=new_rank)
+        rank.close_gap(guessed, current.level_rank)
+        audit.record("priority_change", user, ("item", item_id), detail=["priority", "rank"])
+
+    rank.run_with_one_retry(operation)
+
+
+def change_assignee(
+    user: Any, item_id: int, expected_version: int, assignee_id: int | None
+) -> None:
+    """Set or clear the assignee (REQ-017); only an enabled user may be set (REQ-018).
+
+    The chosen user row is locked and read in the same transaction, so a disable that commits
+    first is seen. Setting the assignee that is already set writes nothing.
+    """
+    with transaction.atomic():
+        current = Item.objects.select_for_update().get(pk=item_id)
+        if current.version != expected_version:
+            raise StaleVersion(current)
+        if not can(user, "set_assignee", current):
+            raise RightsLost
+        if assignee_id is not None:
+            chosen = User.objects.select_for_update().filter(pk=assignee_id, is_enabled=True)
+            if chosen.first() is None:  # a locking read (``exists()`` would drop the lock)
+                raise InvalidAssignee
+        if current.assignee_id == assignee_id:
+            return
+        _bump(item_id, expected_version, assignee_id=assignee_id)
+        audit.record("assignee_change", user, ("item", item_id), detail=["assignee"])

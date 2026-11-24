@@ -1,0 +1,12 @@
+{% load itemtags %}
+  <dl class="row" id="item-facts"{% if oob %} hx-swap-oob="true"{% endif %}>
+    <dt class="col-sm-3">Type</dt><dd class="col-sm-9">{{ item.type|capfirst }}</dd>
+    <dt class="col-sm-3">Priority</dt><dd class="col-sm-9">{{ item.priority.name }}</dd>
+    <dt class="col-sm-3">Status</dt><dd class="col-sm-9">{{ item.status }}</dd>
+    <dt class="col-sm-3">Rank position</dt><dd class="col-sm-9">{{ item.level_rank }}</dd>
+    <dt class="col-sm-3">Reporter</dt><dd class="col-sm-9">{{ item.reporter.display_name }}</dd>
+    <dt class="col-sm-3">Assignee</dt><dd class="col-sm-9">{{ item.assignee|assignee_label }}</dd>
+    <dt class="col-sm-3">Created</dt><dd class="col-sm-9"><time datetime="{{ item.created_at|utc_iso }}">{{ item.created_at|utc_text }}</time> <span class="text-body-secondary">(UTC: {{ item.created_at|utc_text }})</span></dd>
+    <dt class="col-sm-3">Updated</dt><dd class="col-sm-9"><time datetime="{{ item.updated_at|utc_iso }}">{{ item.updated_at|utc_text }}</time> <span class="text-body-secondary">(UTC: {{ item.updated_at|utc_text }})</span></dd>
+    <dt class="col-sm-3">Description</dt><dd class="col-sm-9 prewrap">{{ item.description }}</dd>
+  </dl>

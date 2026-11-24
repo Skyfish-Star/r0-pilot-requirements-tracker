@@ -50,7 +50,8 @@ OUTCOMES: Final = ("success", "refused")
 ADDRESS_ACTIONS: Final = frozenset({"login_failure", "throttle"})
 
 # Names the `detail` column may hold: the content fields of an item whose change is recorded
-# (SEC-099, DAT-004) and `recovery` for a login with a recovery code (MOD-004). Never a value.
+# (SEC-099, DAT-004), `recovery` for a login with a recovery code (MOD-004), and `status`,
+# `priority`, `assignee` and `rank` for the item actions of API-013 to API-015. Never a value.
 DETAIL_NAMES: Final = frozenset(
     {
         "title",
@@ -60,5 +61,9 @@ DETAIL_NAMES: Final = frozenset(
         "bug_expected",
         "bug_actual",
         "recovery",
+        "status",
+        "priority",
+        "assignee",
+        "rank",
     }
 )

@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 from django.template.loader import render_to_string
 
-from items.forms import ALL_FIELDS, ItemForm
+from items.forms import ALL_FIELDS, AssigneeForm, ItemForm, PriorityForm, StatusForm
 from items.templatetags.itemtags import assignee_label, utc_iso, utc_text
 from policy.rules import editable_fields
 from tracker.messages import TEXT
@@ -340,3 +340,134 @@ def test_the_list_page_keeps_the_filter_controls_and_selects_the_active_filter()
     assert '<option value="bug" selected>Bug</option>' in page
     assert TEXT["msg.filter_empty"] in page and "Apply filter" in page and "Clear filters" in page
     assert page.count('id="notice-area"') == 1  # the one of the list fragment, none from the shell
+
+
+# --- INC-08: the action forms and the action area (no database) ---------------------------------
+
+
+@pytest.mark.parametrize("to", ["In progress", "New", "Ready for testing", "Completed"])
+def test_the_status_form_accepts_exactly_the_four_statuses(to: str) -> None:
+    form = StatusForm({"to": to, "version": "7"})
+    assert form.is_valid() and form.cleaned_data == {"to": to, "version": 7}
+
+
+@pytest.mark.parametrize("to", ["Done", "", "in progress", "Completed ", " New", "NEW"])
+def test_the_status_form_refuses_anything_else_without_stripping_or_folding_case(to: str) -> None:
+    form = StatusForm({"to": to, "version": "1"})
+    assert not form.is_valid() and set(form.errors) == {"to"}
+
+
+def test_the_status_form_refuses_an_absent_to_and_does_not_read_other_keys() -> None:
+    form = StatusForm({"version": "1", "status": "Completed", "rank": "1"})
+    assert not form.is_valid() and set(form.errors) == {"to"}
+
+
+@pytest.mark.parametrize("version", ["", "abc", "-1", "1.5", " 1", "1 ", "4294967296", "1" * 11])
+def test_the_version_field_refuses_anything_but_digits_within_the_column_range(
+    version: str,
+) -> None:
+    for form in (
+        StatusForm({"to": "New", "version": version}),
+        PriorityForm({"priority": "High", "version": version}),
+        AssigneeForm({"assignee": "", "version": version}),
+    ):
+        assert "version" in form.errors
+
+
+def test_the_version_field_accepts_the_largest_stored_value() -> None:
+    assert PriorityForm({"priority": "Low", "version": "4294967295"}).is_valid()
+
+
+@pytest.mark.parametrize("priority", ["Urgent", "", "high", "High ", "Medium2"])
+def test_the_priority_form_refuses_an_unknown_level(priority: str) -> None:
+    form = PriorityForm({"priority": priority, "version": "1"})
+    assert not form.is_valid() and set(form.errors) == {"priority"}
+
+
+def test_the_assignee_form_reads_an_id_clears_on_empty_and_refuses_the_rest() -> None:
+    chosen = AssigneeForm({"assignee": "12", "version": "3"})
+    assert chosen.is_valid() and chosen.cleaned_data["assignee_id"] == 12
+    cleared = AssigneeForm({"assignee": "", "version": "3"})
+    assert cleared.is_valid() and cleared.cleaned_data["assignee_id"] is None
+    for bad in ("abc", "1.5", "-3", " 4", "4 ", "1" * 11):
+        assert "assignee" in AssigneeForm({"assignee": bad, "version": "3"}).errors
+    assert "assignee" in AssigneeForm({"version": "3"}).errors  # absent is not "clear"
+
+
+def _action_context(**extra: Any) -> dict[str, Any]:
+    context: dict[str, Any] = {
+        "item": SimpleNamespace(
+            pk=5,
+            version=4,
+            assignee_id=None,
+            priority=SimpleNamespace(name="High"),
+        ),
+        "can_edit": True,
+        "status_moves": ["In progress"],
+        "can_set_priority": True,
+        "can_set_assignee": True,
+        "priorities": ("Critical", "High", "Medium", "Low"),
+        "assignees": [{"id": 8, "name": "Ann"}],
+        "no_assignee_text": TEXT["msg.no_assignee"],
+        "read_only": False,
+        "read_only_text": TEXT["msg.read_only"],
+        "action_text": "",
+    }
+    context.update(extra)
+    return context
+
+
+def test_the_action_area_offers_the_panels_with_the_hidden_version_in_each_form() -> None:
+    page = render_to_string("items/_actions.html", _action_context())
+    assert page.count('name="version" value="4"') == 3
+    assert 'name="to" value="In progress"' in page and "Move to In progress" in page
+    assert '<option value="High" selected>High</option>' in page
+    assert f'<option value="">{TEXT["msg.no_assignee"]}</option>' in page
+    assert '<option value="8">Ann</option>' in page
+    assert 'id="action-area"' in page and "Edit" in page
+
+
+def test_the_action_area_shows_no_panel_to_a_user_without_rights() -> None:
+    context = _action_context(
+        can_edit=False,
+        status_moves=[],
+        can_set_priority=False,
+        can_set_assignee=False,
+        assignees=[],
+        read_only=True,
+    )
+    page = render_to_string("items/_actions.html", context)
+    assert "<form" not in page and TEXT["msg.read_only"] in page
+
+
+def test_every_action_form_line_keeps_the_csrf_token_and_posts_to_its_endpoint() -> None:
+    source = (TEMPLATES / "_actions.html").read_text(encoding="utf-8")
+    form_lines = [line for line in source.splitlines() if "<form" in line]
+    assert len(form_lines) == 3
+    for line, endpoint in zip(form_lines, ("status", "priority", "assignee"), strict=True):
+        assert "{% csrf_token %}" in line and f"/items/{{{{ item.pk }}}}/{endpoint}" in line
+        assert 'hx-target="#action-area"' in line and 'hx-swap="outerHTML"' in line
+
+
+def test_the_action_response_carries_the_facts_out_of_band_and_the_status_text() -> None:
+    item = SimpleNamespace(
+        pk=5,
+        version=4,
+        assignee_id=None,
+        assignee=None,
+        type="requirement",
+        title="T",
+        status="In progress",
+        level_rank=2,
+        description="D",
+        priority=SimpleNamespace(name="High"),
+        reporter=SimpleNamespace(display_name="Rae"),
+        created_at=datetime(2025, 1, 2, 3, 4, 5, tzinfo=UTC),
+        updated_at=datetime(2025, 1, 2, 3, 4, 5, tzinfo=UTC),
+    )
+    context = _action_context(item=item, action_text="Status changed to In progress.")
+    page = render_to_string("items/_actions_response.html", context)
+    assert "Status changed to In progress." in page
+    assert 'id="item-facts" hx-swap-oob="true"' in page and "<html" not in page
+    plain = render_to_string("items/_facts.html", context)
+    assert "hx-swap-oob" not in plain and 'id="item-facts"' in plain

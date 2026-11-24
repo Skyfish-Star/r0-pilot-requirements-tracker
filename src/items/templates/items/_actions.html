@@ -1,0 +1,33 @@
+<section id="action-area" aria-labelledby="actions-heading" aria-live="polite" class="mb-4">
+  <h2 class="h5" id="actions-heading">Actions</h2>
+  {% if action_text %}<p class="alert alert-info" role="status">{{ action_text }}</p>{% endif %}
+  {% if can_edit %}<a class="btn btn-outline-primary mb-2" href="/items/{{ item.pk }}/edit">Edit</a>{% endif %}
+  {% if status_moves %}
+  <div class="mb-3">
+    <h3 class="h6">Status</h3>
+    {% for move in status_moves %}
+    <form class="d-inline" method="post" action="/items/{{ item.pk }}/status" hx-post="/items/{{ item.pk }}/status" hx-target="#action-area" hx-swap="outerHTML">{% csrf_token %}
+      <input type="hidden" name="to" value="{{ move }}"><input type="hidden" name="version" value="{{ item.version }}">
+      <button type="submit" class="btn btn-outline-primary">Move to {{ move }}</button>
+    </form>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% if can_set_priority %}
+  <form class="mb-3" method="post" action="/items/{{ item.pk }}/priority" hx-post="/items/{{ item.pk }}/priority" hx-target="#action-area" hx-swap="outerHTML">{% csrf_token %}
+    <input type="hidden" name="version" value="{{ item.version }}">
+    <label class="form-label" for="id_priority">Priority</label>
+    <select class="form-select w-auto d-inline-block" name="priority" id="id_priority">{% for level in priorities %}<option value="{{ level }}"{% if level == item.priority.name %} selected{% endif %}>{{ level }}</option>{% endfor %}</select>
+    <button type="submit" class="btn btn-outline-primary">Change priority</button>
+  </form>
+  {% endif %}
+  {% if can_set_assignee %}
+  <form class="mb-3" method="post" action="/items/{{ item.pk }}/assignee" hx-post="/items/{{ item.pk }}/assignee" hx-target="#action-area" hx-swap="outerHTML">{% csrf_token %}
+    <input type="hidden" name="version" value="{{ item.version }}">
+    <label class="form-label" for="id_assignee">Assignee</label>
+    <select class="form-select w-auto d-inline-block" name="assignee" id="id_assignee"><option value="">{{ no_assignee_text }}</option>{% for person in assignees %}<option value="{{ person.id }}"{% if person.id == item.assignee_id %} selected{% endif %}>{{ person.name }}</option>{% endfor %}</select>
+    <button type="submit" class="btn btn-outline-primary">Set assignee</button>
+  </form>
+  {% endif %}
+  {% if read_only %}<p class="mb-0">{{ read_only_text }}</p>{% endif %}
+</section>

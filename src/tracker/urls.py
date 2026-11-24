@@ -30,6 +30,9 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("items/new", item_views.item_capture, name="item_capture"),
     path("items/<int:item_id>/", item_views.item_view, name="item_view"),
     path("items/<int:item_id>/edit", item_views.item_edit, name="item_edit"),
+    path("items/<int:item_id>/status", item_views.item_status, name="item_status"),
+    path("items/<int:item_id>/priority", item_views.item_priority, name="item_priority"),
+    path("items/<int:item_id>/assignee", item_views.item_assignee, name="item_assignee"),
     # Admin user screens (MOD-005); each view declares the ``manage_users`` policy action.
     path("manage/users/", usermgmt_views.user_list, name="user_list"),
     path("manage/users/new", usermgmt_views.user_create, name="user_create"),
