@@ -184,7 +184,11 @@ def reset(login: str) -> tuple[int, str, str]:
 def test_reset_mfa_removes_the_authenticator_codes_and_sessions_and_audits_it() -> None:
     admin = make_admin()
     other = make_admin(prefix="other")
-    User.objects.filter(pk=admin.pk).update(totp_pending_enc=b"pending", last_totp_step=123)
+    # ck_user_totp: a secret and a pending secret never exist together, so the pending one is on
+    # its own account; the replay step needs a secret.
+    User.objects.filter(pk=admin.pk).update(last_totp_step=123)
+    pending = make_user("Admin", prefix="pend")
+    User.objects.filter(pk=pending.pk).update(totp_pending_enc=b"pending")
     recovery.issue(admin)
     recovery.issue(other)
     key = session_for(admin)
@@ -195,6 +199,9 @@ def test_reset_mfa_removes_the_authenticator_codes_and_sessions_and_audits_it() 
 
     code, out, err = reset(admin.login_name)
     assert code == 0 and err == ""
+    assert reset(pending.login_name)[0] == 0
+    pending.refresh_from_db()
+    assert pending.totp_pending_enc is None
     assert admin.login_name not in out and str(admin.pk) in out
     admin.refresh_from_db()
     assert (admin.totp_secret_enc, admin.totp_pending_enc, admin.last_totp_step) == (
@@ -210,7 +217,7 @@ def test_reset_mfa_removes_the_authenticator_codes_and_sessions_and_audits_it() 
     assert RecoveryCode.objects.filter(user_id=other.pk).count() == 10
     other.refresh_from_db()
     assert other.totp_secret_enc is not None
-    rows = list(AuditLog.objects.all())
+    rows = list(AuditLog.objects.filter(target_id=admin.pk))
     assert len(rows) == 1
     assert (rows[0].action, rows[0].actor_type, rows[0].actor_user_id, rows[0].outcome) == (
         "mfa_reset_operator",
@@ -256,6 +263,7 @@ def stored(user: User) -> tuple[bytes | None, bytes | None]:
 
 
 def with_tokens(key: str, secret: str | None, pending: str | None = None) -> User:
+    assert secret is None or pending is None  # ck_user_totp: never both
     user = make_user("Reporter", prefix="rot")
     User.objects.filter(pk=user.pk).update(
         totp_secret_enc=None if secret is None else Fernet(key).encrypt(secret.encode()),
@@ -270,7 +278,8 @@ def test_rotation_re_encrypts_every_secret_and_pending_secret_under_the_new_key(
     old, new = Fernet.generate_key().decode(), Fernet.generate_key().decode()
     settings.TRACKER_ENCRYPTION_KEYS = (new, old)
     one = with_tokens(old, "PLAINONE")
-    two = with_tokens(old, "PLAINTWO", "PENDINGTWO")
+    two = with_tokens(old, "PLAINTWO")
+    two_pending = with_tokens(old, None, "PENDINGTWO")
     three = with_tokens(old, None, "PENDINGTHREE")
     done = with_tokens(new, "ALREADYNEW")
     none = with_tokens(old, None, None)
@@ -285,7 +294,7 @@ def test_rotation_re_encrypts_every_secret_and_pending_secret_under_the_new_key(
     primary = Fernet(new)
     assert primary.decrypt(stored(one)[0] or b"") == b"PLAINONE"
     assert primary.decrypt(stored(two)[0] or b"") == b"PLAINTWO"
-    assert primary.decrypt(stored(two)[1] or b"") == b"PENDINGTWO"
+    assert primary.decrypt(stored(two_pending)[1] or b"") == b"PENDINGTWO"
     assert stored(three)[0] is None and primary.decrypt(stored(three)[1] or b"") == b"PENDINGTHREE"
     assert stored(done) == before_done  # already under the new key: not rewritten
     assert stored(none) == (None, None)
@@ -311,14 +320,15 @@ def test_a_secret_no_key_opens_stops_the_rotation_before_anything_is_written(
     old, new, lost = (Fernet.generate_key().decode() for _ in range(3))
     settings.TRACKER_ENCRYPTION_KEYS = (new, old)
     fine = with_tokens(old, "PLAINONE")
-    broken = with_tokens(lost, "PLAINTWO", "PENDINGTWO")
-    before = (stored(fine), stored(broken))
+    broken = with_tokens(lost, "PLAINTWO")
+    broken_pending = with_tokens(lost, None, "PENDINGTWO")
+    before = (stored(fine), stored(broken), stored(broken_pending))
 
     code, out, err = rotate()
     assert code == 1 and out == ""
     assert "cannot be opened" in err and str(broken.pk) in err
     assert "PLAIN" not in err and old not in err and new not in err and lost not in err
-    assert (stored(fine), stored(broken)) == before
+    assert (stored(fine), stored(broken), stored(broken_pending)) == before
     assert Fernet(old).decrypt(stored(fine)[0] or b"") == b"PLAINONE"  # still readable
     assert AuditLog.objects.count() == 0
 
@@ -328,7 +338,10 @@ def test_a_failure_after_the_writes_rolls_every_secret_back(
 ) -> None:
     old, new = Fernet.generate_key().decode(), Fernet.generate_key().decode()
     settings.TRACKER_ENCRYPTION_KEYS = (new, old)
-    users = [with_tokens(old, f"PLAIN{n}", f"PENDING{n}") for n in range(3)]
+    users = [
+        with_tokens(old, f"PLAIN{n}") if n % 2 == 0 else with_tokens(old, None, f"PENDING{n}")
+        for n in range(4)
+    ]
     before = [stored(user) for user in users]
 
     def broken(*args: Any, **kwargs: Any) -> None:
@@ -339,7 +352,9 @@ def test_a_failure_after_the_writes_rolls_every_secret_back(
         rotate()
     assert [stored(user) for user in users] == before  # no mixed keys, nothing lost
     for number, user in enumerate(users):
-        assert Fernet(old).decrypt(stored(user)[0] or b"") == f"PLAIN{number}".encode()
+        column = 0 if number % 2 == 0 else 1
+        plain = f"PLAIN{number}" if column == 0 else f"PENDING{number}"
+        assert Fernet(old).decrypt(stored(user)[column] or b"") == plain.encode()
     assert AuditLog.objects.count() == 0
 
 

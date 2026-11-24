@@ -18,6 +18,9 @@ from django.conf import settings
 
 from dbguard import check_reset_allowed
 
+# Fixtures of the support modules that tests need by name.
+pytest_plugins = ["maintenance_support"]
+
 SCHEMAS = ("tracker_ops", "tracker_audit")
 
 
