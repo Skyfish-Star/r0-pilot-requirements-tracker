@@ -173,7 +173,7 @@ class FakeBreachService:
 
 def sha1_upper(password: str) -> str:
     """The upper-case SHA-1 hex of a password: the key the range API is queried with."""
-    digest = hashlib.sha1(password.encode(), usedforsecurity=False)  # nosemgrep
+    digest = hashlib.sha1(password.encode(), usedforsecurity=False)
     return digest.hexdigest().upper()
 
 
