@@ -6,7 +6,9 @@ temporary password past its 24 hours or already used), so all cases take the sam
 caller shows the same message. A busy hash slot raises ``SlotsBusy`` before any counter changes.
 
 A temporary password is single-use (SEC-013, ADR-002, SR-001): the first successful sign-in with it
-sets its expiry to that moment, so it cannot sign in again. The session that signed in stays valid
+sets its expiry to that moment, so it cannot sign in again. The claim is a compare-and-set on the
+flag and the expiry that were read (SR-008), so two sign-ins at the same time cannot both win; the
+loser is a failed attempt. The session that signed in stays valid
 and can finish the forced change (the change page checks the current password itself, API-006).
 
 Lockout (SEC-004): the fifth consecutive failure locks the account for 15 minutes; a success
@@ -76,8 +78,7 @@ class TrackerBackend:
         user: User | None = User.objects.filter(login_name=login_name.strip()).first()
         attempt = can_attempt(user, now)
         ok, upgraded = verify_password(password, user.password if attempt and user else None)
-        if attempt and ok and user is not None:
-            self._succeeded(user, upgraded)
+        if attempt and ok and user is not None and self._succeeded(user, upgraded):
             return user
         self._failed(request, user, now)
         return None
@@ -89,18 +90,37 @@ class TrackerBackend:
         return found
 
     @staticmethod
-    def _succeeded(user: User, upgraded_hash: str | None) -> None:
+    def claim_temporary_password(user: User) -> bool:
+        """Use up a temporary password once (SEC-013, SR-001, SR-008): a compare-and-set.
+
+        ``user`` was read before the slow hash check. The row is changed only if it still has the
+        flag and the expiry that were read, so of two sign-ins that run at the same time only one
+        changes a row and gets True; the other gets False and is a failed attempt. The value is
+        set to the moment of use (ck_user_temp_expiry allows it while the flag is set).
+        """
+        expires = user.temp_password_expires_at
+        rows = User.objects.filter(pk=user.pk, must_change_password=True)
+        if expires is None:
+            rows = rows.filter(temp_password_expires_at__isnull=True)
+        else:
+            rows = rows.filter(temp_password_expires_at=expires)
+        claimed: int = rows.update(temp_password_expires_at=timezone.now())
+        return claimed == 1
+
+    @staticmethod
+    def _succeeded(user: User, upgraded_hash: str | None) -> bool:
+        """Record a right password; False when the temporary password was claimed meanwhile."""
+        if user.must_change_password and not TrackerBackend.claim_temporary_password(user):
+            return False
         changes: dict[str, Any] = {}
         if upgraded_hash is not None:
             changes["password"] = upgraded_hash
-        if user.must_change_password:
-            # SEC-013: cleared on first use (ck_user_temp_expiry allows it while the flag is set).
-            changes["temp_password_expires_at"] = timezone.now()
         # With TOTP the counter is cleared after the code step, not here (see module docstring).
         if not user.has_totp and (user.failed_login_count or user.locked_until is not None):
             changes.update(failed_login_count=0, locked_until=None)
         if changes:
             User.objects.filter(pk=user.pk).update(**changes)
+        return True
 
     @staticmethod
     def register_failure(request: HttpRequest, user: User, now: datetime) -> None:

@@ -173,6 +173,37 @@ def test_a_temporary_password_signs_in_once_and_the_session_can_still_finish_the
     assert not can_log_in(user, shared_password())
 
 
+def test_a_second_claim_of_the_same_temporary_password_is_refused_and_counted(
+    breach: FakeBreachService, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """SR-008: another sign-in claims the row between this one's read and its update.
+
+    The race is made by hand, without timing: the password check is wrapped so that the other
+    sign-in's claim is written after this attempt has read the row and before it updates it.
+    """
+    from accounts import backend
+
+    user = make_user(
+        must_change_password=True, temp_password_expires_at=timezone.now() + timedelta(hours=5)
+    )
+    real = backend.verify_password
+
+    def verify_then_lose_the_race(password: str, stored: Any) -> Any:
+        result = real(password, stored)
+        User.objects.filter(pk=user.pk).update(temp_password_expires_at=timezone.now())
+        return result
+
+    monkeypatch.setattr(backend, "verify_password", verify_then_lose_the_race)
+    client = new_client()
+    refused = client.post("/login", {"login_name": user.login_name, "password": shared_password()})
+    assert refused.status_code == 200
+    assert text("msg.login_failed") in refused.content.decode()
+    assert not Session.objects.filter(user_id=user.pk).exists()  # no session was created
+    user.refresh_from_db()
+    assert user.failed_login_count == 1  # counted like any other failure
+    assert AuditLog.objects.filter(action="login_failure").count() == 1
+
+
 def test_an_admin_without_totp_is_sent_to_enrolment_with_the_notice(
     breach: FakeBreachService,
 ) -> None:

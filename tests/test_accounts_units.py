@@ -215,3 +215,98 @@ def test_the_user_model_has_no_last_login_and_no_permission_mixin() -> None:
     assert "password" in fields
     assert not hasattr(User, "user_permissions") and not hasattr(User, "has_perm")
     assert User._meta.db_table == "user_account"
+
+
+# --- SR-008: the temporary password is claimed with a compare-and-set (no database) -------------
+
+
+class _FakeManager:
+    """Stands in for ``User.objects``: records each filter and update, answers a set row count."""
+
+    def __init__(self, rows: int) -> None:
+        self.rows = rows
+        self.calls: list[tuple[dict[str, Any], dict[str, Any]]] = []
+
+    def filter(self, **guard: Any) -> Any:
+        manager = self
+
+        class _Query:
+            def __init__(self, conditions: dict[str, Any]) -> None:
+                self.conditions = conditions
+
+            def filter(self, **more: Any) -> Any:  # chained filters add their conditions
+                return _Query({**self.conditions, **more})
+
+            def update(self, **values: Any) -> int:
+                manager.calls.append((self.conditions, values))
+                return manager.rows
+
+        return _Query(guard)
+
+
+def _fake_user(**fields: Any) -> Any:
+    from types import SimpleNamespace
+
+    base = {
+        "pk": 7,
+        "must_change_password": True,
+        "temp_password_expires_at": None,
+        "has_totp": False,
+        "failed_login_count": 0,
+        "locked_until": None,
+    }
+    return SimpleNamespace(**{**base, **fields})
+
+
+def _backend_with(monkeypatch: pytest.MonkeyPatch, rows: int) -> tuple[Any, _FakeManager]:
+    from types import SimpleNamespace
+
+    from accounts import backend
+
+    manager = _FakeManager(rows)
+    monkeypatch.setattr(backend, "User", SimpleNamespace(objects=manager))
+    return backend.TrackerBackend, manager
+
+
+def test_the_claim_guards_on_the_flag_and_the_expiry_that_were_read(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from datetime import UTC, datetime
+
+    expires = datetime(2026, 11, 26, 8, 0, 0, tzinfo=UTC)
+    backend_class, manager = _backend_with(monkeypatch, 1)
+    assert backend_class.claim_temporary_password(_fake_user(temp_password_expires_at=expires))
+    assert backend_class.claim_temporary_password(_fake_user())  # the value read was NULL
+    (first_guard, first_values), (second_guard, _) = manager.calls
+    assert first_guard == {
+        "pk": 7,
+        "must_change_password": True,
+        "temp_password_expires_at": expires,
+    }
+    assert set(first_values) == {"temp_password_expires_at"}
+    assert second_guard == {
+        "pk": 7,
+        "must_change_password": True,
+        "temp_password_expires_at__isnull": True,
+    }
+
+
+def test_a_claim_that_changes_no_row_is_refused_and_nothing_else_is_written(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    backend_class, manager = _backend_with(monkeypatch, 0)
+    user = _fake_user(failed_login_count=2)
+    assert backend_class._succeeded(user, "upgraded-hash") is False
+    assert len(manager.calls) == 1  # only the claim: no hash upgrade, no counter reset
+
+
+def test_a_login_without_a_temporary_password_makes_no_claim(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    backend_class, manager = _backend_with(monkeypatch, 1)
+    user = _fake_user(must_change_password=False, failed_login_count=2)
+    assert backend_class._succeeded(user, "upgraded-hash") is True
+    assert len(manager.calls) == 1
+    guard, values = manager.calls[0]
+    assert guard == {"pk": 7}
+    assert values == {"password": "upgraded-hash", "failed_login_count": 0, "locked_until": None}
