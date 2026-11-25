@@ -410,16 +410,22 @@ def test_a_replayed_password_reset_refuses_the_restored_password_and_says_who_ne
 
     # With "skip" nothing is applied: the restored password still works.
     set_rows(restore_state="pending", restore_reason="manual")
+    listing = f"password_reset account {target.pk} (audit "
+    summary = (
+        f"Account {target.pk}: the restored password is refused. The account needs an "
+        "Admin password reset before it can sign in (CD-20)."
+    )
     code, out, _ = restore_command("post_restore", answer="skip")
-    assert code == 0 and "needs an Admin password reset" not in out
+    assert code == 0 and listing in out and "needs an Admin password reset" in out
+    assert summary not in out  # the per-account summary follows an applied replay only
     assert sign_in().status_code == 302
 
     set_rows(restore_state="pending", restore_reason="manual")
     code, out, _ = restore_command("post_restore", answer="apply")
     assert code == 0
-    assert "password_reset account" in out and "refuse the restored password" in out
-    assert f"Account {target.pk}: the restored password is refused" in out
-    assert "needs an Admin password reset" in out
+    assert listing in out and "refuse the restored password" in out
+    assert "needs an Admin password reset" in out  # the listing names the consequence too
+    assert summary in out
     target.refresh_from_db()
     assert target.must_change_password is True and target.temp_password_expires_at is not None
     refused = sign_in()

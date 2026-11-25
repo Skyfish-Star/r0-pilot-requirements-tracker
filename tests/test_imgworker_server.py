@@ -187,15 +187,26 @@ def test_a_failing_job_logs_the_exception_class_only_and_still_replies_decode_fa
     start: Any, tmp_path: Path
 ) -> None:
     """CR-002: a worker fault is visible in the log; the file bytes and the message never are."""
-    log = tmp_path / "worker.err"
-    with log.open("wb") as sink:
-        worker = start("raise", stderr=sink)
+    # A pipe, as in the container (the log driver reads a pipe). A regular file would not work:
+    # the child has RLIMIT_FSIZE 0 (ADR-015), so any write to a file fails. The child writes the
+    # line before it sends the reply, so the reply proves the line is already in the pipe.
+    read_end, write_end = os.pipe()
+    try:
+        worker = start("raise", stderr=write_end)
+        os.close(write_end)
+        write_end = -1
         with pytest.raises(imgclient.DecodeFailed):
             ask(worker, b"personal-file-content")
         assert ping(worker.path)
         worker.process.kill()
         worker.process.wait(10)
-    text = log.read_text(encoding="utf-8")
+        with os.fdopen(read_end, "rb") as reader:
+            read_end = -1
+            text = reader.read().decode("utf-8")  # EOF once the child has exited too
+    finally:
+        for fd in (read_end, write_end):
+            if fd >= 0:
+                os.close(fd)
     assert "imgworker child: job failed: ValueError" in text
     assert "personal-file-content" not in text and "content:" not in text
 
