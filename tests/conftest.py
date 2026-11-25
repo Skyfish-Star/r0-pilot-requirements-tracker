@@ -144,6 +144,11 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     The normal test job has no stack to start: it shows these tests as skipped. The compose job of
     the CI workflow sets ``TRACKER_COMPOSE_TESTS=1`` after it has built the images.
     """
+    if os.environ.get("TRACKER_NETWORK_TESTS") != "1":
+        skip_network = pytest.mark.skip(reason="needs the network; set TRACKER_NETWORK_TESTS=1")
+        for item in items:
+            if item.get_closest_marker("network") is not None:
+                item.add_marker(skip_network)
     if os.environ.get("TRACKER_COMPOSE_TESTS") == "1":
         return
     skip = pytest.mark.skip(reason="needs the compose stack; set TRACKER_COMPOSE_TESTS=1 (CD-04)")

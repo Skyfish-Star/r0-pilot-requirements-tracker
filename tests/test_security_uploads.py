@@ -453,6 +453,7 @@ class FakeWorker:
     def __init__(self, path: str, reply: bytes | None, *, linger: bool = True) -> None:
         self._linger = linger
         self.app_closed: bool | None = None
+        self.observed = threading.Event()  # set when the fake has seen what the app did
         self._server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self._server.bind(path)
         self._server.listen(1)
@@ -482,12 +483,19 @@ class FakeWorker:
             conn.sendall(self._reply)
             if not self._linger:
                 return  # the connection closes with nothing more
-            self.app_closed = conn.recv(1) == b""  # the app must close its end
+            try:
+                # The app must close its end. EOF is a clean close; a reset is what a peer sees
+                # when it closes a socket that still holds unread bytes (the body of a reply the
+                # app refused after reading only its header). Both mean "closed by the app".
+                self.app_closed = conn.recv(1) == b""
+            except (ConnectionResetError, BrokenPipeError):
+                self.app_closed = True
         except OSError:
-            pass
+            pass  # a timeout leaves app_closed as None: the app did not close
         finally:
             conn.close()
             self._server.close()
+            self.observed.set()
 
     def join(self) -> None:
         self._thread.join(15)
@@ -517,6 +525,7 @@ def test_a_misbehaving_worker_gives_503_and_stores_nothing(settings: Any, volume
             settings.TRACKER_IMGWORKER_SOCKET = path
             response = upload(client, item, good)
             fake.join()
+            assert fake.observed.wait(15), f"the fake worker saw nothing in case {label!r}"
             assert response.status_code == 503 and DOWN in body_of(response), label
             assert Attachment.objects.count() == 0 and files_under(volume) == [], label
             if label in {

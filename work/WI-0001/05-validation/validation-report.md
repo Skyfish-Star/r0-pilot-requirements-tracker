@@ -36,7 +36,7 @@ The Evidence column holds one of these:
 | --- | --- | --- | --- | --- |
 | TC-004 | security | planned | test: tests/test_security_auth.py::test_logout_replay_is_refused_on_every_route | written batch 2: replay of 3 requests; existing logout test covers one GET only |
 | TC-006 | security | planned | test: tests/test_accounts_password.py::test_a_password_outside_12_to_128_characters_is_refused | tagged (batch 1) with also accounts_password::test_a_password_of_12_64_and_128_characters_is_accepted; 11 and 129 refused, 12, 64, 128 accepted |
-| TC-007 | security | planned | test: tests/test_security_network.py::test_the_five_known_passwords_are_in_the_range_api_and_refused | new: CI may call the live range API (prefix of a test password only); swaps recorded (SD-20) |
+| TC-007 | security | planned | test: tests/test_security_network.py::test_the_five_known_passwords_are_in_the_range_api_and_refused | new: marker network (TRACKER_NETWORK_TESTS=1, set in the checks job); live range API, prefix of a test password only; a swapped sample is recorded via record_property and the output (SD-20) |
 | TC-009 | security | planned | test: tests/test_security_auth.py::test_stored_hashes_name_argon2id_with_the_adr_002_parameters | written batch 2: DB dump of two accounts, parse the strings |
 | TC-010 | security | planned | test: tests/test_accounts_login.py::test_five_failures_lock_for_fifteen_minutes_and_a_success_resets | tagged (batch 1); 5 failures, 14:59 refused, 15:01 ok |
 | TC-011 | security | planned | test: tests/test_accounts_login.py::test_four_failures_then_a_success_never_lock | tagged (batch 1); counter reset by success |
@@ -159,7 +159,7 @@ The Evidence column holds one of these:
 | TC-231 | security | planned | test: tests/test_security_audit.py::test_each_item_event_adds_exactly_its_entry | written batch 3: I1 to I7 |
 | TC-232 | e2e | planned | test: tests/e2e/test_e2e_ui.py::test_a_double_click_on_submit_creates_one_item | new: two clicks in 50 ms |
 | TC-233 | e2e | planned | test: tests/e2e/test_e2e_ui.py::test_select_arrows_and_check_marks_load_from_static | new: computed background images |
-| TC-235 | security | planned | test: tests/test_security_network.py::test_the_breach_check_sends_only_the_hash_prefix | new: local TLS stub named api.pwnedpasswords.com |
+| TC-235 | security | planned | test: tests/test_security_network.py::test_the_breach_check_sends_only_the_hash_prefix | new: marker network; local TLS stub with a throw-away certificate for api.pwnedpasswords.com: SNI, Host, path, Add-Padding, no cookie |
 | TC-236 | security | planned | test: tests/test_security_stack.py::test_the_migrate_secret_and_the_tls_key_volume_are_mounted_only_where_adr_007_says | new: docker inspect; read as no service other than migrate and db (ADR-007) |
 | TC-250 | security | planned | test: tests/test_security_auth.py::test_the_enrolment_page_has_one_inline_svg_whose_qr_matches_the_secret | written batch 2: compare page QR modules with the segno matrix of the same secret (no decoder dependency) |
 | TC-272 | e2e | planned | test: tests/e2e/test_e2e_ui.py::test_a_failed_status_request_shows_the_request_failed_notice | new: HTML 502 run and offline run |

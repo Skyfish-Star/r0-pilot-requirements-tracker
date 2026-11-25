@@ -69,6 +69,10 @@ jobs:
         env:
           # Allows tests/conftest.py to drop and create the fixed schemas on this throw-away service.
           TRACKER_TEST_DB_RESET: "1"
+          # Switches on the tests marked "network": TC-007 calls the live Pwned Passwords range
+          # API with the five-character hash prefix of a generated test password (SD-20), TC-235
+          # talks to a local TLS stub.
+          TRACKER_NETWORK_TESTS: "1"
         run: pytest --cov=src --cov-report=term-missing
 
       - name: Django deploy checks
