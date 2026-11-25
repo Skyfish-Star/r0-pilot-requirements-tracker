@@ -1,0 +1,22 @@
+# Check: lint
+# Command: ruff check .
+# Where: GitHub Actions CI (CD-01), run 45681558575 on commit d65bedc, job 'checks'
+# Result of the run: success
+
+##[group]Run ruff check .
+^[[36;1mruff check .^[[0m
+shell: /usr/bin/bash -e {0}
+env:
+  PYTHONDONTWRITEBYTECODE: 1
+  TEST_DB_HOST: 127.0.0.1
+  TEST_DB_PORT: 3306
+  TEST_DB_USER: root
+  TEST_DB_PASSWORD: ci-throwaway-db-password
+  pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+  PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+  Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+  Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+  Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+##[endgroup]
+All checks passed!

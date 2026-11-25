@@ -475,18 +475,36 @@ INC-14:
 
 Run by the skill with the profile's commands. Raw output is in `reports/`.
 
+All checks ran in GitHub Actions (CD-01), CI run 45681558575 on commit `d65bedc`, 2026-11-25, conclusion success. The `image_scan` and `dast` commands belong to phase 5; the CI image scan is listed as an extra because CI already runs it (CD-15, CD-18).
+
 | Check | Command | Result | Report |
 | --- | --- | --- | --- |
-| Lint and format | (to be filled) | | |
-| Types | | | |
-| Unit and integration tests, coverage | | | |
-| Django deploy checks | | | |
-| SAST | | | |
-| Dependencies (SCA) and SBOM | | | |
-| Secrets | | | |
-| Dockerfile | | | |
+| Lint | `ruff check .` | 0 findings ("All checks passed!") | [lint.txt](reports/lint.txt) |
+| Format | `ruff format --check .` | 265 files already formatted, 0 to reformat | [format_check.txt](reports/format_check.txt) |
+| Types | `mypy src` | 0 issues in 149 source files | [types.txt](reports/types.txt) |
+| Unit and integration tests, coverage | `pytest --cov=src --cov-report=term-missing` | 1162 passed, 0 failed, 4 skipped (the 4 compose-marked tests, run in the images job); line coverage 87% of `src` (5626 statements, 668 missed; 1362 branches, 116 partial) | [unit_tests.txt](reports/unit_tests.txt) |
+| Compose stack tests (extra, CD-04) | `pytest tests/test_compose_stack.py -m compose --no-cov` | 4 passed, 0 failed (TC-197, TC-202 and two extras) | [compose_tests.txt](reports/compose_tests.txt) |
+| Django deploy checks | `python manage.py check --deploy --fail-level WARNING` | 0 issues, 1 silenced (`security.W021`, see Remaining findings) | [django_checks.txt](reports/django_checks.txt) |
+| SAST (bandit) | `bandit -r src -q` | 0 findings (6 informational warnings about the reason text after `# nosec` markers) | [sast-bandit.txt](reports/sast-bandit.txt) |
+| SAST (semgrep) | `semgrep scan --config p/python --config p/django --error` | 152 rules on 176 files: 0 findings | [sast-semgrep.txt](reports/sast-semgrep.txt) |
+| Dependencies (SCA) | `pip-audit` | 0 known vulnerabilities | [dependencies.txt](reports/dependencies.txt) |
+| SBOM | `syft dir:. -o cyclonedx-json=sbom.json` | CycloneDX JSON, 65 components; vendored front-end files not listed (CD-17, phase 6) | [sbom.txt](reports/sbom.txt), [sbom.json](reports/sbom-artifact/sbom.json) |
+| Secrets | `gitleaks detect --no-banner` | 61 commits scanned, no leaks found (`.gitleaks.toml`, CD-16) | [secrets.txt](reports/secrets.txt) |
+| Dockerfile | `hadolint Dockerfile` | 0 findings | [dockerfile.txt](reports/dockerfile.txt) |
+| Shell scripts (extra) | `shellcheck src/deploy/*.sh src/deploy/db/init/*.sh` (0.9.0) | 0 findings | [shellcheck.txt](reports/shellcheck.txt) |
+| Image scan in CI (extra; phase 5 check) | `trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed` | gate (CD-15): tracker-app 0, tracker-imgworker 0, tracker-backup 0 HIGH or CRITICAL. Report only (CD-18): `mariadb:11.4.13` 26 (25 HIGH, 1 CRITICAL, all in `gosu`), `caddy:2.11.9` 1 HIGH | [image_scan-ci.txt](reports/image_scan-ci.txt) |
 
 ## Remaining findings
+
+Step 5 (all checks, CI run 45681558575 on `d65bedc`): every suppression in `src/` and `tests/`, for the reviewers.
+- **The bare `# nosemgrep` markers are gone.** The two on the SHA-1 Pwned Passwords range lookups (`src/accounts/passwords.py`, `tests/accounts_support.py`, from INC-03) were removed. CI then named the one rule on the `src` call, `python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1` (run 45680550972), and that line now carries `# nosemgrep:` with exactly this rule ID, plus `# noqa: E501` for the long ID. SHA-1 is the range API's lookup key, not a credential hash. Passwords are stored with Argon2id, and the call passes `usedforsecurity=False`. The tests line raised no finding and carries no marker.
+- **The other semgrep markers are scoped:** `django-no-csrf-token` on four `<form>` lines, each with a CSRF proof test (entries below).
+- **bandit `# nosec`:**
+  - B404 on the `subprocess` import of `src/deploy/backup_job.py`, `restore_verify.py` and `verify_release.py`;
+  - B603 on their `subprocess.run` and `Popen` helper calls (fixed argument lists, no shell);
+  - B108 on `worker_tmp_dir = "/dev/shm"` in `src/deploy/gunicorn.conf.py` (a tmpfs for gunicorn's heartbeat file).
+  The ruff `S` codes on the same lines are S603, S104 (gunicorn binds `0.0.0.0:8000` inside the container network only) and S108.
+- **Django `security.W021` is silenced** (`SILENCED_SYSTEM_CHECKS` in `src/tracker/settings_base.py`, reason in the code, ADR-001). It asks for `SECURE_HSTS_PRELOAD`. The public name is not known yet and may be a provider sub-domain that cannot be preloaded. HSTS itself is sent with `max-age=31536000` and `includeSubDomains` (SEC-043 is met). Preload is a phase 6 decision once the name is known.
 
 Two semgrep findings are suppressed as false positives (CI run 45246692899 and the run after it). Rule `python.django.security.django-no-csrf-token.django-no-csrf-token`, on the `<form>` line of `src/accounts/templates/accounts/login.html` and of `src/accounts/templates/accounts/password.html`. Both forms contain `{% csrf_token %}` on the next line; the generic-mode rule's ellipsis does not span the whole form. Each form carries `{# nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token #}` on the `<form>` line itself, after the tag (in generic mode the marker must be on the first line of the match; a marker on the line above was ignored in CI run 45248395364, and the shortened ID `python.django.security.django-no-csrf-token` did not match because semgrep reports the name repeated, so the marker uses the full ID). The control is proved by `test_a_login_post_without_a_csrf_token_is_refused_and_changes_nothing` (`tests/test_accounts_login.py`: 403, no session, no failure count) and `test_a_password_post_without_a_csrf_token_is_refused_and_changes_nothing` (`tests/test_accounts_password.py`: 403, password unchanged), both with `enforce_csrf_checks=True` over the HTTPS client.
 

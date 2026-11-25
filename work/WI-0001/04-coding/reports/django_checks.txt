@@ -1,0 +1,38 @@
+# Check: django_checks
+# Command: python manage.py check --deploy --fail-level WARNING
+# Where: GitHub Actions CI (CD-01), run 45681558575 on commit d65bedc, job 'checks'
+# Result of the run: success
+
+##[group]Run umask 077
+^[[36;1mumask 077^[[0m
+^[[36;1mpython - <<'EOF'^[[0m
+^[[36;1mimport pathlib, secrets^[[0m
+^[[36;1mfrom cryptography.fernet import Fernet^[[0m
+^[[36;1md = pathlib.Path("/home/runner/work/_temp/secrets")^[[0m
+^[[36;1md.mkdir(exist_ok=True)^[[0m
+^[[36;1m(d / "django_secret_key").write_text(secrets.token_urlsafe(64))^[[0m
+^[[36;1m(d / "db_app_password").write_text(secrets.token_urlsafe(24))^[[0m
+^[[36;1m(d / "app_encryption_key").write_text(Fernet.generate_key().decode())^[[0m
+^[[36;1m(d / "recovery_code_key").write_text(secrets.token_urlsafe(32))^[[0m
+^[[36;1mEOF^[[0m
+^[[36;1mexport DJANGO_SECRET_KEY_FILE="/home/runner/work/_temp/secrets/django_secret_key"^[[0m
+^[[36;1mexport DB_APP_PASSWORD_FILE="/home/runner/work/_temp/secrets/db_app_password"^[[0m
+^[[36;1mexport APP_ENCRYPTION_KEY_FILE="/home/runner/work/_temp/secrets/app_encryption_key"^[[0m
+^[[36;1mexport RECOVERY_CODE_KEY_FILE="/home/runner/work/_temp/secrets/recovery_code_key"^[[0m
+^[[36;1mpython manage.py check --deploy --fail-level WARNING^[[0m
+shell: /usr/bin/bash -e {0}
+env:
+  PYTHONDONTWRITEBYTECODE: 1
+  TEST_DB_HOST: 127.0.0.1
+  TEST_DB_PORT: 3306
+  TEST_DB_USER: root
+  TEST_DB_PASSWORD: ci-throwaway-db-password
+  pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+  PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+  Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+  Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+  Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+  TRACKER_PUBLIC_HOST: tracker.example.invalid
+##[endgroup]
+System check identified no issues (1 silenced).

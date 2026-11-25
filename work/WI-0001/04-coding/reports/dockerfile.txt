@@ -1,0 +1,19 @@
+# Check: dockerfile
+# Command: hadolint Dockerfile
+# Where: GitHub Actions CI (CD-01), run 45681558575 on commit d65bedc, job 'images'
+# Result of the run: success
+
+##[group]Run hadolint Dockerfile
+^[[36;1mhadolint Dockerfile^[[0m
+shell: /usr/bin/bash -e {0}
+env:
+  PYTHONDONTWRITEBYTECODE: 1
+  TEST_DB_HOST: 127.0.0.1
+  TEST_DB_PORT: 3306
+  TEST_DB_USER: root
+  TEST_DB_PASSWORD: ci-throwaway-db-password
+  TRACKER_RELEASE: ci
+  TRACKER_PUBLIC_HOST: tracker.example.invalid
+  TRACKER_SECRETS_DIR: /home/runner/work/_temp/secrets
+  TRACKER_BACKUP_DIR: /home/runner/work/_temp/backup-store
+##[endgroup]
