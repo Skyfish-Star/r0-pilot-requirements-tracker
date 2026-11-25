@@ -377,18 +377,21 @@ def test_a_replayed_disable_and_mfa_reset_are_applied_only_after_the_confirmatio
     record("user_disable", other, ("user", int(target.pk)))
     record("mfa_reset", other, ("user", int(target.pk)))
     record("user_enable", other, ("user", int(target.pk)))
-    record("role_change", other, ("user", int(target.pk)))
+    # A promotion (CD-12): listed, never applied. A role_change without a role can no longer be
+    # written; that branch of the replay planner is covered by tests/test_ops_units.py.
+    record("role_change", other, ("user", int(target.pk)), detail=["role_admin"])
     set_rows(restore_state="pending", restore_reason="manual")
 
     code, out, _ = restore_command("post_restore", answer="skip")
     target.refresh_from_db()
     assert code == 0 and target.is_enabled and target.has_totp
-    assert "never replayed" in out and "holds no role" in out
+    assert "never replayed" in out and "promotion to Admin: listed, never applied" in out
 
     set_rows(restore_state="pending", restore_reason="manual")
     code, out, _ = restore_command("post_restore", answer="apply")
     target.refresh_from_db()
     assert code == 0 and not target.is_enabled and not target.has_totp
+    assert target.role == "Triager"  # the promotion stays unapplied after "apply" too
     assert User.objects.get(pk=other.pk).role == "Admin"
 
 
