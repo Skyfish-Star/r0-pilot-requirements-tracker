@@ -32,7 +32,6 @@ import pytest
 
 import stack_support as stack
 from audit.codes import ADDRESS_ACTIONS
-from test_security_static import DEFAULT_CREDENTIAL, SEEDED_ACCOUNT
 from tracker.messages import TEXT
 from tracker.middleware import CONTENT_SECURITY_POLICY
 
@@ -88,31 +87,39 @@ def test_default_logins_are_refused_on_a_fresh_stack() -> None:
     )
     assert "ACCOUNTS 0" in counted, counted
 
-    patterns = [DEFAULT_CREDENTIAL.pattern, SEEDED_ACCOUNT.pattern]
-    scan = (
-        "import json, re, sys\nfrom pathlib import Path\nimport accounts\n"
-        f"patterns = [re.compile(p) for p in {patterns!r}]\nhits = []\n"
+    # The same scan as the static test (tests/credential_scan.py, with its two named exclusions),
+    # run inside the built image over the application tree and the deploy scripts.
+    source = (Path(__file__).with_name("credential_scan.py")).read_text("utf-8")
+    driver = (
+        "\n"
+        "import json\n"
+        "from pathlib import Path\n"
+        "import accounts\n"
+        "found = []\n"
         "roots = [Path(accounts.__file__).resolve().parent.parent, Path('/deploy')]\n"
         "for root in roots:\n"
-        "    for path in root.rglob('*') if root.exists() else []:\n"
-        "        if path.is_file() and path.suffix in {'.py', '.sh', '.json', '.sql', '.yaml'}:\n"
-        "            if path.stat().st_size > 1_000_000 or 'site-packages' in path.parts:\n"
-        "                continue\n"
-        "            text = path.read_text('utf-8', 'replace')\n"
-        "            hits += [str(path) for p in patterns if p.search(text)]\n"
-        "print('HITS', json.dumps(hits))\n"
+        "    for path in sorted(root.rglob('*')) if root.exists() else []:\n"
+        "        if path.suffix not in {'.py', '.sh', '.json', '.sql', '.yaml'}:\n"
+        "            continue\n"
+        "        if not path.is_file() or path.stat().st_size > 1_000_000:\n"
+        "            continue\n"
+        "        if 'site-packages' in path.parts:\n"
+        "            continue\n"
+        "        found += problems(path.as_posix(), path.read_text('utf-8', 'replace'))\n"
+        "print('HITS', json.dumps(sorted(set(found))))\n"
     )
     out = stack.run(
         [
             "docker",
             "run",
             "--rm",
+            "-i",
             "--entrypoint",
             "python",
             f"tracker-app:{stack.release()}",
-            "-c",
-            scan,
-        ]
+            "-",
+        ],
+        input_text=source + driver,
     ).stdout
     assert "HITS []" in out, out
 

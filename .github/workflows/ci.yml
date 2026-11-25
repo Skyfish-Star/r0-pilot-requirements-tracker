@@ -343,16 +343,21 @@ jobs:
         run: python -m pip install -r requirements.txt -r src/requirements-dev.txt
 
       - name: Start the stack
+        id: start
         run: bash .github/scripts/start_stack.sh "$RUNNER_TEMP/release"
 
       # The one test that needs a stack with no account: it runs before the seed.
       - name: Stack tests on the fresh stack (TC-061)
         run: pytest tests/test_security_stack.py -m stack -k fresh_stack --no-cov -p no:cacheprovider
 
+      # The steps after the fresh-stack test run even when it failed, so one failure does not hide
+      # the others; each still fails the job (no continue-on-error). They need the started stack.
       - name: Seed the test users and items
+        if: ${{ !cancelled() && steps.start.conclusion == 'success' }}
         run: bash .github/scripts/seed_stack.sh
 
       - name: Stack tests
+        if: ${{ !cancelled() && steps.start.conclusion == 'success' }}
         run: pytest tests/test_security_stack.py -m stack -k "not fresh_stack" --no-cov -p no:cacheprovider
 
       - name: Stack logs on failure

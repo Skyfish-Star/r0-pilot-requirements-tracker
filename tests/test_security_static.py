@@ -23,6 +23,7 @@ from pathlib import Path
 
 import pytest
 
+import credential_scan
 from deploy import verify_release as vr
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -50,17 +51,6 @@ def _project_static_files() -> list[Path]:
 
 # --- TC-061 ------------------------------------------------------------------------------------
 
-DEFAULT_CREDENTIAL = re.compile(
-    r"""(?ix)
-    \b[\w.-]*(password|passwd|pwd|secret)[\w.-]*\s*[:=]\s*["'](?!\$|\{|<)[^"'\s][^"']{3,}["']
-    | \badmin\s*[/:]\s*(admin|password)\b
-    """
-)
-SEEDED_ACCOUNT = re.compile(
-    r"(?is)\binsert\s+(ignore\s+)?into\s+[`\w.]*user_account\b|createsuperuser|create_superuser"
-    r"|User\.objects\.(create|get_or_create|update_or_create)\(|\bloaddata\b"
-)
-
 
 def _credential_files() -> list[Path]:
     files = list(_python_sources())
@@ -71,19 +61,23 @@ def _credential_files() -> list[Path]:
 
 @pytest.mark.tc("TC-061")
 def test_no_account_or_default_credential_is_seeded() -> None:
-    problems: list[str] = []
+    """The scan and its two exclusions are in credential_scan.py; the stack test runs the same
+    scan inside the built image."""
+    found: list[str] = []
     for path in _credential_files():
-        text = path.read_text("utf-8")
-        if DEFAULT_CREDENTIAL.search(text):
-            problems.append(f"{path.relative_to(ROOT)}: a literal password or default login")
+        found += credential_scan.problems(
+            path.relative_to(ROOT).as_posix(), path.read_text("utf-8")
+        )
     migrations = [p for p in _python_sources() if "migrations" in p.parts]
     root_migrations = ROOT / "migrations"
     if root_migrations.is_dir():
         migrations += sorted(root_migrations.rglob("*.py"))
     assert migrations, "no migration found: the scan would prove nothing"
     for path in migrations:
-        if SEEDED_ACCOUNT.search(path.read_text("utf-8")):
-            problems.append(f"{path.relative_to(ROOT)}: seeds or creates an account")
+        found += credential_scan.problems(
+            path.relative_to(ROOT).as_posix(), path.read_text("utf-8")
+        )
+    problems = sorted(set(found))
     fixtures = [
         p
         for p in [*SRC.rglob("*.json"), *SRC.rglob("*.yaml"), *SRC.rglob("*.yml")]
@@ -92,6 +86,9 @@ def test_no_account_or_default_credential_is_seeded() -> None:
     ]
     problems += [f"{p.relative_to(ROOT)}: a fixture holding accounts" for p in fixtures]
     assert problems == []
+    # The two runtime places exist, so the exclusion is real and the scan checks them.
+    for suffix in credential_scan.ALLOWED_RUNTIME_CREATION:
+        assert (SRC / suffix).is_file(), suffix
 
 
 def test_the_credential_scan_catches_what_it_is_meant_to_catch() -> None:
@@ -101,15 +98,25 @@ def test_the_credential_scan_catches_what_it_is_meant_to_catch() -> None:
         "ADMIN_SECRET: 'abcd1234'",
         "default_pwd='letmein'",
     ):
-        assert DEFAULT_CREDENTIAL.search(sample), sample
-    assert not DEFAULT_CREDENTIAL.search('password = os.environ["X"]')
-    assert not DEFAULT_CREDENTIAL.search("password_field = forms.CharField(max_length=128)")
+        assert credential_scan.DEFAULT_CREDENTIAL.search(sample), sample
+    assert not credential_scan.DEFAULT_CREDENTIAL.search('password = os.environ["X"]')
+    assert not credential_scan.DEFAULT_CREDENTIAL.search("password_field = forms.CharField()")
     for sample in (
         "INSERT INTO `user_account` (login_name) VALUES ('admin')",
-        "User.objects.create(login_name='a')",
         "call_command('loaddata', 'x')",
+        "call_command('createsuperuser')",
     ):
-        assert SEEDED_ACCOUNT.search(sample), sample
+        assert credential_scan.SEEDED_DATA.search(sample), sample
+    # An ORM create is refused everywhere except the two runtime places, and there only with a
+    # generated temporary password and a forced change.
+    create = "User.objects.create(login_name='a', password='x')"
+    assert credential_scan.problems("src/items/service.py", create)
+    assert credential_scan.problems("src/accounts/migrations/0009_seed.py", create)
+    runtime = "src/usermgmt/views.py"
+    assert credential_scan.problems(runtime, create)  # fixed password, no forced change
+    good = "pw = generate_temp_password()\nUser.objects.create(must_change_password=True)"
+    assert credential_scan.problems(runtime, good) == []
+    assert credential_scan.problems("src/accounts/migrations/0009.py", good)  # never in a migration
 
 
 # --- TC-088 ------------------------------------------------------------------------------------

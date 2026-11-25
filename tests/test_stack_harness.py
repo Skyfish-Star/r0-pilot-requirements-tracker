@@ -157,6 +157,14 @@ def test_the_workflow_wires_the_artifact_and_the_stack_job() -> None:
     commands = "\n".join(str(s.get("run", "")) for s in stack["steps"])
     assert "start_stack.sh" in commands and "seed_stack.sh" in commands
     assert commands.index("-k fresh_stack") < commands.index("seed_stack.sh")
+    by_name = {s.get("name", ""): s for s in stack["steps"]}
+    for name in ("Seed the test users and items", "Stack tests"):  # run after a failed step
+        assert (
+            "!cancelled()" in by_name[name]["if"]
+            and "steps.start.conclusion" in by_name[name]["if"]
+        )
+    assert "if" not in by_name["Stack tests on the fresh stack (TC-061)"]  # ordered after the start
+    assert not [s for s in stack["steps"] if "continue-on-error" in s]  # a failure stays a failure
     assert "down --volumes" in commands
     teardown = [s for s in stack["steps"] if s.get("name", "").startswith("Tear the stack down")]
     assert teardown and teardown[0]["if"] == "always()"
