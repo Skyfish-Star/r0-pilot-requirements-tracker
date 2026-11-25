@@ -1,0 +1,16 @@
+# gitleaks configuration (ADR-007). The CI secret scan (`gitleaks detect`) reads this file.
+# All default rules stay on. The only exception is a public checksum: the sha256 digests that pin
+# base images, release downloads and the hashed lock files. These are published hashes of public
+# files, not secrets. The allow rule matches the digest itself, never a surrounding value.
+title = "r0-pilot-requirements-tracker"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public sha256 checksums (image digests, download checksums, lock-file hashes)"
+regexTarget = "match"
+regexes = [
+  '''^sha256:[0-9a-f]{64}$''',
+  '''^[0-9a-f]{64}$''',
+]

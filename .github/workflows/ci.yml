@@ -141,9 +141,14 @@ jobs:
     env:
       TRACKER_RELEASE: ci
       TRACKER_PUBLIC_HOST: tracker.example.invalid
-      TRACKER_SECRETS_DIR: ${{ runner.temp }}/secrets
-      TRACKER_BACKUP_DIR: ${{ runner.temp }}/backup-store
     steps:
+      # The runner context is not available in a job-level env, so the two folders under the
+      # runner's temp folder are set here for all later steps.
+      - name: Folders under the runner's temp folder
+        run: |
+          echo "TRACKER_SECRETS_DIR=$RUNNER_TEMP/secrets" >> "$GITHUB_ENV"
+          echo "TRACKER_BACKUP_DIR=$RUNNER_TEMP/backup-store" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

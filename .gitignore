@@ -1,0 +1,30 @@
+# Secrets are never committed (ADR-007). make_secrets.sh writes them outside the checkout;
+# this line keeps a local secrets folder out of git if one is ever created here.
+secrets/
+*.key
+*.pem
+identity.txt
+
+# Local Python environment and tool caches
+.venv/
+__pycache__/
+*.pyc
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Build and release output
+sbom.json
+release/
+*.tar
+staticfiles/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
