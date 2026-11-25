@@ -241,9 +241,24 @@ jobs:
 
       - name: Image scan (trivy, HIGH and CRITICAL with a fix available)
         run: |
-          set -euo pipefail
+          set -uo pipefail
+          status=0
           for image in "tracker-app:$TRACKER_RELEASE" "tracker-imgworker:$TRACKER_RELEASE" "tracker-backup:$TRACKER_RELEASE" \
             mariadb:11.4.13@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b \
             caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b; do
-            trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed "$image"
+            echo "::group::trivy $image"
+            # Where does each finding live? The JSON report has the package path of every finding.
+            trivy image --quiet --format json --output "$RUNNER_TEMP/trivy.json" --severity HIGH,CRITICAL --ignore-unfixed "$image" || status=1
+            python3 - "$RUNNER_TEMP/trivy.json" <<'PY' || status=1
+          import json, sys
+          for result in json.load(open(sys.argv[1])).get("Results") or []:
+              for v in result.get("Vulnerabilities") or []:
+                  print(result.get("Target"), "|", v.get("VulnerabilityID"), v.get("Severity"), "|",
+                        v.get("PkgName"), v.get("InstalledVersion"), "fixed in", v.get("FixedVersion"), "|",
+                        "path:", v.get("PkgPath") or "(none)")
+          PY
+            # The gate itself: the same scan with the exit code of the profile command.
+            trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed "$image" || status=1
+            echo "::endgroup::"
           done
+          exit "$status"

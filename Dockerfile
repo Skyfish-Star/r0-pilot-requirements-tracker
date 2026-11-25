@@ -78,6 +78,16 @@ RUN printf 'build-placeholder' > /tmp/build-db-password \
        python manage.py collectstatic --noinput \
     && rm -f /tmp/build-db-password \
     && python -m compileall -q /app/src
+# Nothing at run time installs packages, so pip, setuptools and the bundled wheels of ensurepip are
+# removed from the virtual environment and from the base interpreter (they carry vendored copies of
+# libraries, such as urllib3 and msgpack, that the vulnerability scan reports).
+RUN rm -rf /opt/venv/lib/python3.13/site-packages/pip /opt/venv/lib/python3.13/site-packages/pip-* \
+        /opt/venv/lib/python3.13/site-packages/setuptools /opt/venv/lib/python3.13/site-packages/setuptools-* \
+        /opt/venv/lib/python3.13/site-packages/pkg_resources /opt/venv/bin/pip /opt/venv/bin/pip3 /opt/venv/bin/pip3.13 \
+        /usr/local/lib/python3.13/site-packages/pip /usr/local/lib/python3.13/site-packages/pip-* \
+        /usr/local/lib/python3.13/site-packages/setuptools /usr/local/lib/python3.13/site-packages/setuptools-* \
+        /usr/local/lib/python3.13/site-packages/pkg_resources /usr/local/lib/python3.13/site-packages/_distutils_hack \
+        /usr/local/lib/python3.13/ensurepip/_bundled /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.13
 USER 10001:10001
 EXPOSE 8000
 CMD ["gunicorn", "--config", "deploy/gunicorn.conf.py", "tracker.wsgi:application"]
@@ -93,6 +103,14 @@ WORKDIR /app
 COPY imgworker/ /app/imgworker/
 COPY --chmod=0755 deploy/entrypoint.sh /deploy/entrypoint.sh
 RUN python -m compileall -q /app
+# See the app stage: no pip, setuptools or bundled wheels at run time.
+RUN rm -rf /opt/venv/lib/python3.13/site-packages/pip /opt/venv/lib/python3.13/site-packages/pip-* \
+        /opt/venv/lib/python3.13/site-packages/setuptools /opt/venv/lib/python3.13/site-packages/setuptools-* \
+        /opt/venv/lib/python3.13/site-packages/pkg_resources /opt/venv/bin/pip /opt/venv/bin/pip3 /opt/venv/bin/pip3.13 \
+        /usr/local/lib/python3.13/site-packages/pip /usr/local/lib/python3.13/site-packages/pip-* \
+        /usr/local/lib/python3.13/site-packages/setuptools /usr/local/lib/python3.13/site-packages/setuptools-* \
+        /usr/local/lib/python3.13/site-packages/pkg_resources /usr/local/lib/python3.13/site-packages/_distutils_hack \
+        /usr/local/lib/python3.13/ensurepip/_bundled /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.13
 USER 10002:10002
 CMD ["python", "-m", "imgworker", "serve"]
 
