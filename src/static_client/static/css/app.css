@@ -105,3 +105,45 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Bootstrap embedded SVG backgrounds replaced by local files (SEC-034, CSP img-src 'self'; ux-design
+   "Bootstrap built-in embedded images replaced by local files"). Same selectors as bootstrap.min.css. */
+.form-select {
+  --bs-form-select-bg-img: url("../img/bs-select-arrow.svg");
+}
+
+.form-check-input:checked[type=checkbox] {
+  --bs-form-check-bg-image: url("../img/bs-check.svg");
+}
+
+.form-check-input:checked[type=radio] {
+  --bs-form-check-bg-image: url("../img/bs-radio-dot.svg");
+}
+
+.form-check-input[type=checkbox]:indeterminate {
+  --bs-form-check-bg-image: url("../img/bs-indeterminate.svg");
+}
+
+.form-control.is-valid,
+.was-validated .form-control:valid {
+  background-image: url("../img/bs-valid.svg");
+}
+
+.form-control.is-invalid,
+.was-validated .form-control:invalid {
+  background-image: url("../img/bs-invalid.svg");
+}
+
+.form-select.is-valid:not([multiple]):not([size]),
+.form-select.is-valid:not([multiple])[size="1"],
+.was-validated .form-select:valid:not([multiple]):not([size]),
+.was-validated .form-select:valid:not([multiple])[size="1"] {
+  --bs-form-select-bg-icon: url("../img/bs-valid.svg");
+}
+
+.form-select.is-invalid:not([multiple]):not([size]),
+.form-select.is-invalid:not([multiple])[size="1"],
+.was-validated .form-select:invalid:not([multiple]):not([size]),
+.was-validated .form-select:invalid:not([multiple])[size="1"] {
+  --bs-form-select-bg-icon: url("../img/bs-invalid.svg");
+}

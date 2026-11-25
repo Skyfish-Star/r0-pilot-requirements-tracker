@@ -65,6 +65,7 @@ def _with_metadata(fmt: str) -> bytes:
     return output.getvalue()
 
 
+@pytest.mark.tc("TC-137")
 @pytest.mark.parametrize("fmt", ["PNG", "JPEG", "WEBP", "GIF"])
 def test_metadata_is_dropped_from_every_format(fmt: str) -> None:
     source = _with_metadata(fmt)
@@ -85,6 +86,7 @@ def test_a_polyglot_file_loses_the_payload_after_the_image() -> None:
     assert b"<script" not in output
 
 
+@pytest.mark.tc("TC-137")
 @pytest.mark.parametrize(
     "data",
     [
@@ -131,6 +133,7 @@ def _animated_gif(frames: int) -> bytes:
     return output.getvalue()
 
 
+@pytest.mark.tc("TC-137")
 def test_an_animation_keeps_every_frame_up_to_200_and_a_201st_is_refused() -> None:
     assert MAX_FRAMES == 200
     _, output = run_job(_animated_gif(3))

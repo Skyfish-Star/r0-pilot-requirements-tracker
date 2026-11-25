@@ -1,0 +1,20 @@
+# User decisions recorded in phase 5
+
+Work item: WI-0001 Pilot requirements tracker
+
+Phases 0 to 4 are read-only after their gates. These are the answers the user gave during phase 5. The validation report and the G5 summary cite them by ID (VD-nn). An `accepted-risk` requirement must name one of these decisions, or an earlier one, under "Accepted risks" in `validation-report.md`.
+
+## Validation environment (2026-11-25)
+
+| ID | Topic | User decision |
+| --- | --- | --- |
+| VD-01 | Where the validation stack runs for the user's UAT session (step 8) | **GitHub Codespaces.** The development PC has no Docker (CD-01), and deploying to the NAS is blocked until phase 6. A private Codespace for the app repository builds the three images and runs the compose stack with throw-away secrets (`make_secrets.sh`). The user opens the forwarded port in a browser; it is private to the user's GitHub account and never public. Nothing is installed on the PC. The Codespace and its volumes are deleted after the UAT. The automated checks (regression, e2e, system tests, DAST, image scan) keep running in GitHub Actions on the runner (CD-01, CD-04). |
+
+## Answers to the validation plan (2026-11-25)
+
+| ID | Topic | User decision |
+| --- | --- | --- |
+| VD-02 | HTTPS for the validation stack in CI (e2e, DAST, TC-067, TC-086, TC-287 to TC-290) | **A CI-only copy of the Caddyfile with Caddy's internal CA.** The test harness generates the copy from `src/deploy/Caddyfile`, replacing only the `issuer acme { ... }` block with Caddy's internal issuer, and sets `TRACKER_PUBLIC_HOST=localhost`. A test proves that the copy differs from the real file in that block alone. The production configuration is unchanged. The real ACME certificate path is proved on the NAS in phase 6, by the deployment cases. Browser tests trust the internal CA, or ignore its certificate errors, in CI only. |
+| VD-03 | Browser targets of TC-204 that CI cannot run | **Accepted risk.** Current Chromium and current Firefox, run by the e2e suite in CI, count as the evidence. Microsoft Edge (Chromium-based) and the previous major versions of Chrome, Firefox and Edge are not tested before release, and are accepted as a risk. Safari stays under SD-19. This decision expires at the first phase 7 review, which re-checks browser support. |
+| VD-04 | TC-039 against CD-05 | **The test follows CD-05.** After 5 wrong current passwords on Change password, the test asserts three things: the password hash is unchanged, the account is locked for 15 minutes (SEC-004), and the old password signs in again once the lock has lapsed. The Expected result in `test-cases.md` (phase 3, read-only) says only "old password still logs in". CD-05 made the behaviour stricter, and the test asserts the stricter behaviour. |
+| VD-05 | Depth of the DAST scan | **Two passive ZAP baseline runs against the CI stack.** One unauthenticated, and one authenticated with the session cookie of a seeded test account, covering the item list, item pages and the admin pages. Both are passive, with no attack traffic. Each alert is fixed or triaged in the validation report. |

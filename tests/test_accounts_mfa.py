@@ -218,7 +218,7 @@ def test_enrolment_makes_the_code_necessary_and_a_second_enrolment_is_a_409(cloc
     assert sessions_of(rep2) == 1
 
 
-@pytest.mark.tc("TC-025")
+@pytest.mark.tc("TC-025", "TC-026")
 def test_the_ten_recovery_codes_are_shown_once_and_each_works_once(clock: Any) -> None:
     rep = make_user("Reporter", prefix="rep")
     client = signed_in_client(rep)
@@ -458,6 +458,7 @@ def test_wrong_codes_feed_the_address_throttle(clock: Any) -> None:
     assert elsewhere.status_code == 200  # another address is not blocked
 
 
+@pytest.mark.tc("TC-024")
 def test_a_totp_code_cannot_be_used_twice(clock: Any) -> None:
     rep = make_user("Reporter", prefix="rep", totp=True)
     secret = secret_of(rep)
@@ -545,6 +546,7 @@ def test_a_signed_in_user_opening_the_code_step_goes_to_the_list() -> None:
     assert (response.status_code, response["Location"]) == (302, "/")
 
 
+@pytest.mark.tc("TC-026")
 def test_recovery_codes_are_stored_only_as_keyed_hashes(settings: Any) -> None:
     rep = make_user("Reporter", prefix="rep", totp=True)
     codes = recovery.issue(rep)

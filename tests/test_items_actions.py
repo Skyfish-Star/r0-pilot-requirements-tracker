@@ -390,6 +390,7 @@ def test_a_priority_move_closes_the_gap_in_the_old_level_and_leaves_shifted_item
     assert moved.version == 2 and moved.updated_at > items[1].updated_at
 
 
+@pytest.mark.tc("TC-159")
 def test_a_priority_move_writes_one_entry_naming_the_fields_and_the_same_level_writes_nothing() -> (
     None
 ):
@@ -520,6 +521,7 @@ def test_a_disabled_and_an_anonymised_assignee_show_disabled_and_a_reassignment_
     assert new_assignee.display_name in body_of(client.get(f"/items/{first.pk}/"))
 
 
+@pytest.mark.tc("TC-159")
 def test_an_assignee_change_writes_one_entry_with_the_field_name_only() -> None:
     rep = reporter()
     item = make_item(rep)
@@ -739,6 +741,7 @@ def test_rights_are_checked_again_on_the_locked_row(monkeypatch: pytest.MonkeyPa
     assert AuditLog.objects.count() == entries + 1  # the access_denied entry only
 
 
+@pytest.mark.tc("TC-159")
 def test_a_status_change_writes_one_entry_with_the_field_name_and_no_value() -> None:
     item = make_item(reporter())
     assert move(client_for(triager()), item, "In progress").status_code == 302

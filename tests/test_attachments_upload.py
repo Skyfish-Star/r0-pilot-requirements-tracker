@@ -217,6 +217,7 @@ def test_reporter_assignee_triager_and_admin_each_upload_a_png_to_their_item(
     assert worker.in_transaction == [False] * 4  # the worker is called with no transaction open
 
 
+@pytest.mark.tc("TC-138")
 def test_an_upload_stores_the_re_encoded_file_and_audits_it(
     worker: WorkerStub, volume: Path
 ) -> None:
@@ -259,6 +260,7 @@ def test_the_stored_type_and_extension_come_from_the_decoded_content(
     assert files_under(volume) == [f"{str(row.uuid)[:2]}/{row.uuid}.{extension}"]
 
 
+@pytest.mark.tc("TC-138")
 def test_a_hostile_file_name_and_type_never_reach_a_path_or_the_database(
     worker: WorkerStub, volume: Path, tmp_path: Path
 ) -> None:
@@ -276,6 +278,7 @@ def test_a_hostile_file_name_and_type_never_reach_a_path_or_the_database(
     assert list((volume / "incoming").iterdir()) == []
 
 
+@pytest.mark.tc("TC-137")
 def test_metadata_in_the_upload_is_not_in_the_stored_file(worker: WorkerStub) -> None:
     from PIL import Image, PngImagePlugin
 

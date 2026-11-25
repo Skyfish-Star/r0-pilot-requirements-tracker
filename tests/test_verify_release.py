@@ -37,6 +37,7 @@ def test_a_good_release_passes_both_checks(release: tuple[dict, Path]) -> None:
     assert vr.check_images(record, fake_id) == []
 
 
+@pytest.mark.tc("TC-194")
 def test_a_changed_tar_fails_before_docker_load(release: tuple[dict, Path]) -> None:
     record, tar_dir = release
     (tar_dir / "tracker.tar").write_bytes(b"changed")
@@ -47,6 +48,7 @@ def test_a_changed_tar_fails_before_docker_load(release: tuple[dict, Path]) -> N
     assert "the tar file imgworker.tar is missing" in vr.check_tars(record, tar_dir)
 
 
+@pytest.mark.tc("TC-194")
 def test_a_different_image_id_fails_after_the_load(release: tuple[dict, Path]) -> None:
     record, _ = release
     changed = {**IDS, "tracker:1": "sha256:" + "c" * 64}
@@ -55,6 +57,7 @@ def test_a_different_image_id_fails_after_the_load(release: tuple[dict, Path]) -
     assert vr.check_images(record, lambda ref: fake_id("nothing")) != []
 
 
+@pytest.mark.tc("TC-194")
 def test_every_service_must_set_pull_policy_never() -> None:
     good = {"services": {"app": {"pull_policy": "never"}, "db": {"pull_policy": "never"}}}
     assert vr.check_compose(good) == []

@@ -249,6 +249,7 @@ def test_the_schedule_hands_out_start_once_then_periodic_every_five_minutes() ->
     assert schedule.claim() == checks.PERIODIC
 
 
+@pytest.mark.tc("TC-169")
 def test_the_gate_reconciles_and_detects_at_start_and_detects_every_five_minutes(
     monkeypatch: pytest.MonkeyPatch, settings: Any
 ) -> None:

@@ -40,6 +40,7 @@ def verify(store: Path, label: str = "20260103") -> rv.Plan:
     return rv.verify_set(store, label, fake_verify)
 
 
+@pytest.mark.tc("TC-179")
 def test_a_good_set_passes_and_the_plan_lists_the_chain_base_first(store: Path) -> None:
     plan = verify(store)
     assert [m["label"] for m in plan.manifests] == ["20260101", "20260102", "20260103"]
@@ -58,12 +59,14 @@ def test_an_earlier_night_restores_with_its_own_shorter_chain(store: Path) -> No
     assert plan.database.name == "db-20260102.sql.gz.age"
 
 
+@pytest.mark.tc("TC-179")
 def test_an_unsigned_file_is_refused(store: Path) -> None:
     (store / "att-20260102-inc.tar.age.minisig").unlink()
     with pytest.raises(rv.Refused, match="not signed"):
         verify(store)
 
 
+@pytest.mark.tc("TC-179")
 def test_a_file_with_one_flipped_byte_is_refused(store: Path) -> None:
     path = store / "db-20260103.sql.gz.age"
     data = bytearray(path.read_bytes())
@@ -73,6 +76,7 @@ def test_a_file_with_one_flipped_byte_is_refused(store: Path) -> None:
         verify(store)
 
 
+@pytest.mark.tc("TC-179")
 def test_an_altered_manifest_is_refused(store: Path) -> None:
     path = store / "manifest-20260102.json"
     path.write_text(path.read_text("utf-8").replace('"items": 3', '"items": 4'), "utf-8")
@@ -80,12 +84,14 @@ def test_an_altered_manifest_is_refused(store: Path) -> None:
         verify(store)
 
 
+@pytest.mark.tc("TC-179")
 def test_a_manifest_that_is_missing_from_the_chain_is_out_of_sequence(store: Path) -> None:
     (store / "manifest-20260102.json").unlink()
     with pytest.raises(rv.Refused, match="out of sequence"):
         verify(store)
 
 
+@pytest.mark.tc("TC-179")
 def test_a_missing_attachment_set_makes_the_set_incomplete(store: Path) -> None:
     (store / "att-20260102-inc.tar.age").unlink()
     with pytest.raises(rv.Refused, match="incomplete set"):
@@ -166,6 +172,7 @@ def test_a_wrong_fingerprint_is_refused_and_recorded_before_any_file_is_read(
     assert data["files"] == []
 
 
+@pytest.mark.tc("TC-179")
 def test_a_refused_restore_starts_no_sink(
     store: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

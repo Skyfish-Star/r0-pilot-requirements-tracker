@@ -138,6 +138,7 @@ def test_every_role_gets_200_and_the_image_bytes_from_the_inline_and_download_ur
             assert response.content == data
 
 
+@pytest.mark.tc("TC-139")
 def test_the_inline_route_sends_the_headers_of_api_019() -> None:
     rep = reporter()
     item = make_item(rep)
@@ -153,6 +154,7 @@ def test_the_inline_route_sends_the_headers_of_api_019() -> None:
     assert str(attachment.uuid) not in str(response.headers)
 
 
+@pytest.mark.tc("TC-139")
 def test_the_download_route_sends_the_headers_of_api_020_with_a_generated_name() -> None:
     rep = reporter()
     item = make_item(rep)

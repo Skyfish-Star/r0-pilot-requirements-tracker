@@ -150,7 +150,7 @@ def test_admin_creates_an_account_and_sees_the_temporary_password() -> None:
     assert entries[0].detail is None and password not in str(list(entries.values()))
 
 
-@pytest.mark.tc("TC-034")
+@pytest.mark.tc("TC-034", "TC-036")
 def test_the_create_form_has_no_password_field_and_the_password_is_shown_once() -> None:
     admin = make_admin()
     client = admin_client(admin)

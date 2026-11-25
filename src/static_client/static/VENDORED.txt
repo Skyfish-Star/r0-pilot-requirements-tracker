@@ -14,4 +14,6 @@ bootstrap 5.3.9, CSS only (licence MIT, LICENSE-bootstrap)
   that renders the screens that use them (design issue 19).
 
 Not yet vendored (added by the increment that first uses them): SortableJS (INC-09), Lucide icons
-and LICENSE-lucide (first screens), mascot and bs-*.svg files.
+and LICENSE-lucide (first screens), mascot files.
+The bs-*.svg files in img/ are project files drawn for this app, not vendored: local replacements
+for the Bootstrap embedded images (see app.css).

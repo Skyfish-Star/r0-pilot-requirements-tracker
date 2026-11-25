@@ -247,7 +247,7 @@ def test_temporary_passwords_expire_after_24_hours_for_creation_and_for_reset(cl
         assert text("msg.login_failed") in response.content.decode()
 
 
-@pytest.mark.tc("TC-043")
+@pytest.mark.tc("TC-043", "TC-041")
 def test_a_disabled_account_shows_as_disabled_and_its_sessions_end() -> None:
     """REP has 2 items; after the disable both are still there with REP as reporter."""
     admin = make_admin()
@@ -835,6 +835,7 @@ def test_a_reset_for_another_account_is_allowed_for_a_second_admin() -> None:
     assert second.must_change_password is True
 
 
+@pytest.mark.tc("TC-040")
 def test_a_password_reset_ends_sessions_and_pending_logins_and_a_busy_slot_keeps_the_token(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -25,7 +25,7 @@ from accounts.passwords import (
 FROZEN_NOW = 1_700_000_010.0  # any fixed instant; the clock is an argument, not read
 
 
-@pytest.mark.tc("TC-213")
+@pytest.mark.tc("TC-213", "TC-024")
 def test_totp_window_is_plus_or_minus_one_step_and_each_code_works_once() -> None:
     secret = pyotp.random_base32()
     generator = pyotp.TOTP(secret)
@@ -45,7 +45,7 @@ def test_totp_window_is_plus_or_minus_one_step_and_each_code_works_once() -> Non
     assert accepted == {-2: False, -1: True, 0: True, 1: True, 2: False}
 
 
-@pytest.mark.tc("TC-214")
+@pytest.mark.tc("TC-214", "TC-036")
 def test_generate_temp_password_gives_16_characters_from_62_and_no_repeats() -> None:
     assert len(TEMP_PASSWORD_ALPHABET) == 62 and len(set(TEMP_PASSWORD_ALPHABET)) == 62
     values = [generate_temp_password() for _ in range(10_000)]
@@ -89,6 +89,7 @@ def test_the_code_field_is_normalised_and_routed_by_its_shape(
     assert is_totp_code(normal) is is_totp
 
 
+@pytest.mark.tc("TC-026")
 def test_a_recovery_code_has_80_bits_in_groups_of_four() -> None:
     code = recovery.generate_code()
     assert len(code) == recovery.CODE_LENGTH == 16

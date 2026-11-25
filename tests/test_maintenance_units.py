@@ -199,6 +199,7 @@ def test_a_missing_incoming_folder_is_nothing_to_sweep(root: Path) -> None:
 # --- the rolled proxy logs ---------------------------------------------------------------
 
 
+@pytest.mark.tc("TC-196")
 def test_only_rolled_files_older_than_30_days_are_deleted(tmp_path: Path) -> None:
     day = 86400
     rolled = "access-2026-10-01T03-30-00.123.log"
@@ -243,6 +244,7 @@ def test_a_rolled_name_that_is_a_link_or_a_folder_is_skipped(tmp_path: Path) -> 
     assert outside.read_bytes() == b"precious" and folder.is_dir() and shortcut.is_symlink()
 
 
+@pytest.mark.tc("TC-196")
 def test_the_proxy_log_command_reports_and_never_touches_the_active_file(
     settings: Any, tmp_path: Path
 ) -> None:

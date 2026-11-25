@@ -86,7 +86,7 @@ def failed(response: Any) -> bool:
     )
 
 
-@pytest.mark.tc("TC-001")
+@pytest.mark.tc("TC-001", "TC-023")
 def test_login_without_mfa_opens_a_session_and_the_next_page_loads() -> None:
     user = make_user("Reporter", prefix="rep")
     client, response = login(user.login_name, shared_password())
@@ -185,6 +185,7 @@ def test_end_others_and_logout_refuse_a_get() -> None:
     assert client.get("/account/sessions/end-others").status_code == 405
 
 
+@pytest.mark.tc("TC-014")
 def test_wrong_name_wrong_password_locked_disabled_and_expired_look_the_same(
     clock: Clock,
 ) -> None:
@@ -232,6 +233,7 @@ def test_every_attempt_runs_exactly_one_verification(monkeypatch: pytest.MonkeyP
     assert calls[2] is None and calls[3] is None  # the dummy hash stands in
 
 
+@pytest.mark.tc("TC-010")
 def test_five_failures_lock_for_fifteen_minutes_and_a_success_resets(clock: Clock) -> None:
     user = make_user()
     for _ in range(5):
@@ -251,6 +253,7 @@ def test_five_failures_lock_for_fifteen_minutes_and_a_success_resets(clock: Cloc
     assert (user.failed_login_count, user.locked_until) == (0, None)
 
 
+@pytest.mark.tc("TC-011")
 def test_four_failures_then_a_success_never_lock() -> None:
     user = make_user()
     for _ in range(4):
@@ -279,6 +282,7 @@ def test_temporary_password_works_before_and_fails_after_24_hours(clock: Clock) 
     assert failed(login(old.login_name, shared_password())[1])
 
 
+@pytest.mark.tc("TC-012")
 def test_address_throttle_blocks_before_hashing_for_fifteen_minutes(
     clock: Clock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -355,6 +359,7 @@ def test_login_cycles_the_session_key_and_the_old_key_is_dead() -> None:
     assert Session.objects.get(session_key=after).user_id == user.pk
 
 
+@pytest.mark.tc("TC-023")
 def test_an_account_with_totp_is_not_signed_in_by_the_password_alone() -> None:
     """INC-04 replaced the INC-03 fail-closed branch: the password alone opens a pending record."""
     user = make_user(totp=True)
@@ -395,6 +400,7 @@ def test_a_signed_in_user_opening_the_login_page_goes_to_the_list() -> None:
     assert response["Location"] == "/"
 
 
+@pytest.mark.tc("TC-041")
 def test_a_disabled_user_loses_the_session_at_the_next_request() -> None:
     user = make_user()
     key = session_for(user)

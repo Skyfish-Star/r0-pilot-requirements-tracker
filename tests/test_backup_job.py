@@ -32,6 +32,7 @@ def manifest_of(config: job.Config, label: str) -> dict:
     return json.loads((config.store / f"manifest-{label}.json").read_text("utf-8"))
 
 
+@pytest.mark.tc("TC-226")
 def test_the_space_check_accepts_exactly_the_remaining_space_and_refuses_one_byte_more() -> None:
     job.check_space(50 * job.GB, 50 * job.GB, 0, 10**15)  # fits exactly
     with pytest.raises(job.BackupError, match="not enough space"):
@@ -181,6 +182,7 @@ def test_a_changed_latest_manifest_stops_the_run_before_anything_is_written(tmp_
     assert sorted(p.name for p in config.store.iterdir()) == before
 
 
+@pytest.mark.tc("TC-175")
 def test_retention_keeps_29_days_removes_31_days_and_drops_an_old_chain_only_when_safe(
     tmp_path: Path,
 ) -> None:
@@ -246,6 +248,7 @@ def test_a_failed_dump_writes_no_manifest_and_a_failure_status_with_the_old_last
     assert not [p for p in config.store.iterdir() if "20260102" in p.name and p.suffix != ".part"]
 
 
+@pytest.mark.tc("TC-226")
 def test_too_little_space_exits_non_zero_writes_no_set_and_records_the_failure(
     tmp_path: Path,
 ) -> None:

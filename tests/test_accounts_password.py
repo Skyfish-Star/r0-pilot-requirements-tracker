@@ -113,6 +113,7 @@ def test_change_redirects_with_the_notice_that_shows_once(breach: FakeBreachServ
     assert text("msg.pw_changed") in notice_area(body)
 
 
+@pytest.mark.tc("TC-040")
 def test_change_ends_other_sessions_cycles_the_key_and_audits(breach: FakeBreachService) -> None:
     user = make_user()
     other_account = make_user()
@@ -145,6 +146,7 @@ def test_temporary_password_change_clears_the_flag_and_the_expiry(
     assert client.get("/").status_code == 200  # the forced state is over
 
 
+@pytest.mark.tc("TC-036")
 def test_a_temporary_password_signs_in_once_and_the_session_can_still_finish_the_change(
     breach: FakeBreachService,
 ) -> None:
@@ -215,6 +217,7 @@ def test_an_admin_without_totp_is_sent_to_enrolment_with_the_notice(
     assert text("msg.pw_changed") in notice_area(body)
 
 
+@pytest.mark.tc("TC-006")
 @pytest.mark.parametrize("length", [11, 129])
 def test_a_password_outside_12_to_128_characters_is_refused(
     length: int, breach: FakeBreachService
@@ -228,6 +231,7 @@ def test_a_password_outside_12_to_128_characters_is_refused(
     assert user.password == before
 
 
+@pytest.mark.tc("TC-006")
 @pytest.mark.parametrize("length", [12, 64, 128])
 def test_a_password_of_12_64_and_128_characters_is_accepted(
     length: int, breach: FakeBreachService

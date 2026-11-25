@@ -532,7 +532,7 @@ def test_the_notice_of_the_list_shows_once_in_the_notice_element() -> None:
 # --- TC-122 to TC-125, TC-277, TC-129, TC-069: edit (API-012) ---------------------------------
 
 
-@pytest.mark.tc("TC-122")
+@pytest.mark.tc("TC-122", "TC-076")
 def test_a_reporter_edits_an_own_new_item_and_not_an_item_in_progress() -> None:
     rep = reporter()
     new = make_item(rep, status="New", type="bug", title="own new")
@@ -892,6 +892,7 @@ def test_an_edit_without_a_change_saves_nothing_and_still_redirects() -> None:
     assert snapshot(item) == before and audit_rows("item_edit") == []
 
 
+@pytest.mark.tc("TC-158")
 def test_an_edit_writes_one_audit_entry_with_the_changed_field_names_and_no_values() -> None:
     item = make_item(reporter(), title="old title", description="old description")
     tri = triager()
@@ -948,6 +949,7 @@ def test_the_assignee_cannot_add_bug_details_to_a_requirement() -> None:
     assert Item.objects.get(pk=item.pk).bug_steps is None
 
 
+@pytest.mark.tc("TC-076")
 def test_a_reporter_cannot_edit_the_item_of_another_reporter() -> None:
     owner, other = reporter("owner"), reporter("other")
     item = make_item(owner, title="not yours")
@@ -961,6 +963,7 @@ def test_a_reporter_cannot_edit_the_item_of_another_reporter() -> None:
 # --- capture: audit, ranks, concurrency, CSRF --------------------------------------------------
 
 
+@pytest.mark.tc("TC-158")
 def test_capture_writes_one_item_create_entry_with_no_detail_and_ranks_stay_one_to_n() -> None:
     rep = reporter()
     client = client_for(rep)

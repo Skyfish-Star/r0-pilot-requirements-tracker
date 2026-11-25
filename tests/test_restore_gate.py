@@ -83,7 +83,7 @@ def some_item() -> Any:
 # --- TC-271, TC-273: the gate answers 503 and chooses the text from its own marker -------------
 
 
-@pytest.mark.tc("TC-271")
+@pytest.mark.tc("TC-271", "TC-169")
 def test_a_pending_restore_is_503_with_the_fragment_and_healthz_stays_200() -> None:
     set_rows(restore_state="pending", restore_reason="manual")
     response = get("/items/", HTTP_HX_REQUEST="true")
@@ -151,7 +151,7 @@ def _assert_closed_as_unknown(caplog: pytest.LogCaptureFixture) -> None:
     assert gate_lines(caplog) == ["restore gate closed, reason=unknown"]
 
 
-@pytest.mark.tc("TC-295")
+@pytest.mark.tc("TC-295", "TC-169")
 def test_no_restore_state_row_closes_the_gate_and_healthz_answers(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -220,7 +220,7 @@ def test_an_empty_database_stores_no_baseline_until_there_is_data() -> None:
 # --- TC-303: an older database is detected ------------------------------------------------------
 
 
-@pytest.mark.tc("TC-303")
+@pytest.mark.tc("TC-303", "TC-169")
 def test_an_older_database_closes_the_gate_as_detected_with_one_system_audit_entry() -> None:
     some_item()
     set_rows(max_updated_seen=stamp(datetime.now(UTC) + timedelta(days=1)))
@@ -248,7 +248,7 @@ def test_a_newer_change_moves_the_baseline_forward_and_never_back() -> None:
 # --- TC-302, TC-301, TC-304: the commands --------------------------------------------------------
 
 
-@pytest.mark.tc("TC-302")
+@pytest.mark.tc("TC-302", "TC-169")
 def test_begin_restore_sets_pending_manual_and_writes_the_audit_entry(
     restore_command: Command,
 ) -> None:
@@ -463,7 +463,7 @@ def test_with_the_checks_on_the_first_request_runs_the_detector_and_catches_an_o
 # --- TC-172: the Admin status screen and the banner --------------------------------------------
 
 
-@pytest.mark.tc("TC-172")
+@pytest.mark.tc("TC-172", "TC-226")
 def test_the_status_screen_and_the_banner_warn_after_a_failure_or_26_hours_and_only_for_admins(
     clock: Any,
     backup_file: Callable[..., Path],

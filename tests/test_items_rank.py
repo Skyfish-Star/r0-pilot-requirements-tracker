@@ -541,6 +541,7 @@ def test_a_missing_or_malformed_version_is_a_400_on_the_four_actions_and_never_a
 # --- what INC-09 builds around the planned cases ------
 
 
+@pytest.mark.tc("TC-159", "TC-161")
 def test_a_move_writes_one_entry_naming_the_field_and_only_the_moved_item_changes() -> None:
     items = make_level(reporter(), "Medium", 4)
     before = {item.pk: snapshot(item) for item in items}

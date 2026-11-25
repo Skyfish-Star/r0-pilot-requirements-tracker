@@ -236,6 +236,7 @@ def test_a_second_prune_ops_run_while_one_is_working_does_nothing(clock: Clock) 
 # --- prune_audit (API-038) ----------------------------------------------------------------
 
 
+@pytest.mark.tc("TC-157", "TC-161")
 @pytest.mark.usefixtures("maintenance_accounts")
 def test_prune_audit_deletes_entries_over_365_days_old_and_keeps_newer_ones(clock: Clock) -> None:
     now = clock.current
