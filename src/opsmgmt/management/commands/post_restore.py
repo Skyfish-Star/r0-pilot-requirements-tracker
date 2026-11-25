@@ -22,9 +22,10 @@ the restore gate answers 503). In this order:
    end, in one transaction with the replays. Anything else cancels (exit 1, the flag stays).
 
 The audit trail: each applied item writes the audit entry of its own kind (``user_disable``,
-``mfa_reset_operator``, ``password_reset``, ``recovery_code_used``, ``anonymise``; actor
-``operator``), each item that was not applied writes ``restore_post`` with outcome ``refused`` and
-the account as target, and the run ends with one ``restore_post`` entry with outcome ``success``.
+``mfa_reset_operator``, ``role_change`` with the lower role, ``password_reset``,
+``recovery_code_used``, ``anonymise``; actor ``operator``), each item that was not applied
+writes ``restore_post`` with outcome ``refused`` and the account as target, and the run ends
+with one ``restore_post`` entry with outcome ``success``.
 """
 
 from __future__ import annotations
@@ -123,6 +124,7 @@ class Command(BaseCommand):
                 "target_type",
                 "target_id",
                 "outcome",
+                "detail",
             )
         )
         try:
@@ -150,12 +152,14 @@ class Command(BaseCommand):
             t_type,
             t_id,
             outcome,
+            detail,
         ) in event_rows:
             target_id = int(t_id) if t_type == "user" and t_id is not None else None
             out(
                 f"  audit {number} {_iso(when)} "
                 f"{viewer.actor_text(actor_type, actor_id, actor_address)} {action} "
                 f"{viewer.target_text(t_type, t_id)} {outcome}"
+                + (f" {detail}" if action == "role_change" and detail else "")
                 + self._account_text(accounts, target_id)
             )
 
@@ -176,7 +180,7 @@ class Command(BaseCommand):
             )
 
         items = replay.plan(
-            ((row[0], row[5], row[8], row[6], row[7]) for row in event_rows),
+            ((row[0], row[5], row[8], row[6], row[7], row[9]) for row in event_rows),
             ledger_lines,
             accounts,
         )

@@ -91,6 +91,11 @@ def test_a_pending_restore_is_503_with_the_fragment_and_healthz_stays_200() -> N
     assert response.status_code == 503 and response["X-Error-Fragment"] == "1"
     assert RESTORE_TEXT in body and "<html" not in body
     assert wsgi_get("/healthz") == ("200 OK", b"ok")
+    # CD-14: static files keep answering while the gate is closed; every other route is 503.
+    assert get("/static/css/app.css").status_code == 200
+    assert get("/static/css/no-such-file.css").status_code == 503
+    for path in ("/login", "/items/", "/manage/status", "/"):
+        assert get(path).status_code == 503, path
 
 
 @pytest.mark.tc("TC-273")
@@ -483,3 +488,61 @@ def test_the_status_screen_is_get_only_and_needs_a_login() -> None:
     assert get("/manage/status").status_code == 302
     client = admin_client(make_admin())
     assert client.post("/manage/status").status_code in (403, 405)
+
+
+# --- CD-12: post_restore replays role demotions and only lists promotions ------------------------
+
+
+def _roles(*users: User) -> list[str]:
+    return [User.objects.get(pk=user.pk).role for user in users]
+
+
+def test_post_restore_reapplies_a_demotion_and_lists_a_promotion_without_applying_it(
+    restore_command: Command, ledger_file: Path
+) -> None:
+    demoted = make_user("Admin", prefix="dem", totp=True)
+    promoted = make_user("Reporter", prefix="pro")
+    actor = make_admin()
+    record("role_change", actor, ("user", int(demoted.pk)), detail=["role_reporter"])
+    record("role_change", actor, ("user", int(promoted.pk)), detail=["role_admin"])
+    set_rows(restore_state="pending", restore_reason="manual")
+
+    code, out, err = restore_command("post_restore", answer="apply")
+    assert code == 0, err
+    assert _roles(demoted, promoted) == ["Reporter", "Reporter"]
+    assert "promotion to Admin: listed, never applied" in out
+    entries = AuditLog.objects.filter(action="role_change", actor_type="operator")
+    assert [(e.target_id, e.detail) for e in entries] == [(demoted.pk, "role_reporter")]
+
+
+def test_a_demotion_is_not_applied_before_the_confirmation_or_when_the_answer_is_skip(
+    restore_command: Command, ledger_file: Path
+) -> None:
+    demoted = make_user("Admin", prefix="dem", totp=True)
+    record("role_change", make_admin(), ("user", int(demoted.pk)), detail=["role_triager"])
+    set_rows(restore_state="pending", restore_reason="manual")
+    assert restore_command("post_restore", "--skip-replay")[0] == 0
+    assert _roles(demoted) == ["Admin"]
+    assert restore_command("post_restore", answer="skip")[0] == 0
+    assert _roles(demoted) == ["Admin"]
+
+
+def test_the_newest_of_several_role_changes_for_one_account_wins(
+    restore_command: Command, ledger_file: Path
+) -> None:
+    account = make_user("Admin", prefix="two", totp=True)
+    actor = make_admin()
+    record("role_change", actor, ("user", int(account.pk)), detail=["role_reporter"])
+    record("role_change", actor, ("user", int(account.pk)), detail=["role_triager"])
+    set_rows(restore_state="pending", restore_reason="manual")
+    assert restore_command("post_restore", answer="apply")[0] == 0
+    assert _roles(account) == ["Triager"]
+
+
+def test_a_role_change_without_a_role_or_with_a_wrong_value_is_refused_at_write_time() -> None:
+    actor = make_admin()
+    account = make_user("Reporter", prefix="bad")
+    for detail in (None, ["title"], ["role_owner"]):
+        with pytest.raises(ValueError, match="role|detail"):
+            record("role_change", actor, ("user", int(account.pk)), detail=detail)
+    assert AuditLog.objects.filter(action="role_change").count() == 0

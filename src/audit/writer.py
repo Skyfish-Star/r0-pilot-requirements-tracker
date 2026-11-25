@@ -28,6 +28,7 @@ from audit.codes import (
     ADDRESS_ACTIONS,
     DETAIL_NAMES,
     OUTCOMES,
+    ROLE_DETAILS,
     TARGET_TYPES,
 )
 
@@ -94,6 +95,12 @@ def _build_row(
         if not names or any(name not in DETAIL_NAMES for name in names):
             raise ValueError("detail holds only allowlisted field names")
         detail_text = ",".join(names)
+    roles = set(ROLE_DETAILS.values())
+    if action == "role_change":
+        if detail_text not in roles:
+            raise ValueError("role_change records exactly one new role")
+    elif detail_text is not None and roles & set(detail_text.split(",")):
+        raise ValueError("a role detail belongs to role_change only")
 
     return (
         # DATETIME(6) in UTC; a raw cursor needs a naive value (the ORM would strip the zone).

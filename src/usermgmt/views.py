@@ -26,6 +26,7 @@ import audit
 from accounts.models import User
 from accounts.passwords import generate_temp_password, hash_password
 from accounts.slots import SlotsBusy
+from audit.codes import ROLE_DETAILS
 from policy.decorators import policy
 from sessions_app.tokens import consume_token, issue_token
 from tracker.errors import handler404, render_error
@@ -208,5 +209,7 @@ def user_role(request: HttpRequest, user_id: int) -> HttpResponse:
     if target.role == new_role:
         return HttpResponseRedirect(UPDATED_REDIRECT)  # nothing to change, nothing to record
     User.objects.filter(pk=target.pk).update(role=new_role)
-    audit.record("role_change", admin, ("user", int(target.pk)))
+    audit.record(
+        "role_change", admin, ("user", int(target.pk)), detail=[ROLE_DETAILS[new_role]]
+    )  # the new role (CD-12)
     return HttpResponseRedirect(UPDATED_REDIRECT)

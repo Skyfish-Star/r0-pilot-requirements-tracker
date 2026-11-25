@@ -41,6 +41,17 @@ ACTION_CODES: Final = (
     "totp_key_rotate",
 )
 
+# CD-12: the one exception to "field names only". The `detail` of `role_change` carries the new
+# role as one of these three fixed names (an enumeration, not personal data), so `post_restore`
+# can tell a demotion from a promotion. They match the pattern of `ck_audit_detail` (lower case and
+# underscore only), so the table needs no change. They are valid for `role_change` and for nothing
+# else, and `role_change` must carry exactly one of them.
+ROLE_DETAILS: Final = {
+    "Reporter": "role_reporter",
+    "Triager": "role_triager",
+    "Admin": "role_admin",
+}
+
 ACTOR_TYPES: Final = ("user", "address", "operator", "system")
 TARGET_TYPES: Final = ("user", "item", "attachment")
 OUTCOMES: Final = ("success", "refused")
@@ -65,5 +76,6 @@ DETAIL_NAMES: Final = frozenset(
         "priority",
         "assignee",
         "rank",
+        *ROLE_DETAILS.values(),
     }
 )

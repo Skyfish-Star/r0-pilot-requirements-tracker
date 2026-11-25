@@ -6,8 +6,9 @@ Every request except ``/healthz`` (answered earlier by the WSGI wrapper) is refu
 ``unreviewed``, closes it, and so does any state other than ``clear`` (``opsmgmt.restore_state``).
 It reads the rows on every request, so ``begin_restore`` and the detector take effect at once.
 
-It sits right after ``SecurityMiddleware`` and in front of everything else, static files included,
-so a closed gate answers before a session, a user or a view is touched. Because it runs outside
+It sits right after WhiteNoise and in front of everything else (CD-14: ``/static/`` keeps
+answering, so the 503 page is styled; static files hold no data), so a closed gate answers
+before a session, a user or a view is touched. Because it runs outside
 ``ATOMIC_REQUESTS``, its reads and the detector's writes are in autocommit.
 
 The 503 text is chosen by one request attribute that only this middleware sets

@@ -145,11 +145,10 @@ def test_the_seed_is_the_three_gate_rows_and_no_baseline() -> None:
 # --- the settings -------------------------------------------------------------------------------
 
 
-def test_the_gate_is_right_after_security_middleware_and_in_front_of_everything_else() -> None:
+def test_the_gate_is_right_after_whitenoise_and_in_front_of_everything_else() -> None:
     order = settings_base.MIDDLEWARE
     gate = order.index("tracker.restore_gate.RestoreGateMiddleware")
-    assert order[gate - 1] == "django.middleware.security.SecurityMiddleware"
-    assert gate < order.index("whitenoise.middleware.WhiteNoiseMiddleware")
+    assert order[gate - 1] == "whitenoise.middleware.WhiteNoiseMiddleware"  # CD-14
     assert gate < order.index("django.contrib.sessions.middleware.SessionMiddleware")
     assert gate < order.index("policy.middleware.DenyByDefaultMiddleware")
 
@@ -364,8 +363,10 @@ DISABLED = replay.Account("Triager", False, False)
 ANONYMISED = replay.Account("Reporter", False, True)
 
 
-def _event(number: int, action: str, target: int, outcome: str = "success") -> tuple[Any, ...]:
-    return (number, action, outcome, "user", target)
+def _event(
+    number: int, action: str, target: int, outcome: str = "success", detail: str | None = None
+) -> tuple[Any, ...]:
+    return (number, action, outcome, "user", target, detail)
 
 
 def test_only_events_that_take_rights_away_are_replayable() -> None:
@@ -402,8 +403,8 @@ def test_refused_events_other_targets_and_missing_accounts_are_not_replayed() ->
     accounts = {1: ENABLED, 2: DISABLED, 3: ANONYMISED}
     events = [
         _event(1, "user_disable", 1, outcome="refused"),
-        (2, "user_disable", "success", "item", 1),
-        (3, "user_disable", "success", None, None),
+        (2, "user_disable", "success", "item", 1, None),
+        (3, "user_disable", "success", None, None, None),
         _event(4, "user_disable", 2),
         _event(5, "mfa_reset", 3),
         _event(6, "user_disable", 99),
@@ -439,3 +440,70 @@ def test_items_are_ordered_so_an_account_is_disabled_before_it_is_anonymised() -
         accounts,
     )
     assert [item.kind for item in items] == ["disable", "mfa_reset", "anonymise"]
+
+
+# --- CD-12: the role in the audit entry and the replay of role changes ---------------------------
+
+ROLE_CASES = {1: ADMIN_ENABLED, 2: ENABLED, 3: replay.Account("Triager", True, False)}
+
+
+def test_the_audit_detail_of_role_change_is_exactly_one_role_name() -> None:
+    from audit.codes import ROLE_DETAILS
+    from audit.writer import OPERATOR, _build_row
+
+    assert ROLE_DETAILS == {
+        "Reporter": "role_reporter",
+        "Triager": "role_triager",
+        "Admin": "role_admin",
+    }
+    row = _build_row("role_change", OPERATOR, ("user", 4), "success", None, ["role_triager"])
+    assert row[-1] == "role_triager"
+    for bad in (None, ["title"], ["role_owner"], ["role_admin", "role_triager"], ["Admin"], []):
+        with pytest.raises(ValueError, match="role|detail"):
+            _build_row("role_change", OPERATOR, ("user", 4), "success", None, bad)
+    with pytest.raises(ValueError, match="role_change only"):
+        _build_row("item_edit", OPERATOR, ("item", 4), "success", None, ["role_admin"])
+
+
+def test_a_later_demotion_is_replayable_and_a_promotion_is_listed_and_never_applied() -> None:
+    events = [
+        _event(1, "role_change", 1, detail="role_reporter"),  # Admin -> Reporter: a demotion
+        _event(2, "role_change", 2, detail="role_admin"),  # Reporter -> Admin: a promotion
+        _event(3, "role_change", 3, detail="role_triager"),  # no change
+    ]
+    items = {item.user_id: item for item in replay.plan(events, [], ROLE_CASES)}
+    assert items[1].kind == "demote" and items[1].replayable and items[1].role == "Reporter"
+    assert items[2].kind == "role_change" and not items[2].replayable
+    assert "promotion" in items[2].note and "never applied" in items[2].note
+    assert not items[3].replayable and "already Triager" in items[3].note
+
+
+def test_the_newest_of_several_role_changes_for_one_account_decides() -> None:
+    accounts = {1: ADMIN_ENABLED}
+    down_then_up = [
+        _event(5, "role_change", 1, detail="role_reporter"),
+        _event(9, "role_change", 1, detail="role_triager"),
+    ]
+    (item,) = replay.plan(down_then_up, [], accounts)
+    assert item.role == "Triager" and item.source == "audit 5, 9"
+    # The order of the list does not matter: the highest entry ID is the newest.
+    (item,) = replay.plan(list(reversed(down_then_up)), [], accounts)
+    assert item.role == "Triager"
+    up_last = [
+        _event(5, "role_change", 1, detail="role_reporter"),
+        _event(9, "role_change", 1, detail="role_admin"),
+    ]
+    (item,) = replay.plan(up_last, [], accounts)
+    assert not item.replayable and "already Admin" in item.note
+
+
+def test_a_demotion_is_applied_before_the_other_items_of_the_account() -> None:
+    accounts = {1: ADMIN_ENABLED}
+    events = [_event(1, "mfa_reset", 1), _event(2, "role_change", 1, detail="role_reporter")]
+    assert [item.kind for item in replay.plan(events, [], accounts)] == ["demote", "mfa_reset"]
+
+
+def test_healthz_still_answers_through_the_real_wsgi_app_with_the_gate_after_whitenoise() -> None:
+    from ops_support import wsgi_get
+
+    assert wsgi_get("/healthz") == ("200 OK", b"ok")

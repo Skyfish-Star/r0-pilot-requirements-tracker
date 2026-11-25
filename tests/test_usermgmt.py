@@ -507,7 +507,12 @@ def test_the_notice_after_a_role_change_is_the_fixed_text() -> None:
     target.refresh_from_db()
     assert target.role == "Triager"
     entry = AuditLog.objects.get(action="role_change")
-    assert (entry.actor_user_id, entry.target_id, entry.detail) == (admin.pk, target.pk, None)
+    # CD-12: the entry carries the new role (this line asserted ``None`` before).
+    assert (entry.actor_user_id, entry.target_id, entry.detail) == (
+        admin.pk,
+        target.pk,
+        "role_triager",
+    )
 
 
 def test_the_same_role_changes_nothing_and_writes_no_entry() -> None:

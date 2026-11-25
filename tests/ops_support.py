@@ -76,7 +76,14 @@ def wsgi_get(path: str) -> tuple[str, bytes]:
         captured.append(status)
         return lambda data: None
 
-    return captured[0], b"".join(application(environ, start_response))
+    result = application(environ, start_response)
+    try:
+        body = b"".join(result)
+    finally:
+        close = getattr(result, "close", None)
+        if close is not None:
+            close()  # WSGI: the server closes the iterable
+    return captured[0], body
 
 
 @pytest.fixture

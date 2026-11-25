@@ -29,15 +29,16 @@ INSTALLED_APPS = [
 # 400 for a bad Host and the static files of WhiteNoise, carries the fixed headers (API-002).
 # Sessions come before the absolute-timeout and rate-limit middleware, which read the session
 # row. ``SessionUserMiddleware`` and ``ForcedStateMiddleware`` (INC-03) follow the rate limiter.
-# The restore gate (INC-13, MOD-001) is right after ``SecurityMiddleware`` and in front of
-# everything else, WhiteNoise included, so a closed gate answers 503 on every route before any
-# session, user or view is touched (only ``/healthz`` is answered earlier, by the WSGI wrapper).
+# The restore gate (INC-13, MOD-001) is right after WhiteNoise and in front of everything else, so
+# a closed gate answers 503 on every route except ``/static/`` before any session, user or view
+# is touched (CD-14: static files are public build assets, and the 503 page needs its stylesheet;
+# ``/healthz`` is answered even earlier, by the WSGI wrapper).
 # The deny-by-default check runs last because it needs the resolved view (SEC-023).
 MIDDLEWARE = [
     "tracker.middleware.SecurityHeadersMiddleware",
     "django.middleware.security.SecurityMiddleware",
-    "tracker.restore_gate.RestoreGateMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
+    "tracker.restore_gate.RestoreGateMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "sessions_app.middleware.AbsoluteTimeoutMiddleware",
     "sessions_app.middleware.RateLimitMiddleware",
