@@ -10,6 +10,7 @@ a job that sleeps, allocates memory or dies. The modes:
 - ``sleep``: waits a minute (the wall-clock limit must kill it)
 - ``memory``: allocates 700 MiB (the address-space limit of 448 MiB must stop it)
 - ``crash``: ends the child at once without a reply
+- ``raise``: raises an error whose message holds the request bytes (the log shows the class only)
 """
 
 from __future__ import annotations
@@ -44,12 +45,17 @@ def crash(data: bytes) -> tuple[int, bytes]:
     os._exit(3)
 
 
+def fail(data: bytes) -> tuple[int, bytes]:
+    raise ValueError("content: " + data.decode("ascii", "replace"))
+
+
 JOBS = {
     "real": run_job,
     "hold": hold,
     "sleep": sleep_a_minute,
     "memory": allocate,
     "crash": crash,
+    "raise": fail,
 }
 
 if __name__ == "__main__":

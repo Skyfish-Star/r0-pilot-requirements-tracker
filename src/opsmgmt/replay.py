@@ -10,7 +10,9 @@ Only events that take rights away are replayable:
 - ``user_disable``: disable the account;
 - ``mfa_reset`` and ``mfa_reset_operator``: remove the TOTP secret and the recovery codes;
 - ``role_change`` to a lower role (a demotion, CD-12): set that role;
-- ``password_reset``: force a password change at the next login;
+- ``password_reset``: refuse the restored password (CD-20, SR-002): the reset took rights away, and
+  the restored hash is the old password, so the account cannot sign in until an Admin resets its
+  password again (API-027); ``post_restore`` prints that for each such account;
 - ``recovery_code_used``: mark the account's unused recovery codes used (the audit entry does not
   say which code was spent, so the only way to refuse the spent one is to refuse all of them);
 - a ledger line: disable if needed, then anonymise (the ledger, not the audit log, is the authority
@@ -73,7 +75,7 @@ _NEVER_ACTIONS: Final = {
 _ACTION_TEXT: Final = {
     DISABLE: "disable the account",
     MFA_RESET: "remove the authenticator and the recovery codes",
-    PW_RESET: "force a password change at the next login",
+    PW_RESET: "refuse the restored password; the account then needs an Admin password reset",
     RECOVERY_USED: "mark the unused recovery codes used",
     ANONYMISE: "disable if needed, then anonymise the account",
     DEMOTE: "set the lower role",
@@ -216,8 +218,10 @@ def apply(item: Item) -> bool:
     elif item.kind == MFA_RESET:
         reset_mfa(user, OPERATOR)
     elif item.kind == PW_RESET:
+        # An expired temporary password: can_attempt() then uses the dummy hash, so the restored
+        # (old) password is refused. ck_user_temp_expiry allows the value while the flag is set.
         User.objects.filter(pk=user.pk).update(
-            must_change_password=True, temp_password_expires_at=None
+            must_change_password=True, temp_password_expires_at=timezone.now()
         )
         revoke_all(user)
         audit.record("password_reset", OPERATOR, target)

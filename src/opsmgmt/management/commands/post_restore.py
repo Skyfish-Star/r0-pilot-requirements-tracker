@@ -206,10 +206,13 @@ class Command(BaseCommand):
             raise CommandError("Cancelled. Nothing more was changed; the restore flag is set.")
 
         applied = skipped = 0
+        reset_needed: list[int] = []
         with transaction.atomic():
             for item in items:
                 if answer == APPLY and item.replayable and replay.apply(item):
                     applied += 1
+                    if item.kind == replay.PW_RESET:
+                        reset_needed.append(item.user_id)
                 else:
                     skipped += 1
                     audit.record(
@@ -226,4 +229,9 @@ class Command(BaseCommand):
             restore_state.set_value(restore_state.RESTORE_REASON, restore_state.REASON_NONE)
             restore_state.set_value(restore_state.RESTORE_STATE, restore_state.CLEAR)
             audit.record("restore_post", OPERATOR)
+        for user_id in reset_needed:
+            out(
+                f"Account {user_id}: the restored password is refused. The account needs an "
+                "Admin password reset before it can sign in (CD-20)."
+            )
         out(f"Applied {applied} item(s), skipped {skipped}. The restore flag is cleared.")

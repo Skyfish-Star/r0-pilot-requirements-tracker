@@ -60,7 +60,7 @@ TEMPLATES: list[dict[str, Any]] = [
         "DIRS": [BASE_DIR / "tracker" / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
-            "autoescape": True,  # mark_safe and |safe are banned by a semgrep rule (SEC-032)
+            "autoescape": True,  # SEC-032: tests/test_no_unsafe_markup.py bans the bypasses
             "context_processors": [
                 "django.template.context_processors.request",
                 "accounts.context.account_menu",

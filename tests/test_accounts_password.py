@@ -145,6 +145,34 @@ def test_temporary_password_change_clears_the_flag_and_the_expiry(
     assert client.get("/").status_code == 200  # the forced state is over
 
 
+def test_a_temporary_password_signs_in_once_and_the_session_can_still_finish_the_change(
+    breach: FakeBreachService,
+) -> None:
+    """SR-001, SEC-013, ADR-002: cleared on first use; the signed-in session is not cut off."""
+    user = make_user(
+        must_change_password=True, temp_password_expires_at=timezone.now() + timedelta(hours=5)
+    )
+    first = new_client()
+    signed = first.post("/login", {"login_name": user.login_name, "password": shared_password()})
+    assert signed.status_code == 302
+    # The change is not done: log out, and the same temporary password is refused.
+    again = new_client().post(
+        "/login", {"login_name": user.login_name, "password": shared_password()}
+    )
+    assert again.status_code == 200
+    assert text("msg.login_failed") in again.content.decode()
+    user.refresh_from_db()
+    assert user.must_change_password is True  # the account still has to change its password
+    # The session that signed in with it can still finish the forced change.
+    chosen = new_password()
+    assert first.get(PATH).status_code == 200
+    assert change(first, shared_password(), chosen).status_code == 302
+    user.refresh_from_db()
+    assert (user.must_change_password, user.temp_password_expires_at) == (False, None)
+    assert can_log_in(user, chosen)
+    assert not can_log_in(user, shared_password())
+
+
 def test_an_admin_without_totp_is_sent_to_enrolment_with_the_notice(
     breach: FakeBreachService,
 ) -> None:

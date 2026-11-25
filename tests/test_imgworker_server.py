@@ -64,11 +64,13 @@ def start() -> Iterator[Any]:
     directory = tempfile.mkdtemp(prefix="imgw")  # a short path: Unix socket paths are limited
     started: list[Worker] = []
 
-    def run(mode: str, max_jobs: int = 50, job_timeout: float = 10.0) -> Worker:
+    def run(mode: str, max_jobs: int = 50, job_timeout: float = 10.0, stderr: Any = None) -> Worker:
         path = os.path.join(directory, "w.sock")
         env = {**os.environ, "PYTHONPATH": str(SRC), "PYTHONDONTWRITEBYTECODE": "1"}
         process = subprocess.Popen(  # fixed argv built by the test, no shell
-            [sys.executable, str(HOOKS), path, mode, str(max_jobs), str(job_timeout)], env=env
+            [sys.executable, str(HOOKS), path, mode, str(max_jobs), str(job_timeout)],
+            env=env,
+            stderr=stderr,
         )
         worker = Worker(path, process)
         started.append(worker)
@@ -179,6 +181,23 @@ def test_a_child_that_dies_without_a_reply_is_a_decode_failure(start: Any) -> No
     with pytest.raises(imgclient.DecodeFailed):
         ask(worker, b"die")
     assert ping(worker.path)
+
+
+def test_a_failing_job_logs_the_exception_class_only_and_still_replies_decode_failed(
+    start: Any, tmp_path: Path
+) -> None:
+    """CR-002: a worker fault is visible in the log; the file bytes and the message never are."""
+    log = tmp_path / "worker.err"
+    with log.open("wb") as sink:
+        worker = start("raise", stderr=sink)
+        with pytest.raises(imgclient.DecodeFailed):
+            ask(worker, b"personal-file-content")
+        assert ping(worker.path)
+        worker.process.kill()
+        worker.process.wait(10)
+    text = log.read_text(encoding="utf-8")
+    assert "imgworker child: job failed: ValueError" in text
+    assert "personal-file-content" not in text and "content:" not in text
 
 
 def test_a_request_over_the_cap_or_cut_short_closes_the_connection(start: Any) -> None:

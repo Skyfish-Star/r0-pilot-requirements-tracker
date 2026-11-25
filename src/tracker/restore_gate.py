@@ -19,9 +19,14 @@ outage) the gate also answers 503, with the generic text and no marker: the serv
 not being restored.
 
 At the first request of a worker it reconciles the ledger and runs the detector, and then runs the
-detector every five minutes (SD-03, MOD-010). A failing check is logged by type and place and does
-not stop the request: the gate decision below it is the control. When it closes the gate it writes
-one WARNING line with the reason (``manual``, ``detected``, ``ledger_review`` or ``unknown``).
+detector every five minutes (SD-03, MOD-010). A check that raises any error other than a database
+error **closes the gate** (CR-001, CD-19): the request is answered 503 with the generic text (no
+restore marker, because nothing is known to be restored) and one ERROR line with the traceback is
+written. The same check is tried again at the next request, so the gate stays closed until the
+check passes: the fault is fixed, or ``post_restore`` has brought the ledger and the baseline right.
+No restored data is served unchecked, even though a bug in the detector takes the app offline.
+When the decision below closes the gate it writes one WARNING line with the reason (``manual``,
+``detected``, ``ledger_review`` or ``unknown``).
 """
 
 from __future__ import annotations
@@ -44,11 +49,13 @@ class RestoreGateMiddleware:
     def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:
         self.get_response = get_response
         self.schedule = checks.Schedule()
+        self._retry: str | None = None  # the kind of run that failed and is tried again
 
-    def _run_checks(self) -> None:
-        due = self.schedule.claim()
+    def _run_checks(self) -> bool:
+        """Run the check that is due; False when it raised a non-database error (gate closed)."""
+        due = self.schedule.claim() or self._retry
         if due is None:
-            return
+            return True
         try:
             if due == checks.START:
                 ledger.reconcile_on_start()
@@ -56,12 +63,17 @@ class RestoreGateMiddleware:
         except DatabaseError:
             raise
         except Exception:
-            logger.exception("a restore check failed")
+            # The class and place are in the traceback; no request data is logged.
+            self._retry = due
+            logger.exception("restore check failed, the restore gate stays closed")
+            return False
+        self._retry = None
+        return True
 
     def __call__(self, request: HttpRequest) -> HttpResponse:
         try:
-            if getattr(settings, "TRACKER_RESTORE_CHECKS", True):
-                self._run_checks()
+            if getattr(settings, "TRACKER_RESTORE_CHECKS", True) and not self._run_checks():
+                return handler503(request)
             gate = restore_state.gate()
         except DatabaseError:
             logger.error("restore gate: ops_state could not be read, answering 503")

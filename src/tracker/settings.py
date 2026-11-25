@@ -1,11 +1,15 @@
 """Settings of the running app (MOD-001).
 
 Every secret is read from a file named by a ``*_FILE`` variable (ADR-007). The one public host
-name comes from ``TRACKER_PUBLIC_HOST`` (SEC-084); a request with any other Host gets 400.
+name comes from ``TRACKER_PUBLIC_HOST`` (SEC-084); a request with any other Host gets 400. The
+proxy's fixed address comes from ``TRACKER_PROXY_ADDRESS`` and must be a valid IP address: without
+it every client would share the proxy's address, one throttle key and one audit address (SEC-005,
+SEC-067, SR-005). Both values fail closed: the app does not start without them.
 """
 
 from __future__ import annotations
 
+import ipaddress
 import os
 
 from django.core.exceptions import ImproperlyConfigured
@@ -21,7 +25,14 @@ if not _public_host:
     raise ImproperlyConfigured("TRACKER_PUBLIC_HOST is not set")
 ALLOWED_HOSTS = [_public_host]
 CSRF_TRUSTED_ORIGINS = [f"https://{_public_host}"]
-TRACKER_PROXY_ADDRESS = os.environ.get("TRACKER_PROXY_ADDRESS", "")
+_proxy_address = os.environ.get("TRACKER_PROXY_ADDRESS", "").strip()
+if not _proxy_address:
+    raise ImproperlyConfigured("TRACKER_PROXY_ADDRESS is not set")
+try:
+    ipaddress.ip_address(_proxy_address)
+except ValueError:
+    raise ImproperlyConfigured("TRACKER_PROXY_ADDRESS is not a valid IP address") from None
+TRACKER_PROXY_ADDRESS = _proxy_address
 TRACKER_LEDGER_PATH = os.environ.get("TRACKER_LEDGER_PATH", TRACKER_LEDGER_PATH)  # noqa: F405
 TRACKER_ATTACHMENT_ROOT = os.environ.get(
     "TRACKER_ATTACHMENT_ROOT",

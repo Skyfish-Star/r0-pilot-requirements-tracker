@@ -75,6 +75,7 @@ jobs:
         working-directory: src
         env:
           TRACKER_PUBLIC_HOST: tracker.example.invalid
+          TRACKER_PROXY_ADDRESS: 10.231.10.10
         run: |
           umask 077
           python - <<'EOF'

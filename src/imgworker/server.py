@@ -89,6 +89,17 @@ if sys.platform != "win32":
         resource.setrlimit(resource.RLIMIT_FSIZE, (FILE_SIZE_BYTES, FILE_SIZE_BYTES))
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 
+    def _report_failure(exc: BaseException) -> None:
+        """Write one line to stderr: the exception class only (CR-002).
+
+        Never the message and never the file bytes, which are untrusted and may be personal data.
+        A worker fault (a bug, a failed ``sendall``) can then be told apart from a bad file in the
+        container log. A failing write is ignored: the child must still reply and exit.
+        """
+        line = f"imgworker child: job failed: {type(exc).__name__}\n"
+        with contextlib.suppress(OSError, ValueError):
+            os.write(2, line.encode("ascii", "replace"))
+
     def _run_child(
         conn: socket.socket,
         data: bytes,
@@ -113,13 +124,15 @@ if sys.platform != "win32":
             conn.settimeout(REPLY_TIMEOUT_SECONDS)
             try:
                 code, output = job(data)
-            except Exception:
+            except Exception as exc:
+                _report_failure(exc)
                 conn.sendall(protocol.reply_frame(protocol.ERROR_DECODE))
             else:
                 conn.sendall(protocol.reply_frame(code, output))
             os.write(pipes[1], b"1")
             status = 0
-        except BaseException:
+        except BaseException as exc:
+            _report_failure(exc)
             status = 1
         finally:
             os._exit(status)

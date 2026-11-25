@@ -70,7 +70,26 @@ ENV PATH=/opt/venv/bin:$PATH \
     HOME=/tmp \
     DJANGO_SETTINGS_MODULE=tracker.settings
 WORKDIR /app/src
-COPY . /app/src/
+# Only what the web process, the maintenance jobs and the operator commands run (SR-006, SEC-054):
+# the Django project and its apps, manage.py and the gunicorn settings. The rest of deploy/
+# (make_secrets.sh, backup_job.py, restore_verify.py, verify_release.py, make_lock.py, the lock
+# files, the Caddyfile, configuration.md) is not copied; the shell scripts and the probes below
+# are copied one by one.
+COPY manage.py /app/src/manage.py
+COPY accounts/ /app/src/accounts/
+COPY attachments/ /app/src/attachments/
+COPY audit/ /app/src/audit/
+COPY imgworker/ /app/src/imgworker/
+COPY items/ /app/src/items/
+COPY maintenance/ /app/src/maintenance/
+COPY opsmgmt/ /app/src/opsmgmt/
+COPY policy/ /app/src/policy/
+COPY privacy/ /app/src/privacy/
+COPY sessions_app/ /app/src/sessions_app/
+COPY static_client/ /app/src/static_client/
+COPY tracker/ /app/src/tracker/
+COPY usermgmt/ /app/src/usermgmt/
+COPY deploy/gunicorn.conf.py /app/src/deploy/gunicorn.conf.py
 COPY --chmod=0755 deploy/entrypoint.sh deploy/volinit.sh deploy/maintenance-start.sh \
     deploy/maintenance-run.sh /deploy/
 COPY deploy/healthcheck.py deploy/proccheck.py /deploy/

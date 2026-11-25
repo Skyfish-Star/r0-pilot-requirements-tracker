@@ -1,16 +1,47 @@
 # gitleaks configuration (ADR-007). The CI secret scan (`gitleaks detect`) reads this file.
-# All default rules stay on. The only exception is a public checksum: the sha256 digests that pin
-# base images, release downloads and the hashed lock files. These are published hashes of public
-# files, not secrets. The allow rule matches the digest itself, never a surrounding value.
+# All default rules stay on. The only exceptions are public checksums: the sha256 digests that pin
+# base images, release downloads, vendored files and the hashed lock files. These are published
+# hashes of public files, not secrets.
+#
+# SR-003: a bare 64-character hex value is NOT allowed. `make_secrets.sh` writes the Django key and
+# the database passwords in exactly that format, so a bare-hex allow rule would hide a leaked
+# secret. Each rule below needs the digest to sit in its context.
 title = "r0-pilot-requirements-tracker"
 
 [extend]
 useDefault = true
 
-[allowlist]
-description = "Public sha256 checksums (image digests, download checksums, lock-file hashes)"
+# 1. A digest with its prefix, and nothing else in the matched text: `sha256:<hex>` (also as
+#    `--hash=sha256:<hex>` in a lock file, `--checksum=sha256:<hex>` in an ADD line, and
+#    `@sha256:<hex>` after an image name).
+[[allowlists]]
+description = "sha256 digest with its prefix (sha256:, --hash=sha256:, --checksum=sha256:, @sha256:)"
 regexTarget = "match"
 regexes = [
-  '''^sha256:[0-9a-f]{64}$''',
-  '''^[0-9a-f]{64}$''',
+  '''^(?:--hash=|--checksum=|@)?sha256:[0-9a-f]{64}$''',
 ]
+
+# 2. The two hashed lock files, by path.
+[[allowlists]]
+description = "hashed lock files written by src/deploy/make_lock.py"
+paths = [
+  '''^src/deploy/lock/(?:app|worker)\.txt$''',
+]
+
+# 3. A checksum that is named in its line and checked by sha256sum in the CI workflow: the whole
+#    line must have the shape `echo "<hex>  <file name>" | sha256sum -c -`.
+[[allowlists]]
+description = "release checksum checked by sha256sum in the CI workflow"
+condition = "AND"
+regexTarget = "line"
+paths = ['''^\.github/workflows/ci\.yml$''']
+regexes = ['''^\s*echo "[0-9a-f]{64}  [\w.+-]+" \| sha256sum -c -\s*$''']
+
+# 4. The checksum lines of the vendored-files note: the whole line must be `<file> sha256 <hex>`
+#    or `<path> (sha256 <hex>)`.
+[[allowlists]]
+description = "checksums of the vendored files, listed in VENDORED.txt"
+condition = "AND"
+regexTarget = "line"
+paths = ['''^src/static_client/static/VENDORED\.txt$''']
+regexes = ['''^\s+[\w./-]+\s+(?:sha256 [0-9a-f]{64}|\(sha256 [0-9a-f]{64}\))\s*$''']

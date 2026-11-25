@@ -2,8 +2,12 @@
 
 Every attempt runs exactly one Argon2id verification, against the account's hash when the account
 can log in and against a fixed dummy hash otherwise (unknown, locked, disabled, anonymised, or a
-temporary password past its 24 hours), so all cases take the same work and the caller shows the
-same message. A busy hash slot raises ``SlotsBusy`` before any counter changes.
+temporary password past its 24 hours or already used), so all cases take the same work and the
+caller shows the same message. A busy hash slot raises ``SlotsBusy`` before any counter changes.
+
+A temporary password is single-use (SEC-013, ADR-002, SR-001): the first successful sign-in with it
+sets its expiry to that moment, so it cannot sign in again. The session that signed in stays valid
+and can finish the forced change (the change page checks the current password itself, API-006).
 
 Lockout (SEC-004): the fifth consecutive failure locks the account for 15 minutes; a success
 resets the counter. A locked account is not locked again or extended by further attempts, so
@@ -41,7 +45,7 @@ def _temporary_password_expired(user: User, now: datetime) -> bool:
     return (
         user.must_change_password
         and user.temp_password_expires_at is not None
-        and now > user.temp_password_expires_at
+        and now >= user.temp_password_expires_at
     )
 
 
@@ -89,6 +93,9 @@ class TrackerBackend:
         changes: dict[str, Any] = {}
         if upgraded_hash is not None:
             changes["password"] = upgraded_hash
+        if user.must_change_password:
+            # SEC-013: cleared on first use (ck_user_temp_expiry allows it while the flag is set).
+            changes["temp_password_expires_at"] = timezone.now()
         # With TOTP the counter is cleared after the code step, not here (see module docstring).
         if not user.has_totp and (user.failed_login_count or user.locked_until is not None):
             changes.update(failed_login_count=0, locked_until=None)

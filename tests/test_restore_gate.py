@@ -21,7 +21,7 @@ import pytest
 from django.db import connection
 
 from accounts.models import User
-from accounts_support import make_user, new_client, signed_in_client
+from accounts_support import make_user, new_client, shared_password, signed_in_client
 from admin_support import admin_client, make_admin
 from attachments import files, imgclient, quota
 from attachments.models import PurgeQueueEntry
@@ -393,6 +393,38 @@ def test_a_replayed_disable_and_mfa_reset_are_applied_only_after_the_confirmatio
     assert code == 0 and not target.is_enabled and not target.has_totp
     assert target.role == "Triager"  # the promotion stays unapplied after "apply" too
     assert User.objects.get(pk=other.pk).role == "Admin"
+
+
+def test_a_replayed_password_reset_refuses_the_restored_password_and_says_who_needs_a_reset(
+    restore_command: Command, ledger_file: Path
+) -> None:
+    """SR-002, CD-20, THR-042: the old password is refused after the replay."""
+    target = make_user("Triager", prefix="pwr")
+    other = make_admin()
+    record("password_reset", other, ("user", int(target.pk)))
+
+    def sign_in() -> Any:
+        return new_client().post(
+            "/login", {"login_name": target.login_name, "password": shared_password()}
+        )
+
+    # With "skip" nothing is applied: the restored password still works.
+    set_rows(restore_state="pending", restore_reason="manual")
+    code, out, _ = restore_command("post_restore", answer="skip")
+    assert code == 0 and "needs an Admin password reset" not in out
+    assert sign_in().status_code == 302
+
+    set_rows(restore_state="pending", restore_reason="manual")
+    code, out, _ = restore_command("post_restore", answer="apply")
+    assert code == 0
+    assert "password_reset account" in out and "refuse the restored password" in out
+    assert f"Account {target.pk}: the restored password is refused" in out
+    assert "needs an Admin password reset" in out
+    target.refresh_from_db()
+    assert target.must_change_password is True and target.temp_password_expires_at is not None
+    refused = sign_in()
+    assert refused.status_code == 200
+    assert TEXT["msg.login_failed"] in refused.content.decode()
 
 
 def test_the_reconcile_appends_a_missing_ledger_line_and_leaves_the_gate_open(

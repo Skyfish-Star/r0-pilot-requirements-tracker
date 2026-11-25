@@ -19,4 +19,5 @@ accesslog = None
 errorlog = "-"
 loglevel = "warning"
 forwarded_allow_ips = os.environ.get("PROXY_ADDRESS", "127.0.0.1")
-worker_tmp_dir = "/dev/shm"  # noqa: S108  # nosec B108 - tmpfs for the worker heartbeat file
+# The worker heartbeat file lives in tmpfs, not in the read-only root file system.
+worker_tmp_dir = "/dev/shm"  # noqa: S108  # nosec B108

@@ -268,7 +268,7 @@ def test_the_gate_reconciles_and_detects_at_start_and_detects_every_five_minutes
     assert calls == ["l", "d", "d"]
 
 
-def test_a_failing_check_does_not_stop_the_request_and_the_gate_still_decides(
+def test_a_failing_check_and_a_closed_gate_answer_503(
     monkeypatch: pytest.MonkeyPatch, settings: Any
 ) -> None:
     settings.TRACKER_RESTORE_CHECKS = True
@@ -280,6 +280,55 @@ def test_a_failing_check_does_not_stop_the_request_and_the_gate_still_decides(
     monkeypatch.setattr(restore_detector, "check", broken)
     monkeypatch.setattr(restore_state, "gate", lambda: restore_state.Gate(True, "manual"))
     assert _get(RestoreGateMiddleware(_open)).status_code == 503
+
+
+def _failing_gate_setup(
+    monkeypatch: pytest.MonkeyPatch, settings: Any, *, fail: str
+) -> tuple[RestoreGateMiddleware, list[bool]]:
+    """The gate rows say open; the named check raises a non-database error while ``broken``."""
+    settings.TRACKER_RESTORE_CHECKS = True
+    broken = [True]
+
+    def reconcile() -> None:
+        if fail == "ledger" and broken[0]:
+            raise RuntimeError("secret-looking-detail")
+
+    def detect() -> str:
+        if fail == "detector" and broken[0]:
+            raise ValueError("secret-looking-detail")
+        return "current"
+
+    monkeypatch.setattr("tracker.restore_gate.ledger.reconcile_on_start", reconcile)
+    monkeypatch.setattr(restore_detector, "check", detect)
+    monkeypatch.setattr(restore_state, "gate", lambda: restore_state.Gate(False, "none"))
+    return RestoreGateMiddleware(_open), broken
+
+
+@pytest.mark.parametrize("fail", ["detector", "ledger"])
+def test_a_check_that_raises_a_non_database_error_closes_the_gate_with_one_error_line(
+    monkeypatch: pytest.MonkeyPatch, settings: Any, caplog: pytest.LogCaptureFixture, fail: str
+) -> None:
+    """CR-001, CD-19: fail closed. 503, the generic text, one ERROR line; the gate rows say open."""
+    middleware, _ = _failing_gate_setup(monkeypatch, settings, fail=fail)
+    with caplog.at_level("DEBUG", logger="tracker.restore_gate"):
+        response = _get(middleware)
+    body = response.content.decode()
+    assert response.status_code == 503
+    assert MESSAGES["msg.err_503"] in body
+    assert MESSAGES["msg.err_503_restore"] not in body
+    assert "secret-looking-detail" not in body
+    records = [r for r in caplog.records if r.name == "tracker.restore_gate"]
+    assert [r.levelname for r in records] == ["ERROR"]
+
+
+def test_the_gate_stays_closed_while_the_check_fails_and_opens_when_it_passes(
+    monkeypatch: pytest.MonkeyPatch, settings: Any
+) -> None:
+    middleware, broken = _failing_gate_setup(monkeypatch, settings, fail="detector")
+    assert _get(middleware).status_code == 503
+    assert _get(middleware).status_code == 503  # not due again by the clock, still closed
+    broken[0] = False
+    assert _get(middleware).status_code == 200
 
 
 # --- the detector's text -----------------------------------------------------------------------

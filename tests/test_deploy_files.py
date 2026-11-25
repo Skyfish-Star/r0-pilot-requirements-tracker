@@ -390,6 +390,47 @@ def test_the_build_context_is_the_src_folder_and_no_secret_is_copied_into_an_ima
             assert not source.startswith(("..", "/", "work", "tests", "secrets")), source
 
 
+def test_the_app_image_ships_only_what_the_app_the_jobs_and_the_operator_commands_run() -> None:
+    """SR-006, SEC-054: the app stage copies named packages, not the whole src folder."""
+    dockerfile = (ROOT / "Dockerfile").read_text("utf-8")
+    stages = re.split(r"^FROM ", dockerfile, flags=re.M)[1:]
+    app = next(s for s in stages if s.splitlines()[0].endswith(" AS app"))
+    copies = [
+        line.split()
+        for line in app.replace("\\\n", " ").splitlines()
+        if line.startswith("COPY ") and "--from=" not in line
+    ]
+    sources = [w for words in copies for w in words[1:-1] if not w.startswith("--")]
+    assert not [s for s in sources if s in (".", "./", "deploy", "deploy/")], "no bulk copy"
+    for name in (
+        "make_secrets.sh",
+        "backup_job.py",
+        "restore_verify.py",
+        "verify_release.py",
+        "make_lock.py",
+        "Caddyfile",
+        "configuration.md",
+        "backup-start.sh",
+        "backup.crontab",
+    ):
+        assert not [s for s in sources if s.endswith(name)], name
+    assert not [s for s in sources if "lock" in s.split("/")], "no lock files in the app image"
+    assert "deploy/gunicorn.conf.py" in sources
+    for name in ("entrypoint.sh", "volinit.sh", "maintenance-start.sh", "maintenance-run.sh"):
+        assert f"deploy/{name}" in sources, name
+    # Every package of the project except deploy is copied, so a new app cannot be left out.
+    packages = {
+        p.name
+        for p in (ROOT / "src").iterdir()
+        if p.is_dir()
+        and (p / "__init__.py").exists()
+        and p.name not in {"deploy", "staticfiles", "secrets"}
+    }
+    copied = {s.rstrip("/") for s in sources if "/" not in s.rstrip("/") and s != "manage.py"}
+    assert copied == packages
+    assert "manage.py" in sources
+
+
 def test_the_lock_files_match_requirements_and_pillow_is_only_in_the_worker_lock() -> None:
     pins = make_lock.read_pins((ROOT / "requirements.txt").read_text("utf-8"))
     names = {name.lower(): version for name, version in pins}

@@ -46,6 +46,7 @@ def app_secrets(tmp_path: Path) -> dict[str, str]:
         "APP_ENCRYPTION_KEY_FILE": str(encryption),
         "RECOVERY_CODE_KEY_FILE": str(recovery),
         "TRACKER_PUBLIC_HOST": "tracker.example.invalid",
+        "TRACKER_PROXY_ADDRESS": "10.231.10.10",
     }
 
 
@@ -78,6 +79,28 @@ def test_app_settings_refuse_to_start_without_a_secret_file(app_secrets: dict[st
     result = _run("tracker.settings", "import django.conf as c; c.settings.SECRET_KEY", app_secrets)
     assert result.returncode != 0
     assert "DJANGO_SECRET_KEY_FILE is not set" in result.stderr
+
+
+def test_app_settings_keep_the_valid_proxy_address(app_secrets: dict[str, str]) -> None:
+    code = "from django.conf import settings; print(settings.TRACKER_PROXY_ADDRESS)"
+    result = _run("tracker.settings", code, app_secrets)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "10.231.10.10"
+
+
+@pytest.mark.parametrize("value", [None, "", "   ", "proxy", "10.231.10", "10.231.10.10/24"])
+def test_app_settings_refuse_to_start_without_a_valid_proxy_address(
+    app_secrets: dict[str, str], value: str | None
+) -> None:
+    """SR-005, SEC-005, SEC-067: an empty or invalid proxy address stops the start."""
+    if value is None:
+        del app_secrets["TRACKER_PROXY_ADDRESS"]
+    else:
+        app_secrets["TRACKER_PROXY_ADDRESS"] = value
+    result = _run("tracker.settings", "import django.conf as c; c.settings.SECRET_KEY", app_secrets)
+    assert result.returncode != 0
+    assert "ImproperlyConfigured" in result.stderr
+    assert "TRACKER_PROXY_ADDRESS is not" in result.stderr
 
 
 def test_check_deploy_passes_at_warning_level(app_secrets: dict[str, str]) -> None:
