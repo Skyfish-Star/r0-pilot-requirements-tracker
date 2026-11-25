@@ -128,9 +128,7 @@ class BreachedPasswordValidator:
         """Raise ``ValidationError`` (``pw_breached``) or ``BreachCheckUnavailable``."""
         # The Pwned Passwords range API is keyed by SHA-1; this is a lookup key, not a credential
         # hash (the stored hash is Argon2id).
-        digest = hashlib.sha1(
-            normalise(password).encode("utf-8"), usedforsecurity=False
-        )
+        digest = hashlib.sha1(normalise(password).encode("utf-8"), usedforsecurity=False)
         full = digest.hexdigest().upper()
         prefix, suffix = full[:5], full[5:]
         body = _fetch_range(prefix)
