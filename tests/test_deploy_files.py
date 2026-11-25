@@ -367,6 +367,29 @@ def _lock(name: str) -> dict[str, str]:
 
 
 # -- Caddy --------------------------------------------------------------------------------------
+def _fields_block(text: str) -> list[str]:
+    """The stripped lines of the first ``fields { ... }`` block in ``text``."""
+    lines = [line.strip() for line in text.splitlines()]
+    start = lines.index("fields {")
+    depth, block = 0, []
+    for line in lines[start:]:
+        depth += line.count("{") - line.count("}")
+        block.append(line)
+        if depth == 0:
+            return block
+    raise AssertionError("unclosed fields block")
+
+
+def test_the_runtime_log_and_the_access_log_use_the_same_filter_fields() -> None:
+    # The global options block cannot import a snippet (it must come first), so the runtime log
+    # repeats the (log_fields) snippet; both must mask and drop the same fields (SEC-048).
+    caddy = _text("Caddyfile")
+    global_block = caddy[: caddy.index("(log_fields)")]
+    snippet = caddy[caddy.index("(log_fields)") : caddy.index("(security_headers)")]
+    assert "import log_fields" not in global_block
+    assert _fields_block(global_block) == _fields_block(snippet)
+
+
 def test_the_caddyfile_carries_the_settings_of_mod_014() -> None:
     caddy = _text("Caddyfile")
     for line in (

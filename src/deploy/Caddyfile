@@ -27,10 +27,26 @@
 
 	# Caddy's own runtime log goes to stderr (Docker's json-file log of this container) through the
 	# same filters, so it holds no full client address, no header and no query string (SEC-048).
+	# The global options block must come first and a snippet can only be imported after it is
+	# defined, so these fields repeat the (log_fields) snippet below; keep the two identical.
 	log {
 		output stderr
 		format filter {
-			import log_fields
+			wrap json
+			fields {
+				request>uri regexp "\?.*"
+				request>headers delete
+				resp_headers delete
+				request>remote_port delete
+				request>remote_ip ip_mask {
+					ipv4 24
+					ipv6 48
+				}
+				request>client_ip ip_mask {
+					ipv4 24
+					ipv6 48
+				}
+			}
 		}
 	}
 }
