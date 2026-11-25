@@ -149,6 +149,11 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         for item in items:
             if item.get_closest_marker("network") is not None:
                 item.add_marker(skip_network)
+    if os.environ.get("TRACKER_STACK_TESTS") != "1":
+        skip_stack = pytest.mark.skip(reason="needs the CI stack; set TRACKER_STACK_TESTS=1")
+        for item in items:
+            if item.get_closest_marker("stack") is not None:
+                item.add_marker(skip_stack)
     if os.environ.get("TRACKER_COMPOSE_TESTS") == "1":
         return
     skip = pytest.mark.skip(reason="needs the compose stack; set TRACKER_COMPOSE_TESTS=1 (CD-04)")

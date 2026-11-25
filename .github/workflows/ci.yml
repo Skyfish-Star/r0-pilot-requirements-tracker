@@ -63,7 +63,7 @@ jobs:
         run: |
           set -euo pipefail
           shellcheck --version
-          shellcheck src/deploy/*.sh src/deploy/db/init/*.sh
+          shellcheck src/deploy/*.sh src/deploy/db/init/*.sh .github/scripts/*.sh
 
       - name: Unit and integration tests with coverage
         env:
@@ -219,6 +219,14 @@ jobs:
           python src/deploy/verify_release.py images --record "$RUNNER_TEMP/release/release.json"
           python src/deploy/verify_release.py compose --file compose.yaml
 
+      # The stack job (phase 5) loads these tars instead of building the images again.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-images
+          path: ${{ runner.temp }}/release/*.tar
+          retention-days: 1
+          if-no-files-found: error
+
       - name: Install system packages for mysqlclient
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libmariadb-dev pkg-config build-essential
 
@@ -282,3 +290,79 @@ jobs:
             scan "$image" report
           done
           exit "$status"
+
+  # Phase 5 (VD-02): the compose stack on the runner, for the security tests that need the real
+  # proxy, database, image worker, backup and maintenance containers (stack tests TC-013 to TC-290
+  # in tests/test_security_stack.py). It builds nothing: it loads the three image tars of the
+  # images job. The proxy uses the CI copy of the Caddyfile (Caddy's internal CA instead of Let's
+  # Encrypt, made by .github/scripts/make_ci_caddyfile.py; compose.yaml is not changed). No
+  # repository secret is used: every secret file is generated for the run and removed again.
+  stack:
+    needs: images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      TRACKER_RELEASE: ci
+      TRACKER_PUBLIC_HOST: localhost
+      TRACKER_STACK_TESTS: "1"
+    steps:
+      # The runner context is not available in a job-level env, so the folders under the runner's
+      # temp folder are set here for all later steps.
+      - name: Folders under the runner's temp folder
+        run: |
+          echo "TRACKER_SECRETS_DIR=$RUNNER_TEMP/secrets" >> "$GITHUB_ENV"
+          echo "TRACKER_BACKUP_DIR=$RUNNER_TEMP/backup-store" >> "$GITHUB_ENV"
+          echo "TRACKER_STACK_DIR=$RUNNER_TEMP/stack" >> "$GITHUB_ENV"
+          echo "TRACKER_CI_CADDYFILE=$RUNNER_TEMP/stack/Caddyfile.ci" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-images
+          path: ${{ runner.temp }}/release
+
+      - name: Pull the upstream images by digest
+        run: |
+          set -euo pipefail
+          docker pull mariadb:11.4.13@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b
+          docker pull caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install system packages for mysqlclient
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libmariadb-dev pkg-config build-essential
+
+      - name: Install pinned requirements
+        run: python -m pip install -r requirements.txt -r src/requirements-dev.txt
+
+      - name: Start the stack
+        run: bash .github/scripts/start_stack.sh "$RUNNER_TEMP/release"
+
+      # The one test that needs a stack with no account: it runs before the seed.
+      - name: Stack tests on the fresh stack (TC-061)
+        run: pytest tests/test_security_stack.py -m stack -k fresh_stack --no-cov -p no:cacheprovider
+
+      - name: Seed the test users and items
+        run: bash .github/scripts/seed_stack.sh
+
+      - name: Stack tests
+        run: pytest tests/test_security_stack.py -m stack -k "not fresh_stack" --no-cov -p no:cacheprovider
+
+      - name: Stack logs on failure
+        if: failure()
+        run: |
+          docker compose --file compose.yaml --file .github/stack/compose.ci.yaml ps -a
+          docker compose --file compose.yaml --file .github/stack/compose.ci.yaml logs --no-color --tail 200
+
+      - name: Tear the stack down
+        if: always()
+        run: |
+          docker compose --file compose.yaml --file .github/stack/compose.ci.yaml down --volumes --remove-orphans || true
+          sudo rm -rf "$TRACKER_SECRETS_DIR" "$TRACKER_STACK_DIR" "$TRACKER_BACKUP_DIR"

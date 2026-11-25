@@ -1,0 +1,8 @@
+# Compose override for the stack that CI starts for the security tests (VD-02). It is used as
+#   docker compose -f compose.yaml -f .github/stack/compose.ci.yaml ...
+# and changes one thing: the proxy gets the CI copy of the Caddyfile (Caddy's internal CA instead
+# of Let's Encrypt, made by .github/scripts/make_ci_caddyfile.py). compose.yaml is not changed.
+services:
+  proxy:
+    volumes:
+      - ${TRACKER_CI_CADDYFILE:?set TRACKER_CI_CADDYFILE to the CI copy of the Caddyfile}:/etc/caddy/Caddyfile:ro
