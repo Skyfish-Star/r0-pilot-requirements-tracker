@@ -326,8 +326,10 @@ def test_the_runtime_images_carry_no_pip_setuptools_or_bundled_wheels() -> None:
     stages = re.split(r"^FROM ", dockerfile, flags=re.M)[1:]
     for wanted in ("app", "imgworker"):
         stage = next(s for s in stages if s.splitlines()[0].endswith(f" AS {wanted}"))
-        assert "RUN rm -rf /opt/venv/" in stage, wanted
-        removals = stage[stage.index("RUN rm -rf") : stage.index("USER ")]
+        # The removal is part of the stage's last RUN (hadolint DL3059: no consecutive RUNs).
+        marker = "rm -rf /opt/venv/"
+        assert marker in stage, wanted
+        removals = stage[stage.index(marker) : stage.index("USER ")]
         for path in (
             "/opt/venv/lib/python3.13/site-packages/pip",
             "/usr/local/lib/python3.13/site-packages/pip",
@@ -336,7 +338,7 @@ def test_the_runtime_images_carry_no_pip_setuptools_or_bundled_wheels() -> None:
             "/opt/venv/bin/pip",
         ):
             assert path in removals, (wanted, path)
-        assert stage.index("RUN rm -rf") < stage.index("USER "), "removed as root, before USER"
+        assert stage.index(marker) < stage.index("USER "), "removed as root, before USER"
     # Nothing in the project imports what is removed.
     for source in (ROOT / "src").rglob("*.py"):
         text = source.read_text("utf-8")

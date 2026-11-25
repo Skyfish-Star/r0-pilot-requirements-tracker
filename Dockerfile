@@ -73,15 +73,15 @@ COPY deploy/maintenance.crontab /deploy/maintenance.crontab
 # Static files for WhiteNoise are collected at build time (API-002). The migrate settings need a
 # database password file only to be imported; collectstatic does not connect, so a placeholder
 # file that is deleted in the same step is enough.
+# Nothing at run time installs packages, so pip, setuptools and the bundled wheels of ensurepip are
+# removed from the virtual environment and from the base interpreter (they carry vendored copies of
+# libraries, such as urllib3 and msgpack, that the vulnerability scan reports). One RUN (DL3059).
 RUN printf 'build-placeholder' > /tmp/build-db-password \
     && DJANGO_SETTINGS_MODULE=tracker.settings_migrate DB_MIGRATE_PASSWORD_FILE=/tmp/build-db-password \
        python manage.py collectstatic --noinput \
     && rm -f /tmp/build-db-password \
-    && python -m compileall -q /app/src
-# Nothing at run time installs packages, so pip, setuptools and the bundled wheels of ensurepip are
-# removed from the virtual environment and from the base interpreter (they carry vendored copies of
-# libraries, such as urllib3 and msgpack, that the vulnerability scan reports).
-RUN rm -rf /opt/venv/lib/python3.13/site-packages/pip /opt/venv/lib/python3.13/site-packages/pip-* \
+    && python -m compileall -q /app/src \
+    && rm -rf /opt/venv/lib/python3.13/site-packages/pip /opt/venv/lib/python3.13/site-packages/pip-* \
         /opt/venv/lib/python3.13/site-packages/setuptools /opt/venv/lib/python3.13/site-packages/setuptools-* \
         /opt/venv/lib/python3.13/site-packages/pkg_resources /opt/venv/bin/pip /opt/venv/bin/pip3 /opt/venv/bin/pip3.13 \
         /usr/local/lib/python3.13/site-packages/pip /usr/local/lib/python3.13/site-packages/pip-* \
@@ -102,9 +102,9 @@ ENV PATH=/opt/venv/bin:$PATH \
 WORKDIR /app
 COPY imgworker/ /app/imgworker/
 COPY --chmod=0755 deploy/entrypoint.sh /deploy/entrypoint.sh
-RUN python -m compileall -q /app
-# See the app stage: no pip, setuptools or bundled wheels at run time.
-RUN rm -rf /opt/venv/lib/python3.13/site-packages/pip /opt/venv/lib/python3.13/site-packages/pip-* \
+# See the app stage: no pip, setuptools or bundled wheels at run time. One RUN (DL3059).
+RUN python -m compileall -q /app \
+    && rm -rf /opt/venv/lib/python3.13/site-packages/pip /opt/venv/lib/python3.13/site-packages/pip-* \
         /opt/venv/lib/python3.13/site-packages/setuptools /opt/venv/lib/python3.13/site-packages/setuptools-* \
         /opt/venv/lib/python3.13/site-packages/pkg_resources /opt/venv/bin/pip /opt/venv/bin/pip3 /opt/venv/bin/pip3.13 \
         /usr/local/lib/python3.13/site-packages/pip /usr/local/lib/python3.13/site-packages/pip-* \
