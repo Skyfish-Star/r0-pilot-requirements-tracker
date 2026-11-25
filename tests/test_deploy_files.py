@@ -384,8 +384,9 @@ def test_the_runtime_log_and_the_access_log_use_the_same_filter_fields() -> None
     # The global options block cannot import a snippet (it must come first), so the runtime log
     # repeats the (log_fields) snippet; both must mask and drop the same fields (SEC-048).
     caddy = _text("Caddyfile")
-    global_block = caddy[: caddy.index("(log_fields)")]
-    snippet = caddy[caddy.index("(log_fields)") : caddy.index("(security_headers)")]
+    snippet_start = caddy.index("\n(log_fields) {")  # the definition, not a mention in a comment
+    global_block = caddy[:snippet_start]
+    snippet = caddy[snippet_start : caddy.index("\n(security_headers) {")]
     assert "import log_fields" not in global_block
     assert _fields_block(global_block) == _fields_block(snippet)
 
