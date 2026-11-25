@@ -264,11 +264,11 @@ services:
       edge:
         ipv4_address: ${TRACKER_PROXY_ADDRESS:-10.231.10.10}
     healthcheck:
-      # The answer must be the constant 204 of API-043. The image has only busybox, whose wget
-      # treats every status but 200 as an error (so ADR-014's wget cannot see a 204); nc can.
+      # The answer must be the constant 204 of API-043. The image has curl (Alpine, busybox);
+      # busybox wget treats every status but 200 as an error, so it cannot see a 204.
       test:
         - CMD-SHELL
-        - "printf 'GET /_proxy_health HTTP/1.1\\r\\nHost: 127.0.0.1\\r\\nConnection: close\\r\\n\\r\\n' | nc -w 3 127.0.0.1 8080 | head -n 1 | grep -q ' 204 '"
+        - "curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://127.0.0.1:8080/_proxy_health | grep -qx 204"
       interval: 15s
       timeout: 5s
       retries: 5

@@ -12,6 +12,7 @@ the stack and its volumes are removed at the end of the module.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import time
 from collections.abc import Iterator
@@ -119,6 +120,34 @@ def health(service: str) -> str:
     return inspected.stdout.strip()
 
 
+def diagnostics(states: dict[str, str]) -> str:
+    """What a person needs to see why a service is not healthy (no secret is ever logged)."""
+    parts = [
+        f"states: {states}",
+        "--- docker compose ps -a ---",
+        compose("ps", "-a", check=False).stdout,
+    ]
+    for name, state in states.items():
+        if state == "healthy":
+            continue
+        container = compose("ps", "-q", name, check=False).stdout.strip()
+        inspected = subprocess.run(  # noqa: S603
+            ["docker", "inspect", "--format", "{{json .State.Health}}", container],  # noqa: S607
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+        logs = compose("logs", "--no-color", "--tail", "200", name, check=False)
+        parts += [
+            f"--- {name}: docker inspect .State.Health ---",
+            inspected.stdout.strip() or inspected.stderr.strip() or "(no container)",
+            f"--- {name}: docker compose logs --tail 200 ---",
+            logs.stdout[-8000:] + logs.stderr[-2000:],
+        ]
+    return "\n".join(parts)
+
+
 def wait_until_healthy(seconds: int = 300) -> None:
     deadline = time.monotonic() + seconds
     states: dict[str, str] = {}
@@ -127,7 +156,7 @@ def wait_until_healthy(seconds: int = 300) -> None:
         if all(state == "healthy" for state in states.values()):
             return
         time.sleep(5)
-    pytest.fail(f"the stack is not healthy after {seconds} s: {states}")
+    pytest.fail(f"the stack is not healthy after {seconds} s\n{diagnostics(states)}")
 
 
 @pytest.fixture(scope="module")
@@ -138,7 +167,10 @@ def stack() -> Iterator[None]:
         wait_until_healthy()
         yield
     finally:
-        compose("down", "--volumes", "--remove-orphans", check=False)
+        # The CI job sets TRACKER_COMPOSE_KEEP=1 so that its log step can still see the stack;
+        # its own "Tear the stack down" step then removes everything.
+        if os.environ.get("TRACKER_COMPOSE_KEEP") != "1":
+            compose("down", "--volumes", "--remove-orphans", check=False)
 
 
 def in_app(*command: str, stdin: str | None = None) -> str:

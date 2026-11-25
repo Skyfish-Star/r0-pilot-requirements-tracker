@@ -223,11 +223,15 @@ jobs:
       - name: Compose stack tests (TC-197, TC-202)
         env:
           TRACKER_COMPOSE_TESTS: "1"
+          # Keep the stack after the tests, so the next step can print its logs; "Tear the stack down" removes it.
+          TRACKER_COMPOSE_KEEP: "1"
         run: pytest tests/test_compose_stack.py -m compose --no-cov -p no:cacheprovider
 
       - name: Compose logs on failure
         if: failure()
-        run: docker compose logs --no-color --tail 200
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color --tail 200
 
       - name: Tear the stack down
         if: always()
