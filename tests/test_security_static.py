@@ -449,3 +449,140 @@ def test_default_logins_are_refused_on_a_database_with_no_account() -> None:
     from sessions_app.models import Session
 
     assert not Session.objects.filter(user_id__isnull=False).exists()
+
+
+# --- TC-185 ------------------------------------------------------------------------------------
+
+
+def _compose_services() -> dict[str, dict[str, object]]:
+    import yaml
+
+    data = yaml.safe_load((ROOT / "compose.yaml").read_text("utf-8"))
+    services: dict[str, dict[str, object]] = data["services"]
+    return services
+
+
+@pytest.mark.tc("TC-185")
+def test_the_compose_file_passes_every_clause_of_the_lint_rules() -> None:
+    """The clauses of TC-185, read with ADR-007 and ADR-011: ``volinit`` is the one-shot job that
+    sets owner and mode of the volumes (root, CHOWN and FOWNER only, no network), and the secret
+    ``db_migrate_password`` is also mounted in ``db``, whose init creates the migrate account."""
+    import yaml
+
+    services = _compose_services()
+    top = yaml.safe_load((ROOT / "compose.yaml").read_text("utf-8"))
+    assert len(services) == 8
+
+    for name, service in services.items():
+        assert service["cap_drop"] == ["ALL"], name
+        assert service["security_opt"] == ["no-new-privileges:true"], name
+        assert service["read_only"] is True, name
+        assert service["pull_policy"] == "never", name
+        assert not service.get("privileged"), name
+        user = str(service["user"]).split(":")[0]
+        if name == "volinit":
+            assert service["cap_add"] == ["CHOWN", "FOWNER"] and service["network_mode"] == "none"
+        else:
+            assert user.isdigit() and int(user) >= 999, (name, service["user"])
+    assert vr.check_compose({"services": services}) == []  # the release script's own rule
+
+    # db: no ports, the internal network only.
+    assert "ports" not in services["db"]
+    assert (
+        services["db"]["networks"] == ["backend"] and top["networks"]["backend"]["internal"] is True
+    )
+    # The worker has no network; only the app and the proxy reach a network with a route out.
+    assert services["imgworker"]["network_mode"] == "none"
+    assert "internal" not in top["networks"]["edge"]
+    routed = {
+        name for name, service in services.items() if "edge" in (service.get("networks") or [])
+    }
+    assert routed == {"app", "proxy"}
+    assert {name for name, s in services.items() if "ports" in s} == {"proxy"}
+
+    mounting_migrate = {
+        name for name, s in services.items() if "db_migrate_password" in (s.get("secrets") or [])
+    }
+    assert mounting_migrate == {"migrate", "db"}
+    tls_volume = {
+        name
+        for name, s in services.items()
+        if any(str(v).startswith("caddy_data:") for v in (s.get("volumes") or []))
+    }
+    assert tls_volume == {"proxy", "volinit"}
+    proxy = services["proxy"]
+    assert not proxy.get("secrets")
+    environment = proxy.get("environment") or {}
+    assert not [k for k in environment if re.search(r"(?i)password|secret|key", str(k))]
+    assert not [v for v in proxy.get("volumes") or [] if "secret" in str(v).lower()]
+
+
+# --- TC-182 ------------------------------------------------------------------------------------
+
+
+@pytest.mark.tc("TC-182")
+def test_the_deploy_check_passes_at_warning_level() -> None:
+    from django.core.management import call_command
+
+    call_command("check", deploy=True, fail_level="WARNING")
+
+
+# --- TC-085 ------------------------------------------------------------------------------------
+
+QUERY_METHODS = {"execute", "executemany", "raw", "extra"}
+
+
+def _built_from_strings(expression: ast.expr, assigned: dict[str, list[ast.expr]]) -> bool:
+    """True for an f-string with values, ``a + b``, ``"..." % x`` or ``"...".format(...)``."""
+    if isinstance(expression, ast.JoinedStr):
+        return any(isinstance(part, ast.FormattedValue) for part in expression.values)
+    if isinstance(expression, ast.BinOp) and isinstance(expression.op, ast.Add | ast.Mod):
+        return True
+    if (
+        isinstance(expression, ast.Call)
+        and isinstance(expression.func, ast.Attribute)
+        and expression.func.attr == "format"
+    ):
+        return True
+    if isinstance(expression, ast.Name):
+        return any(_built_from_strings(value, {}) for value in assigned.get(expression.id, []))
+    return False
+
+
+def _string_built_queries(source: str) -> list[str]:
+    tree = ast.parse(source)
+    assigned: dict[str, list[ast.expr]] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    assigned.setdefault(target.id, []).append(node.value)
+    hits = []
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr in QUERY_METHODS
+            and node.args
+            and _built_from_strings(node.args[0], assigned)
+        ):
+            hits.append(ast.unparse(node)[:80])
+    return hits
+
+
+@pytest.mark.tc("TC-085")
+def test_no_query_in_the_source_is_built_from_strings() -> None:
+    problems = []
+    for path in _python_sources():
+        for hit in _string_built_queries(path.read_text("utf-8")):
+            problems.append(f"{path.relative_to(ROOT)}: {hit}")
+    assert problems == []
+
+
+def test_the_string_built_query_scan_catches_what_it_is_meant_to_catch() -> None:
+    assert _string_built_queries('cursor.execute(f"SELECT * FROM t WHERE a = {x}")')
+    assert _string_built_queries('cursor.execute("SELECT * FROM t WHERE a = %s" % x)')
+    assert _string_built_queries('sql = "SELECT " + name\ncursor.execute(sql)')
+    assert _string_built_queries('Item.objects.raw("SELECT * FROM t WHERE a = {}".format(x))')
+    assert not _string_built_queries('cursor.execute("SELECT 1 WHERE a = %s", [x])')
+    assert not _string_built_queries("cursor.execute(_CONSUME_SQL, [x])")
