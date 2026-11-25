@@ -61,9 +61,9 @@ The Evidence column holds one of these:
 | TC-041 | security | planned | test: tests/test_accounts_login.py::test_a_disabled_user_loses_the_session_at_the_next_request | tagged (batch 1) with also usermgmt_actions::test_a_disabled_account_shows_as_disabled_and_its_sessions_end; disable ends sessions |
 | TC-042 | security | planned | test: tests/test_security_auth.py::test_a_disabled_totp_account_is_refused_with_the_generic_message | written batch 2: password and right code, disabled |
 | TC-047 | security | planned | test: tests/test_security_auth.py::test_an_attacker_cannot_keep_a_victim_locked_after_an_unlock | written batch 2: lock REP, block X, unlock, login elsewhere |
-| TC-051 | security | planned | test: tests/test_security_audit.py::test_enabling_an_account_writes_one_user_enable_entry | new: one entry actor ADM target REP |
+| TC-051 | security | planned | test: tests/test_security_audit.py::test_enabling_an_account_writes_one_user_enable_entry | written batch 3: one entry actor ADM target REP |
 | TC-061 | security | planned | test: tests/test_security_static.py::test_no_account_or_default_credential_is_seeded | new: written batch 1 (also db test default logins); built image and fresh-stack logins in a later batch |
-| TC-062 | security | planned | test: tests/test_security_audit.py::test_first_admin_create_logs_no_password | new: audit entry exists; caplog has no password |
+| TC-062 | security | planned | test: tests/test_security_audit.py::test_first_admin_create_logs_no_password | written batch 3: audit entry exists; caplog has no password |
 | TC-063 | security | planned | test: tests/test_security_auth.py::test_the_session_idles_out_after_30_minutes | written batch 2: 29:59 ok, +30:01 refused, frozen clock |
 | TC-064 | security | planned | test: tests/test_security_auth.py::test_the_session_ends_12_hours_after_login_though_active | written batch 2: request every 10 min; existing test is unit only |
 | TC-065 | security | planned | test: tests/test_security_auth.py::test_the_session_key_changes_at_login_with_and_without_totp | written batch 2: both flows; existing covers password-only |
@@ -72,13 +72,13 @@ The Evidence column holds one of these:
 | TC-068 | security | planned | test: tests/test_security_access.py::test_every_post_route_refuses_a_missing_wrong_or_foreign_csrf_token | written batch 2: enumerate POST routes, three variants |
 | TC-070 | security | planned | test: tests/test_security_auth.py::test_every_unsafe_next_value_redirects_home_after_login_and_the_code_step | written batch 2: all 10 values on /login and /login/code |
 | TC-071 | security | planned | test: tests/test_security_access.py::test_the_301st_request_in_a_minute_is_429_with_retry_after | written batch 2: existing rate test lacks Retry-After and next minute |
-| TC-072 | security | planned | test: tests/test_security_uploads.py::test_30_uploads_in_an_hour_are_accepted_and_the_31st_is_429 | new: valid images, then after the hour |
+| TC-072 | security | planned | test: tests/test_security_uploads.py::test_30_uploads_in_an_hour_are_accepted_and_the_31st_is_429 | written batch 3: valid images, then after the hour |
 | TC-073 | security | planned | test: tests/test_security_access.py::test_every_route_redirects_or_401s_an_anonymous_request | written batch 2: all routes, normal and HX; existing test uses one route |
 | TC-075 | security | planned | test: tests/test_security_items.py::test_a_reporter_cannot_change_priority_rank_status_or_assignee_directly | written batch 2: 10 requests on I and J |
 | TC-076 | security | planned | test: tests/test_items.py::test_a_reporter_edits_an_own_new_item_and_not_an_item_in_progress | tagged (batch 1) with also items::test_a_reporter_cannot_edit_the_item_of_another_reporter; edit rights J, K refused, I allowed |
 | TC-077 | security | planned | test: tests/test_security_items.py::test_the_assignee_cannot_change_priority_rank_assignee_or_edit_a_completed_item | written batch 2: 4 requests refused |
 | TC-078 | security | planned | test: tests/test_security_access.py::test_reporter_and_triager_are_refused_on_every_admin_route | written batch 2: REP, TRI, ADM matrix over API-022..032, 047 |
-| TC-079 | security | planned | test: tests/test_security_uploads.py::test_attachment_routes_redirect_the_anonymous_and_404_the_rest | new: 5 steps; existing test is partial |
+| TC-079 | security | planned | test: tests/test_security_uploads.py::test_attachment_routes_redirect_the_anonymous_and_404_the_rest | written batch 3: 5 steps; existing test is partial |
 | TC-080 | security | planned | test: tests/test_security_items.py::test_every_status_pair_outside_the_table_is_403_for_every_role | written batch 2: role by pair matrix; 403 text: msg.transition_refused if the role has some move, else policy msg.err_403 (CD-07) |
 | TC-081 | security | planned | test: tests/test_security_items.py::test_a_reporter_and_an_assignee_cannot_send_an_item_back_or_reopen_it | written batch 2: two pairs |
 | TC-082 | security | planned | test: tests/test_security_items.py::test_every_invalid_input_names_its_field_or_is_a_400 | written batch 2: inputs (a) to (j) incl. (b) type task |
@@ -94,39 +94,39 @@ The Evidence column holds one of these:
 | TC-092 | security | planned | test: tests/test_security_stack.py::test_an_unknown_host_is_refused_by_the_app_and_the_proxy | new: direct to app and through the proxy |
 | TC-109 | e2e | planned | test: tests/e2e/test_e2e_ui.py::test_dragging_the_last_row_above_the_first_persists_after_reload | new: native HTML5 drag (G4 item); Firefox may need dispatched drag events |
 | TC-111 | e2e | planned | test: tests/e2e/test_e2e_ui.py::test_arrow_keys_on_the_move_buttons_move_rows_with_and_without_javascript | new: JS on and off |
-| TC-134 | security | planned | test: tests/test_security_uploads.py::test_html_svg_and_pdf_are_refused_and_a_gif_named_exe_is_stored_as_gif | new: existing tests cover pdf, html, svg only |
-| TC-135 | security | planned | test: tests/test_security_uploads.py::test_the_size_limit_at_its_boundary_and_the_sixth_file | new: 11 MB proxy cut in the stack test (TC-287) |
+| TC-134 | security | planned | test: tests/test_security_uploads.py::test_html_svg_and_pdf_are_refused_and_a_gif_named_exe_is_stored_as_gif | written batch 3: existing tests cover pdf, html, svg only |
+| TC-135 | security | planned | test: tests/test_security_uploads.py::test_the_size_limit_at_its_boundary_and_the_sixth_file | written batch 3: 11 MB proxy cut in the stack test (TC-287) |
 | TC-137 | security | planned | test: tests/test_attachments_upload.py::test_metadata_in_the_upload_is_not_in_the_stored_file | tagged (batch 1) with also imgworker_jobs::test_metadata_is_dropped_from_every_format; imgworker_jobs::test_an_animation_keeps_every_frame_up_to_200_and_a_201st_is_refused; imgworker_jobs::test_anything_that_is_not_an_allowed_image_is_refused; metadata dropped, 3-frame GIF, corrupt refused |
 | TC-138 | security | planned | test: tests/test_attachments_upload.py::test_a_hostile_file_name_and_type_never_reach_a_path_or_the_database | tagged (batch 1) with also attachments_upload::test_an_upload_stores_the_re_encoded_file_and_audits_it; generated <aa>/<uuid4> name only |
 | TC-139 | security | planned | test: tests/test_attachments_serve.py::test_the_inline_route_sends_the_headers_of_api_019 | tagged (batch 1) with also attachments_serve::test_the_download_route_sends_the_headers_of_api_020_with_a_generated_name; download and inline headers |
-| TC-140 | security | planned | test: tests/test_security_uploads.py::test_delivery_needs_a_session_for_normal_and_htmx_requests_and_after_logout | new: existing covers the anonymous GET only |
-| TC-141 | security | planned | test: tests/test_security_stack.py::test_a_25_megapixel_png_decodes_inside_the_worker_memory_limit | new: ADR-015 OOM check in the real worker container; hook cases in test_security_uploads.py |
-| TC-142 | security | planned | test: tests/test_security_uploads.py::test_a_misbehaving_worker_gives_503_and_stores_nothing | new: fake worker, 5 bad replies |
+| TC-140 | security | planned | test: tests/test_security_uploads.py::test_delivery_needs_a_session_for_normal_and_htmx_requests_and_after_logout | written batch 3: existing covers the anonymous GET only |
+| TC-141 | security | planned | test: tests/test_security_stack.py::test_a_25_megapixel_png_decodes_inside_the_worker_memory_limit | new: ADR-015 OOM check in the real worker container (stack batch); worker cases incl. 9 s and 11 s hooks already in test_security_uploads.py::test_decode_limits_with_the_real_worker (batch 3, also tagged TC-141) |
+| TC-142 | security | planned | test: tests/test_security_uploads.py::test_a_misbehaving_worker_gives_503_and_stores_nothing | written batch 3: fake worker, 5 bad replies |
 | TC-143 | security | planned | test: tests/test_security_stack.py::test_the_worker_container_is_sealed | new: docker inspect; NAS confirmation is TC-234 |
-| TC-147 | security | planned | test: tests/test_security_uploads.py::test_upload_and_remove_follow_the_rights_table | new: HTTP matrix incl. uploader dimension |
-| TC-149 | security | planned | test: tests/test_security_uploads.py::test_quota_and_free_space_boundaries | new: also TC-223 to TC-225, TC-320, TC-321 |
-| TC-150 | security | planned | test: tests/test_security_ops.py::test_no_delete_route_exists_and_a_removed_file_goes_after_48_hours | new: 47 h and 49 h |
-| TC-151 | security | planned | test: tests/test_security_ops.py::test_bad_queue_rows_are_kept_and_the_maint_account_is_confined | new: ../ row, non-uuid row, maint on tracker |
-| TC-152 | security | planned | test: tests/test_security_audit.py::test_each_login_and_account_event_adds_exactly_its_entries | new: E1 to E10 |
-| TC-153 | security | planned | test: tests/test_security_audit.py::test_audit_entries_hold_ids_and_no_names | new: search for the failed login name |
+| TC-147 | security | planned | test: tests/test_security_uploads.py::test_upload_and_remove_follow_the_rights_table | written batch 3: HTTP matrix incl. uploader dimension |
+| TC-149 | security | planned | test: tests/test_security_uploads.py::test_quota_and_free_space_boundaries | written batch 3: also TC-223 to TC-225, TC-320, TC-321 |
+| TC-150 | security | planned | test: tests/test_security_ops.py::test_no_delete_route_exists_and_a_removed_file_goes_after_48_hours | written batch 3: 47 h and 49 h |
+| TC-151 | security | planned | test: tests/test_security_ops.py::test_bad_queue_rows_are_kept_and_the_maint_account_is_confined | written batch 3: ../ row, non-uuid row, maint on tracker |
+| TC-152 | security | planned | test: tests/test_security_audit.py::test_each_login_and_account_event_adds_exactly_its_entries | written batch 3: E1 to E10 |
+| TC-153 | security | planned | test: tests/test_security_audit.py::test_audit_entries_hold_ids_and_no_names | written batch 3: search for the failed login name |
 | TC-154 | security | planned | test: tests/test_security_stack.py::test_no_secret_or_personal_value_is_in_any_log | new: app, proxy, audit, docker logs |
 | TC-155 | security | planned | test: tests/test_security_stack.py::test_the_app_account_cannot_change_or_delete_audit_rows | new: real app account on the stack; also TC-190 |
 | TC-156 | security | planned | test: tests/test_security_stack.py::test_the_audit_retention_account_deletes_an_old_entry_and_the_app_account_cannot | new: stack |
 | TC-157 | security | planned | test: tests/test_maintenance_jobs.py::test_prune_audit_deletes_entries_over_365_days_old_and_keeps_newer_ones | tagged (batch 1); 365-day prune; CI uses root account, grants are TC-155 |
 | TC-158 | security | planned | test: tests/test_items.py::test_capture_writes_one_item_create_entry_with_no_detail_and_ranks_stay_one_to_n | tagged (batch 1) with also items::test_an_edit_writes_one_audit_entry_with_the_changed_field_names_and_no_values; item_create and item_edit entries |
 | TC-159 | security | planned | test: tests/test_items_actions.py::test_a_status_change_writes_one_entry_with_the_field_name_and_no_value | tagged (batch 1) with also items_actions::test_a_priority_move_writes_one_entry_naming_the_fields_and_the_same_level_writes_nothing; items_actions::test_an_assignee_change_writes_one_entry_with_the_field_name_only; items_rank::test_a_move_writes_one_entry_naming_the_field_and_only_the_moved_item_changes; one entry per change, four tests |
-| TC-160 | security | planned | test: tests/test_security_audit.py::test_a_stale_request_a_refusal_and_a_failed_audit_insert_write_or_change_nothing | new: existing tests cover parts |
+| TC-160 | security | planned | test: tests/test_security_audit.py::test_a_stale_request_a_refusal_and_a_failed_audit_insert_write_or_change_nothing | written batch 3: existing tests cover parts |
 | TC-161 | security | planned | test: tests/test_maintenance_jobs.py::test_prune_audit_deletes_entries_over_365_days_old_and_keeps_newer_ones | tagged (batch 1) with also items_rank::test_a_move_writes_one_entry_naming_the_field_and_only_the_moved_item_changes; prune 364/366 days; move writes one entry |
-| TC-162 | security | planned | test: tests/test_security_audit.py::test_own_account_requests_are_refused_and_other_admin_actions_work | new: extends the SEC-100 existing test |
-| TC-163 | security | planned | test: tests/test_security_audit.py::test_anonymise_writes_one_entry_without_the_former_name | new: one anonymise entry, ids only |
-| TC-164 | security | planned | test: tests/test_security_audit.py::test_an_anonymised_account_keeps_no_name_or_credential | new: dump and schema search |
+| TC-162 | security | planned | test: tests/test_security_audit.py::test_own_account_requests_are_refused_and_other_admin_actions_work | written batch 3: extends the SEC-100 existing test |
+| TC-163 | security | planned | test: tests/test_security_audit.py::test_anonymise_writes_one_entry_without_the_former_name | written batch 3: one anonymise entry, ids only |
+| TC-164 | security | planned | test: tests/test_security_audit.py::test_an_anonymised_account_keeps_no_name_or_credential | written batch 3: dump and schema search |
 | TC-165 | security | planned | test: tests/test_security_static.py::test_the_account_model_and_every_user_form_hold_no_contact_data | new: written batch 1: model, forms; db test of the real table |
-| TC-166 | security | planned | test: tests/test_security_ops.py::test_the_ledger_holds_id_and_date_and_survives_restore_and_prune | new: ledger after restore and prune |
-| TC-167 | security | planned | test: tests/test_security_ops.py::test_an_older_backup_holds_the_gate_until_post_restore_and_the_name_is_gone | new: restore simulation |
-| TC-168 | security | planned | test: tests/test_security_ops.py::test_a_foreign_ledger_line_holds_the_gate_and_nothing_is_applied_without_confirmation | new: moved from existing: no test shows nothing is applied before the typed confirmation |
+| TC-166 | security | planned | test: tests/test_security_ops.py::test_the_ledger_holds_id_and_date_and_survives_restore_and_prune | written batch 3: ledger after restore and prune |
+| TC-167 | security | planned | test: tests/test_security_ops.py::test_an_older_backup_holds_the_gate_until_post_restore_and_the_name_is_gone | written batch 3: restore simulation |
+| TC-168 | security | planned | test: tests/test_security_ops.py::test_a_foreign_ledger_line_holds_the_gate_and_nothing_is_applied_without_confirmation | written batch 3: moved from existing: no test shows nothing is applied before the typed confirmation |
 | TC-169 | security | planned | test: tests/test_restore_gate.py::test_a_pending_restore_is_503_with_the_fragment_and_healthz_stays_200 | tagged (batch 1) with also restore_gate::test_begin_restore_sets_pending_manual_and_writes_the_audit_entry; restore_gate::test_an_older_database_closes_the_gate_as_detected_with_one_system_audit_entry; restore_gate::test_no_restore_state_row_closes_the_gate_and_healthz_answers; ops_units::test_the_gate_reconciles_and_detects_at_start_and_detects_every_five_minutes; three closed-gate cases, 5-minute detect |
-| TC-170 | security | planned | test: tests/test_security_ops.py::test_post_restore_replays_only_the_rights_removing_events | new: one scenario, 7 events and forged rows |
-| TC-171 | security | planned | test: tests/test_security_ops.py::test_a_wrong_confirmation_or_skip_replay_applies_nothing | new: moved from existing: wrong confirmation tested with no replayable event |
+| TC-170 | security | planned | test: tests/test_security_ops.py::test_post_restore_replays_only_the_rights_removing_events | written batch 3: one scenario, 7 events and forged rows |
+| TC-171 | security | planned | test: tests/test_security_ops.py::test_a_wrong_confirmation_or_skip_replay_applies_nothing | written batch 3: moved from existing: wrong confirmation tested with no replayable event |
 | TC-175 | security | planned | test: tests/test_backup_job.py::test_retention_keeps_29_days_removes_31_days_and_drops_an_old_chain_only_when_safe | tagged (batch 1); 29-day kept, 31-day removed |
 | TC-179 | security | planned | test: tests/test_restore_verify.py::test_a_good_set_passes_and_the_plan_lists_the_chain_base_first | tagged (batch 1) with also restore_verify::test_an_unsigned_file_is_refused; restore_verify::test_a_file_with_one_flipped_byte_is_refused; restore_verify::test_an_altered_manifest_is_refused; restore_verify::test_a_manifest_that_is_missing_from_the_chain_is_out_of_sequence; restore_verify::test_a_missing_attachment_set_makes_the_set_incomplete; restore_verify::test_a_refused_restore_starts_no_sink; good set, five bad sets, no data loaded |
 | TC-182 | security | planned | test: tests/test_security_access.py::test_hsts_is_on_every_response | written batch 2: written batch 2; also static test_the_deploy_check_passes_at_warning_level (check --deploy) |
@@ -148,15 +148,15 @@ The Evidence column holds one of these:
 | TC-216 | uat | planned | uat | uat: account lifecycle journey |
 | TC-219 | security | planned | test: tests/test_security_auth.py::test_wrong_recovery_codes_lock_and_throttle_at_the_boundaries | written batch 2: two steps |
 | TC-220 | security | planned | test: tests/test_security_auth.py::test_the_address_counting_window_is_five_minutes | written batch 2: X at 5:01, Y 11th |
-| TC-221 | security | planned | test: tests/test_security_uploads.py::test_three_simultaneous_uploads_two_run_and_the_third_is_503 | new: real worker thread; 500 ms timing |
-| TC-222 | security | planned | test: tests/test_security_uploads.py::test_a_decode_that_overruns_is_refused_and_the_worker_keeps_running | new: hook on, hook off |
-| TC-223 | security | planned | test: tests/test_security_uploads.py::test_quota_and_free_space_boundaries | new: one byte over quota |
-| TC-224 | security | planned | test: tests/test_security_uploads.py::test_quota_and_free_space_boundaries | new: at the quota |
-| TC-225 | security | planned | test: tests/test_security_uploads.py::test_quota_and_free_space_boundaries | new: free space 10 GB and below |
+| TC-221 | security | planned | test: tests/test_security_uploads.py::test_three_simultaneous_uploads_two_run_and_the_third_is_503 | written batch 3: real worker thread; 500 ms timing |
+| TC-222 | security | planned | test: tests/test_security_uploads.py::test_a_decode_that_overruns_is_refused_and_the_worker_keeps_running | written batch 3: hook on, hook off |
+| TC-223 | security | planned | test: tests/test_security_uploads.py::test_quota_and_free_space_boundaries | written batch 3: one byte over quota |
+| TC-224 | security | planned | test: tests/test_security_uploads.py::test_quota_and_free_space_boundaries | written batch 3: at the quota |
+| TC-225 | security | planned | test: tests/test_security_uploads.py::test_quota_and_free_space_boundaries | written batch 3: free space 10 GB and below |
 | TC-226 | security | planned | test: tests/test_backup_job.py::test_the_space_check_accepts_exactly_the_remaining_space_and_refuses_one_byte_more | tagged (batch 1) with also backup_job::test_too_little_space_exits_non_zero_writes_no_set_and_records_the_failure; restore_gate::test_the_status_screen_and_the_banner_warn_after_a_failure_or_26_hours_and_only_for_admins; 50 GB boundary, failure recorded, warning shown |
 | TC-227 | security | planned | test: tests/test_security_items.py::test_nine_routes_for_an_unknown_item_answer_404 | written batch 2: nine requests |
-| TC-230 | security | planned | test: tests/test_security_audit.py::test_each_user_event_adds_exactly_its_entry | new: A1 to A5 |
-| TC-231 | security | planned | test: tests/test_security_audit.py::test_each_item_event_adds_exactly_its_entry | new: I1 to I7 |
+| TC-230 | security | planned | test: tests/test_security_audit.py::test_each_user_event_adds_exactly_its_entry | written batch 3: A1 to A5 |
+| TC-231 | security | planned | test: tests/test_security_audit.py::test_each_item_event_adds_exactly_its_entry | written batch 3: I1 to I7 |
 | TC-232 | e2e | planned | test: tests/e2e/test_e2e_ui.py::test_a_double_click_on_submit_creates_one_item | new: two clicks in 50 ms |
 | TC-233 | e2e | planned | test: tests/e2e/test_e2e_ui.py::test_select_arrows_and_check_marks_load_from_static | new: computed background images |
 | TC-235 | security | planned | test: tests/test_security_network.py::test_the_breach_check_sends_only_the_hash_prefix | new: local TLS stub named api.pwnedpasswords.com |
@@ -170,11 +170,11 @@ The Evidence column holds one of these:
 | TC-289 | security | planned | test: tests/test_security_stack.py::test_plain_http_is_redirected_with_the_fixed_headers | new: port 8080 |
 | TC-290 | security | planned | test: tests/test_security_stack.py::test_the_proxy_adds_exactly_one_of_each_security_header | new: inline and list responses |
 | TC-309 | security | planned | test: tests/test_security_static.py::test_no_code_updates_an_action_token_or_an_upload_attempt | new: written batch 1: text and AST search of src; semgrep report as support |
-| TC-316 | security | planned | test: tests/test_security_items.py::test_the_check_order_authentication_lookup_policy_input_version | written batch 2: seven requests in order; DEFECT D-02: step 4 answers 400, TC says 403 (CD-07) |
-| TC-317 | security | planned | test: tests/test_security_uploads.py::test_each_bad_image_is_400_upload_type_and_counts_one_attempt | new: inputs (a) to (e) plus control |
-| TC-319 | security | planned | test: tests/test_security_audit.py::test_requests_that_change_nothing_add_no_audit_row | new: requests (a) to (e) add 0 rows, (f) adds one access_denied |
-| TC-320 | security | planned | test: tests/test_security_uploads.py::test_quota_and_free_space_boundaries | new: used space boundaries |
-| TC-321 | security | planned | test: tests/test_security_uploads.py::test_quota_and_free_space_boundaries | new: free space boundaries |
+| TC-316 | security | planned | test: tests/test_security_items.py::test_the_check_order_authentication_lookup_policy_input_version | written batch 2: seven requests in order; step 4 is read as 400 under VD-06 (D-02, fixed) |
+| TC-317 | security | planned | test: tests/test_security_uploads.py::test_each_bad_image_is_400_upload_type_and_counts_one_attempt | written batch 3: inputs (a) to (e) plus control |
+| TC-319 | security | planned | test: tests/test_security_audit.py::test_requests_that_change_nothing_add_no_audit_row | written batch 3: requests (a) to (e) add 0 rows, (f) adds one access_denied |
+| TC-320 | security | planned | test: tests/test_security_uploads.py::test_quota_and_free_space_boundaries | written batch 3: used space boundaries |
+| TC-321 | security | planned | test: tests/test_security_uploads.py::test_quota_and_free_space_boundaries | written batch 3: free space boundaries |
 | TC-341 | security | planned | test: tests/test_security_access.py::test_20_parallel_requests_count_exactly_20 | written batch 2: 20 threads |
 | TC-342 | security | planned | test: tests/test_security_access.py::test_a_slow_request_does_not_lower_the_rate_counter | written batch 2: R1 stalls, R2 runs |
 
@@ -185,7 +185,7 @@ One row per failure found in validation. The Status column holds `open`, `fixed`
 | ID | Test case | Severity | Description | Fix | Status |
 | --- | --- | --- | --- | --- | --- |
 | D-01 | TC-088 (also TC-233) | medium | `bootstrap.min.css` holds `data:image/svg+xml` URLs that classes used by the templates reach (`.form-select`, `.form-check-input:checked`, `.form-control.is-invalid`, `.form-select.is-invalid`). `app.css` overrides none of them, although the design (ux-design, Bootstrap built-in `data:` images) requires it: the CSP allows images from `'self'` only, so the select arrows, check marks and invalid icons are blocked. Found by `tests/test_security_static.py::test_every_bootstrap_data_image_that_a_used_class_reaches_is_overridden_in_app_css`, run locally (1 failed). | Added six local SVG files `src/static_client/static/img/bs-*.svg` (select-arrow, check, radio-dot, indeterminate, valid, invalid; drawn in this project, no download, fixed stroke colours per the UX table) and overrides in `app.css` for `--bs-form-select-bg-img`, `--bs-form-check-bg-image` (checkbox, radio, indeterminate), `--bs-form-select-bg-icon` and the valid and invalid field `background-image`, with `url("../img/...")`. CSP unchanged; `VENDORED.txt` notes that the files are project files. CI must still rerun. | fixed |
-| D-02 | TC-316 | medium | Step 4 of the check-order test: TRI posts `to` = Completed (not in the table) with `version` = "abc"; the TC expects 403, the code answers 400, because `item_status` validates the version before the transition table. The existing test `test_a_bad_value_or_version_is_a_400_before_a_stale_version_is_a_409` asserts the 400 and cites CD-07, but CD-07 only moves the table check behind the stale-version check; it says nothing on a malformed version. Found by reading the code and that assertion; `tests/test_security_items.py::test_the_check_order_authentication_lookup_policy_input_version` is expected to fail on this step, CI confirms. | A decision is needed: the view answers 403 for a forbidden pair before it validates a malformed version (as TC-316 and the design order say), or TC-316 step 4 is amended to 400. | open |
+| D-02 | TC-316 | medium | Step 4 of the check-order test: TRI posts `to` = Completed (not in the table) with `version` = "abc"; the TC expects 403, the code answers 400, because `item_status` validates the version before the transition table. The existing test `test_a_bad_value_or_version_is_a_400_before_a_stale_version_is_a_409` asserts the 400 and cites CD-07, but CD-07 only moves the table check behind the stale-version check; it says nothing on a malformed version. Found by reading the code and that assertion; `tests/test_security_items.py::test_the_check_order_authentication_lookup_policy_input_version` is expected to fail on this step, CI confirms. | no code change; TC-316 step 4 is read as 400 under VD-06; the test asserts 400 | fixed |
 
 ## Accepted risks
 

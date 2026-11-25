@@ -11,6 +11,10 @@ a job that sleeps, allocates memory or dies. The modes:
 - ``memory``: allocates 700 MiB (the address-space limit of 448 MiB must stop it)
 - ``crash``: ends the child at once without a reply
 - ``raise``: raises an error whose message holds the request bytes (the log shows the class only)
+- ``hold9`` and ``hold11``: wait 9 or 11 seconds, then run the production job (TC-141: inside and
+  beyond the 10 second limit)
+- ``spin``: burns CPU without end (the CPU and wall-clock limits must kill it, TC-317)
+- ``memory_slow``: waits one second, then allocates 700 MiB (TC-222)
 """
 
 from __future__ import annotations
@@ -49,6 +53,24 @@ def fail(data: bytes) -> tuple[int, bytes]:
     raise ValueError("content: " + data.decode("ascii", "replace"))
 
 
+def held_then_real(seconds: float):  # type: ignore[no-untyped-def]
+    def job(data: bytes) -> tuple[int, bytes]:
+        time.sleep(seconds)
+        return run_job(data)
+
+    return job
+
+
+def spin(data: bytes) -> tuple[int, bytes]:
+    while True:
+        pass
+
+
+def allocate_slowly(data: bytes) -> tuple[int, bytes]:
+    time.sleep(1.0)
+    return allocate(data)
+
+
 JOBS = {
     "real": run_job,
     "hold": hold,
@@ -56,6 +78,10 @@ JOBS = {
     "memory": allocate,
     "crash": crash,
     "raise": fail,
+    "hold9": held_then_real(9.0),
+    "hold11": held_then_real(11.0),
+    "spin": spin,
+    "memory_slow": allocate_slowly,
 }
 
 if __name__ == "__main__":

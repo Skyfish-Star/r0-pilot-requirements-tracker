@@ -505,6 +505,7 @@ def test_a_sql_injection_string_is_stored_as_text_and_changes_nothing() -> None:
     # (c) the title of the capture form, and two stacked-query and quote-breaking variants
     rep = reporter()
     client = client_for(rep)
+    users = User.objects.count()  # taken after the account of this part exists
     for title in (INJECTION, "x'; DROP TABLE item; --", '" OR ""="'):
         count = Item.objects.count()
         response = capture(client, title=title)

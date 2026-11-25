@@ -394,6 +394,8 @@ def test_the_check_order_authentication_lookup_policy_input_version() -> None:
     answers.append(client_for(admin).post("/items/999999/status", {"to": "Done", "version": "abc"}))
     answers.append(client_for(rep).post(path, {"to": "Done", "version": "abc"}))
     tri_client = client_for(tri)
+    # Step 4: VD-06 reads the TC's 403 as 400. A malformed version is invalid input, and input
+    # validation comes before the state checks (the transition table).
     answers.append(tri_client.post(path, {"to": "Completed", "version": "abc"}))
     answers.append(tri_client.post(path, {"to": "Done", "version": str(v - 1)}))
     answers.append(tri_client.post(path, {"to": "In progress", "version": str(v - 1)}))
@@ -402,7 +404,7 @@ def test_the_check_order_authentication_lookup_policy_input_version() -> None:
 
     codes = [r.status_code for r in answers]
     assert answers[0]["Location"].startswith("/login")
-    assert codes == [302, 404, 403, 403, 400, 409, 302], codes
+    assert codes == [302, 404, 403, 400, 400, 409, 302], codes  # step 4 is 400 under VD-06
     assert unchanged_after_six == before
     assert Item.objects.get(pk=item.pk).status == "In progress"
     assert AuditLog.objects.exclude(action="access_denied").count() == entries + 1
