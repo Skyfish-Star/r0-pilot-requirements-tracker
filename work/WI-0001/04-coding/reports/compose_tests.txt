@@ -1,6 +1,6 @@
 # Check: compose_tests
 # Command: pytest tests/test_compose_stack.py -m compose --no-cov (extra, CD-04: TC-197, TC-202)
-# Where: GitHub Actions CI (CD-01), run 45687913071 on commit c9fcc18, job 'images'
+# Where: GitHub Actions CI (CD-01), run 45690136396 on commit 5e0c8d0, job 'images'
 # Result of the run: success
 
 ##[group]Run pytest tests/test_compose_stack.py -m compose --no-cov -p no:cacheprovider
@@ -35,4 +35,4 @@ collected 4 items
 
 tests/test_compose_stack.py ....                                         [100%]
 
-============================== 4 passed in 50.99s ==============================
+============================== 4 passed in 50.03s ==============================

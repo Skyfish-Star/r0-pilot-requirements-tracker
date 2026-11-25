@@ -1,6 +1,6 @@
 # Check: unit_tests
 # Command: pytest --cov=src --cov-report=term-missing
-# Where: GitHub Actions CI (CD-01), run 45687913071 on commit c9fcc18, job 'checks'
+# Where: GitHub Actions CI (CD-01), run 45690136396 on commit 5e0c8d0, job 'checks'
 # Result of the run: success
 
 ##[group]Run pytest --cov=src --cov-report=term-missing
@@ -27,7 +27,7 @@ rootdir: /home/runner/work/r0-pilot-requirements-tracker/r0-pilot-requirements-t
 configfile: pyproject.toml
 testpaths: tests
 plugins: django-4.14.0, platformdirs-4.14.8, cov-7.1.0
-collected 1183 items
+collected 1187 items
 
 tests/test_accounts_schema.py ..............                             [  1%]
 tests/test_attachments_schema.py ............                            [  2%]
@@ -37,7 +37,7 @@ tests/test_ops_and_audit_constraints.py ..                               [  4%]
 tests/test_sessions_tokens_audit_db.py ............                      [  5%]
 tests/test_accounts_login.py .......................                     [  7%]
 tests/test_accounts_mfa.py ....................................          [ 10%]
-tests/test_accounts_password.py ......................                   [ 12%]
+tests/test_accounts_password.py .......................                  [ 12%]
 tests/test_attachments_serve.py .................................        [ 15%]
 tests/test_attachments_upload.py ....................................... [ 18%]
 ....                                                                     [ 18%]
@@ -57,7 +57,7 @@ tests/test_sessions_tokens_audit_db.py ..                                [ 41%]
 tests/test_usermgmt.py ........................................          [ 45%]
 tests/test_usermgmt_actions.py .....................................     [ 48%]
 tests/test_accounts_mfa_units.py ....................                    [ 49%]
-tests/test_accounts_units.py .......................                     [ 51%]
+tests/test_accounts_units.py ..........................                  [ 52%]
 tests/test_attachments_units.py ....................                     [ 53%]
 tests/test_audit_viewer_units.py ................................        [ 56%]
 tests/test_backup_job.py ..................                              [ 57%]
@@ -66,14 +66,14 @@ tests/test_dbguard.py ........                                           [ 58%]
 tests/test_deploy_files.py ...................................           [ 61%]
 tests/test_deploy_helpers.py ......                                      [ 62%]
 tests/test_errors_and_headers.py .............                           [ 63%]
-tests/test_imgclient.py ..................                               [ 64%]
+tests/test_imgclient.py ..................                               [ 65%]
 tests/test_imgworker_jobs.py ..................................          [ 67%]
 tests/test_imgworker_server.py ..........                                [ 68%]
 tests/test_items_forms.py .............................................. [ 72%]
 ....................                                                     [ 74%]
 tests/test_items_rank_units.py ......................................... [ 77%]
 ......                                                                   [ 78%]
-tests/test_jsonlog_and_secretfile.py .........                           [ 78%]
+tests/test_jsonlog_and_secretfile.py .........                           [ 79%]
 tests/test_maintenance_connections.py .                                  [ 79%]
 tests/test_maintenance_units.py .................                        [ 80%]
 tests/test_no_unsafe_markup.py ...                                       [ 80%]
@@ -99,7 +99,7 @@ Name                                                               Stmts   Miss 
 --------------------------------------------------------------------------------------------------------------
 src/accounts/__init__.py                                               0      0      0      0   100%
 src/accounts/apps.py                                                   4      0      0      0   100%
-src/accounts/backend.py                                               69      5     24      4    90%   74, 86-89, 95, 127, 134->exit
+src/accounts/backend.py                                               78      4     26      3    93%   76, 87-90, 147, 154->exit
 src/accounts/codes.py                                                  8      0      0      0   100%
 src/accounts/context.py                                               35      0      8      0   100%
 src/accounts/crypto.py                                                 9      0      0      0   100%
@@ -246,9 +246,9 @@ src/usermgmt/guard.py                                                 12      1 
 src/usermgmt/status.py                                                26      0      4      0   100%
 src/usermgmt/views.py                                                108      2     32      2    97%   170, 208
 --------------------------------------------------------------------------------------------------------------
-TOTAL                                                               5652    679   1370    114    87%
+TOTAL                                                               5661    678   1372    113    87%
 =========================== short test summary info ============================
 SKIPPED [1] tests/test_compose_stack.py:187: needs the compose stack; set TRACKER_COMPOSE_TESTS=1 (CD-04)
 SKIPPED [1] tests/test_compose_stack.py:210: needs the compose stack; set TRACKER_COMPOSE_TESTS=1 (CD-04)
 SKIPPED [2] tests/test_compose_stack.py: needs the compose stack; set TRACKER_COMPOSE_TESTS=1 (CD-04)
-================= 1179 passed, 4 skipped in 110.99s (0:01:50) ==================
+================== 1183 passed, 4 skipped in 93.58s (0:01:33) ==================
