@@ -47,7 +47,9 @@ def write_part(token: uuid.UUID, data: bytes) -> Path:
     """Write ``data`` to the staging file of ``token`` and ``fsync`` it; remove it on failure."""
     path = part_path(token)
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
-    fd = os.open(path, flags, 0o600)
+    # Owner read-write, group read: the backup job reads the volume through the attachment group
+    # (ADR-005, ADR-011, SEC-055); nobody else can read it.
+    fd = os.open(path, flags, 0o640)
     try:
         with os.fdopen(fd, "wb") as handle:
             handle.write(data)
@@ -70,5 +72,9 @@ def discard(path: Path) -> None:
 def move_into_place(part: Path, final: Path) -> None:
     """Rename the staging file to its final path (atomic on one volume)."""
     with contextlib.suppress(FileExistsError):
-        final.parent.mkdir(mode=0o750, exist_ok=True)
+        final.parent.mkdir()
+        # Owner and group may read, write and search (setgid keeps the attachment group): the
+        # maintenance job deletes purged files and the backup job reads them through the group
+        # (ADR-005, ADR-011). An explicit chmod, because the process umask would remove the bits.
+        final.parent.chmod(0o2770)
     os.replace(part, final)

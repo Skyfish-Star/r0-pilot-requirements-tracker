@@ -45,6 +45,7 @@ addopts = "-ra --strict-markers"
 markers = [
     "tc(id): test case ID from work/WI-0001/03-solution-design/test-cases.md (for example TC-208); a test may name several IDs",
     "db: test needs the MariaDB service; deselect locally with -m 'not db'",
+    "compose: test needs the compose stack on Docker; skipped unless TRACKER_COMPOSE_TESTS=1 (the compose job of the CI workflow, CD-04)",
 ]
 
 [tool.coverage.run]

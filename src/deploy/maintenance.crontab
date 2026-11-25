@@ -1,0 +1,3 @@
+# Maintenance schedule (ADR-014): fixed in UTC, so a daylight saving change never skips or
+# repeats a run. minute hour day-of-month month day-of-week command
+30 3 * * * /deploy/maintenance-run.sh

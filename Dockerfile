@@ -1,0 +1,116 @@
+# One multi-stage Dockerfile for the three images of the project (CD-03, MOD-015, ADR-011):
+#   --target app        the web app, the migrate step, the maintenance job and the operator commands
+#   --target imgworker  the isolated image worker, the only image that contains Pillow (ADR-015)
+#   --target backup     the backup job (mariadb client, age, minisign, supercronic)
+# Build on the workstation for the NAS (ADR-014, AD-16). The build context is the folder src, so that
+# nothing outside it (history, work documents, tests, secrets) can reach an image layer:
+#   docker build --platform linux/amd64 --target <target> -f Dockerfile -t <name> src
+# Every base image is pinned by tag and digest. Every download is pinned to a version and checked
+# against a SHA-256 value (ADD --checksum). Python packages come from the hashed lock files
+# (src/deploy/lock, written by src/deploy/make_lock.py) with pip --require-hashes.
+
+# ---------------------------------------------------------------------------------------------
+FROM python:3.13.18-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3 AS python-base
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    TZ=UTC
+
+# ---------------------------------------------------------------------------------------------
+# Compiler stage: builds mysqlclient (source archive only) so no compiler reaches the final images.
+FROM python-base AS build-app
+# DL3008 is ignored on the three apt-get lines of this file: Debian and Ubuntu package versions are
+# not pinned, because the base image digest fixes the package index of the release and the monthly
+# rebuild (SEC-063) takes the fixes the distribution ships. A pinned version would break the build
+# as soon as the archive drops it, and would keep a known-vulnerable package.
+# hadolint ignore=DL3008
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends build-essential pkg-config libmariadb-dev \
+    && rm -rf /var/lib/apt/lists/*
+RUN python -m venv /opt/venv
+COPY deploy/lock/app.txt /tmp/lock/app.txt
+RUN /opt/venv/bin/pip install --no-cache-dir --require-hashes --no-deps -r /tmp/lock/app.txt
+
+# Pillow arrives as a wheel, so this stage needs no compiler.
+FROM python-base AS build-worker
+RUN python -m venv /opt/venv
+COPY deploy/lock/worker.txt /tmp/lock/worker.txt
+RUN /opt/venv/bin/pip install --no-cache-dir --require-hashes --no-deps -r /tmp/lock/worker.txt
+
+# Download stage for the backup image: version-pinned, checksum-checked, nothing else is kept.
+FROM python-base AS fetch-tools
+ADD --checksum=sha256:cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10 \
+    https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz /tmp/age.tar.gz
+ADD --checksum=sha256:9a599b48ba6eb7b1e80f12f36b94ceca7c00b7a5173c95c3efc88d9822957e73 \
+    https://github.com/jedisct1/minisign/releases/download/0.12/minisign-0.12-linux.tar.gz /tmp/minisign.tar.gz
+ADD --checksum=sha256:cc232108374e8e2b537045f2d5eaa1229f619db314c3ba6a14d38b35dc0aa123 --chmod=0755 \
+    https://github.com/aptible/supercronic/releases/download/v0.2.51/supercronic-linux-amd64 /out/bin/supercronic
+RUN mkdir -p /out/bin \
+    && tar -xzf /tmp/age.tar.gz -C /out/bin --strip-components=1 age/age age/age-keygen \
+    && tar -xzf /tmp/minisign.tar.gz -C /out/bin --strip-components=2 minisign-linux/x86_64/minisign \
+    && chmod 0755 /out/bin/age /out/bin/age-keygen /out/bin/minisign
+
+# ---------------------------------------------------------------------------------------------
+# app: gunicorn (default command), migrate, maintenance (supercronic) and operator commands.
+# No Pillow in this image (ADR-015): its lock file has no Pillow and the worker code is not
+# imported here except for the socket protocol constants.
+FROM python-base AS app
+# hadolint ignore=DL3008
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libmariadb3 \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=fetch-tools /out/bin/supercronic /usr/local/bin/supercronic
+COPY --from=build-app /opt/venv /opt/venv
+ENV PATH=/opt/venv/bin:$PATH \
+    HOME=/tmp \
+    DJANGO_SETTINGS_MODULE=tracker.settings
+WORKDIR /app/src
+COPY . /app/src/
+COPY --chmod=0755 deploy/entrypoint.sh deploy/volinit.sh deploy/maintenance-start.sh \
+    deploy/maintenance-run.sh /deploy/
+COPY deploy/healthcheck.py deploy/proccheck.py /deploy/
+COPY deploy/maintenance.crontab /deploy/maintenance.crontab
+# Static files for WhiteNoise are collected at build time (API-002). The migrate settings need a
+# database password file only to be imported; collectstatic does not connect, so a placeholder
+# file that is deleted in the same step is enough.
+RUN printf 'build-placeholder' > /tmp/build-db-password \
+    && DJANGO_SETTINGS_MODULE=tracker.settings_migrate DB_MIGRATE_PASSWORD_FILE=/tmp/build-db-password \
+       python manage.py collectstatic --noinput \
+    && rm -f /tmp/build-db-password \
+    && python -m compileall -q /app/src
+USER 10001:10001
+EXPOSE 8000
+CMD ["gunicorn", "--config", "deploy/gunicorn.conf.py", "tracker.wsgi:application"]
+
+# ---------------------------------------------------------------------------------------------
+# imgworker: no network, no secrets, no database (ADR-015). Only the worker package is copied.
+FROM python-base AS imgworker
+COPY --from=build-worker /opt/venv /opt/venv
+ENV PATH=/opt/venv/bin:$PATH \
+    HOME=/tmp \
+    IMGWORKER_SOCKET=/imgsock/imgworker.sock
+WORKDIR /app
+COPY imgworker/ /app/imgworker/
+COPY --chmod=0755 deploy/entrypoint.sh /deploy/entrypoint.sh
+RUN python -m compileall -q /app
+USER 10002:10002
+CMD ["python", "-m", "imgworker", "serve"]
+
+# ---------------------------------------------------------------------------------------------
+# backup: the MariaDB image of the same series as the server, so mariadb-dump matches the
+# server (ADR-009). Python 3 runs the job; age and minisign come from the fetch stage.
+FROM mariadb:11.4.13@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b AS backup
+# hadolint ignore=DL3008
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends python3 \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=fetch-tools /out/bin/ /usr/local/bin/
+COPY --chmod=0755 deploy/entrypoint.sh deploy/backup-start.sh /deploy/
+COPY deploy/backup_job.py deploy/healthcheck.py deploy/proccheck.py /deploy/
+COPY deploy/backup.crontab /deploy/backup.crontab
+ENV HOME=/tmp \
+    PYTHONDONTWRITEBYTECODE=1 \
+    TZ=UTC
+USER 10003:10003
+ENTRYPOINT ["/deploy/entrypoint.sh"]
+CMD ["/deploy/backup-start.sh"]

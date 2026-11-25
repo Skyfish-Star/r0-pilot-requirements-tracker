@@ -1,0 +1,429 @@
+# The one compose file of the project (MOD-015, NFR-010, NFR-011, ADR-005, ADR-007, ADR-008,
+# ADR-011, ADR-014, ADR-015). Start with: docker compose up -d   (from this folder, on the NAS).
+#
+# Values that differ per host come from the environment of the operator or from a ".env" file
+# that holds no secret (never a password: secrets are files, ADR-007):
+#   TRACKER_PUBLIC_HOST   the one public host name (required, SEC-084)
+#   TRACKER_RELEASE       image tag, default "local"
+#   TRACKER_SECRETS_DIR   folder with the secret files, default ./secrets (outside Git)
+#   TRACKER_BACKUP_DIR    the backup store, default /volume1/RequirementsAppBackup (AD-17)
+#   TRACKER_EDGE_NET, TRACKER_BACKEND_NET, TRACKER_PROXY_ADDRESS
+#                         the explicit networks and the fixed proxy address (ADR-014); the
+#                         defaults 10.231.10.0/24 and 10.231.20.0/24 are examples to be replaced
+#                         by ranges that fit the LAN of the NAS (phase 6)
+#
+# Every service: non-root user, cap_drop ALL, no-new-privileges, read-only root file system, init,
+# pull_policy never (images arrive as tar files, ADR-014), limits from the ADR-014 budget.
+# Only "proxy" publishes ports. "backend" is internal (no route out); "imgworker" has no network.
+
+name: tracker
+
+x-hardening: &hardening
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  read_only: true
+  init: true
+  pull_policy: never
+  platform: linux/amd64
+
+x-app-image: &app-image tracker-app:${TRACKER_RELEASE:-local}
+
+services:
+  # Sets owner, group and mode of every volume, then exits (ADR-011, PF-016). The only service
+  # with a capability (CHOWN and FOWNER), and it has no network.
+  volinit:
+    <<: *hardening
+    image: *app-image
+    user: "0:0"
+    cap_add: [CHOWN, FOWNER]
+    network_mode: none
+    entrypoint: ["/deploy/volinit.sh"]
+    restart: "no"
+    mem_limit: 16m
+    cpus: 0.25
+    pids_limit: 16
+    volumes:
+      - dbdata:/vol/dbdata
+      - attachments:/vol/attachments
+      - ledger:/vol/ledger
+      - backup_status:/vol/backup_status
+      - imgsock:/vol/imgsock
+      - proxy_logs:/vol/proxy_logs
+      - caddy_data:/vol/caddy_data
+      - caddy_config:/vol/caddy_config
+      - ${TRACKER_BACKUP_DIR:-/volume1/RequirementsAppBackup}:/vol/backup_store
+
+  db:
+    <<: *hardening
+    image: mariadb:11.4.13@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b
+    user: "999:999"
+    # One group per secret file (ADR-007): root, app, migrate, audit_retention, maint, backup.
+    group_add: ["10109", "10103", "10104", "10106", "10107", "10108"]
+    # The file is a bind mount and keeps the mode it has in the checkout, so it is run by the shell.
+    entrypoint: ["/bin/sh", "/deploy/entrypoint.sh"]
+    command: ["docker-entrypoint.sh", "mariadbd"]
+    environment:
+      TZ: UTC
+      MARIADB_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+      # root is reachable through the local socket only (ADR-005).
+      MARIADB_ROOT_HOST: localhost
+      DB_ACCOUNT_HOST: ${TRACKER_BACKEND_NET:-10.231.20.0}/255.255.255.0
+      CHECK_SECRETS: |
+        /run/secrets/db_root_password
+        /run/secrets/db_app_password
+        /run/secrets/db_migrate_password
+        /run/secrets/db_audit_retention_password
+        /run/secrets/db_maint_password
+        /run/secrets/db_backup_password
+      CHECK_WRITABLE: |
+        /var/lib/mysql
+    secrets:
+      - db_root_password
+      - db_app_password
+      - db_migrate_password
+      - db_audit_retention_password
+      - db_maint_password
+      - db_backup_password
+    volumes:
+      - dbdata:/var/lib/mysql
+      - ./src/deploy/entrypoint.sh:/deploy/entrypoint.sh:ro
+      - ./src/deploy/db/my.cnf:/etc/mysql/conf.d/tracker.cnf:ro
+      - ./src/deploy/db/init:/docker-entrypoint-initdb.d:ro
+    tmpfs:
+      - /run/mysqld:uid=999,gid=999,mode=0755,size=16m
+      - /tmp:uid=999,gid=999,mode=1777,size=128m
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    stop_grace_period: 60s
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 2.0
+    pids_limit: 256
+    depends_on:
+      volinit:
+        condition: service_completed_successfully
+
+  # Forward migrations with the migrate account, then exits; the app starts only after it (NFR-011).
+  migrate:
+    <<: *hardening
+    image: *app-image
+    user: "10005:10005"
+    group_add: ["10104"]
+    entrypoint: ["/deploy/entrypoint.sh"]
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    environment:
+      TZ: UTC
+      DJANGO_SETTINGS_MODULE: tracker.settings_migrate
+      DB_MIGRATE_PASSWORD_FILE: /run/secrets/db_migrate_password
+      DB_HOST: db
+      CHECK_SECRETS: |
+        /run/secrets/db_migrate_password
+    secrets: [db_migrate_password]
+    tmpfs:
+      - /tmp:uid=10005,gid=10005,mode=1777,size=16m
+    networks: [backend]
+    restart: "no"
+    mem_limit: 384m
+    cpus: 1.0
+    pids_limit: 64
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    <<: *hardening
+    image: *app-image
+    user: "10001:10001"
+    # Secrets: django_secret_key, app_encryption_key, db_app_password, recovery_code_key.
+    # Volumes: backup_status (read), imgsock (connect).
+    group_add: ["10101", "10102", "10103", "10105", "10122", "10123"]
+    entrypoint: ["/deploy/entrypoint.sh"]
+    command: ["gunicorn", "--config", "deploy/gunicorn.conf.py", "tracker.wsgi:application"]
+    environment:
+      TZ: UTC
+      DJANGO_SETTINGS_MODULE: tracker.settings
+      DJANGO_SECRET_KEY_FILE: /run/secrets/django_secret_key
+      APP_ENCRYPTION_KEY_FILE: /run/secrets/app_encryption_key
+      RECOVERY_CODE_KEY_FILE: /run/secrets/recovery_code_key
+      DB_APP_PASSWORD_FILE: /run/secrets/db_app_password
+      DB_HOST: db
+      TRACKER_PUBLIC_HOST: ${TRACKER_PUBLIC_HOST:?set TRACKER_PUBLIC_HOST to the public host name}
+      TRACKER_PROXY_ADDRESS: ${TRACKER_PROXY_ADDRESS:-10.231.10.10}
+      PROXY_ADDRESS: ${TRACKER_PROXY_ADDRESS:-10.231.10.10}
+      TRACKER_ATTACHMENT_ROOT: /data/attachments
+      TRACKER_LEDGER_PATH: /ledger/anonymisations.jsonl
+      TRACKER_IMGWORKER_SOCKET: /imgsock/imgworker.sock
+      CHECK_SECRETS: |
+        /run/secrets/django_secret_key
+        /run/secrets/app_encryption_key
+        /run/secrets/recovery_code_key
+        /run/secrets/db_app_password
+      CHECK_WRITABLE: |
+        /data/attachments
+        /data/attachments/incoming
+        /ledger
+    secrets:
+      - django_secret_key
+      - app_encryption_key
+      - recovery_code_key
+      - db_app_password
+    volumes:
+      - attachments:/data/attachments
+      - ledger:/ledger
+      - backup_status:/backup_status:ro
+      - imgsock:/imgsock
+    tmpfs:
+      - /tmp:uid=10001,gid=10001,mode=1777,size=64m
+    expose: ["8000"]
+    networks: [edge, backend]
+    healthcheck:
+      test: ["CMD", "python", "/deploy/healthcheck.py", "http", "http://127.0.0.1:8000/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 2.0
+    pids_limit: 128
+    depends_on:
+      volinit:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      imgworker:
+        condition: service_started
+
+  # Decodes uploaded images in isolation: no network, no secret, no database (ADR-015).
+  imgworker:
+    <<: *hardening
+    image: tracker-imgworker:${TRACKER_RELEASE:-local}
+    user: "10002:10002"
+    group_add: ["10123"]
+    network_mode: none
+    entrypoint: ["/deploy/entrypoint.sh"]
+    command: ["python", "-m", "imgworker", "serve"]
+    environment:
+      TZ: UTC
+      IMGWORKER_SOCKET: /imgsock/imgworker.sock
+      CHECK_WRITABLE: |
+        /imgsock
+    volumes:
+      - imgsock:/imgsock
+    tmpfs:
+      - /tmp:uid=10002,gid=10002,mode=1777,size=16m
+    healthcheck:
+      test: ["CMD", "python", "-m", "imgworker", "ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    mem_limit: 1280m
+    cpus: 1.0
+    pids_limit: 64
+    depends_on:
+      volinit:
+        condition: service_completed_successfully
+
+  proxy:
+    <<: *hardening
+    image: caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
+    user: "10006:10006"
+    group_add: ["10124"]
+    # The file is a bind mount and keeps the mode it has in the checkout, so it is run by the shell.
+    entrypoint: ["/bin/sh", "/deploy/entrypoint.sh"]
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+    environment:
+      TZ: UTC
+      TRACKER_PUBLIC_HOST: ${TRACKER_PUBLIC_HOST:?set TRACKER_PUBLIC_HOST to the public host name}
+      CHECK_WRITABLE: |
+        /data
+        /config
+        /var/log/caddy
+    # The only published ports (SEC-082); the router forwards external 80 and 443 to these.
+    ports:
+      - "8080:8080"
+      - "8443:8443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+      - proxy_logs:/var/log/caddy
+      - ./src/deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./src/deploy/entrypoint.sh:/deploy/entrypoint.sh:ro
+    tmpfs:
+      - /tmp:uid=10006,gid=10006,mode=1777,size=16m
+    networks:
+      edge:
+        ipv4_address: ${TRACKER_PROXY_ADDRESS:-10.231.10.10}
+    healthcheck:
+      # The answer must be the constant 204 of API-043. The image has only busybox, whose wget
+      # treats every status but 200 as an error (so ADR-014's wget cannot see a 204); nc can.
+      test:
+        - CMD-SHELL
+        - "printf 'GET /_proxy_health HTTP/1.1\\r\\nHost: 127.0.0.1\\r\\nConnection: close\\r\\n\\r\\n' | nc -w 3 127.0.0.1 8080 | head -n 1 | grep -q ' 204 '"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 128
+    depends_on:
+      volinit:
+        condition: service_completed_successfully
+      app:
+        condition: service_healthy
+
+  maintenance:
+    <<: *hardening
+    image: *app-image
+    user: "10004:10004"
+    # Secrets db_maint_password and db_audit_retention_password; volumes attachments and proxy_logs.
+    group_add: ["10107", "10106", "10120", "10124"]
+    entrypoint: ["/deploy/entrypoint.sh"]
+    command: ["/deploy/maintenance-start.sh"]
+    environment:
+      TZ: UTC
+      DJANGO_SETTINGS_MODULE: tracker.settings_maint
+      DB_MAINT_PASSWORD_FILE: /run/secrets/db_maint_password
+      DB_AUDIT_RETENTION_PASSWORD_FILE: /run/secrets/db_audit_retention_password
+      DB_HOST: db
+      TRACKER_ATTACHMENT_ROOT: /data/attachments
+      TRACKER_PROXY_LOG_DIR: /var/log/caddy
+      CHECK_SECRETS: |
+        /run/secrets/db_maint_password
+        /run/secrets/db_audit_retention_password
+      CHECK_WRITABLE: |
+        /data/attachments
+        /var/log/caddy
+    secrets: [db_maint_password, db_audit_retention_password]
+    volumes:
+      - attachments:/data/attachments
+      - proxy_logs:/var/log/caddy
+    tmpfs:
+      - /tmp:uid=10004,gid=10004,mode=1777,size=16m
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "python", "/deploy/proccheck.py", "supercronic"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 150s
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 64
+    depends_on:
+      volinit:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  backup:
+    <<: *hardening
+    image: tracker-backup:${TRACKER_RELEASE:-local}
+    user: "10003:10003"
+    # Secrets db_backup_password, backup_age_recipient, backup_signing_key; volumes attachments
+    # and ledger (read-only mounts).
+    group_add: ["10108", "10110", "10111", "10120", "10121"]
+    environment:
+      TZ: UTC
+      DB_HOST: db
+      BACKUP_STORE: /backup
+      BACKUP_QUOTA_BYTES: ${TRACKER_BACKUP_QUOTA_BYTES:-50000000000}
+      CHECK_SECRETS: |
+        /run/secrets/db_backup_password
+        /run/secrets/backup_age_recipient
+        /run/secrets/backup_signing_key
+      CHECK_WRITABLE: |
+        /backup
+        /backup_status
+    secrets: [db_backup_password, backup_age_recipient, backup_signing_key]
+    volumes:
+      - attachments:/data/attachments:ro
+      - ledger:/ledger:ro
+      - backup_status:/backup_status
+      - ${TRACKER_BACKUP_DIR:-/volume1/RequirementsAppBackup}:/backup
+    tmpfs:
+      - /tmp:uid=10003,gid=10003,mode=1777,size=64m
+      # The MariaDB base image declares a volume here; the tmpfs keeps Docker from creating one.
+      - /var/lib/mysql:size=1m
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "python3", "/deploy/proccheck.py", "supercronic"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 150s
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 64
+    depends_on:
+      volinit:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+
+networks:
+  # Not internal: the proxy accepts internet traffic and the app makes the breached-password
+  # lookup (ADR-011, ADR-012). Only proxy and app are on it.
+  edge:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${TRACKER_EDGE_NET:-10.231.10.0}/24
+  # No route out: the database and the jobs are here (SEC-044, SEC-086).
+  backend:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: ${TRACKER_BACKEND_NET:-10.231.20.0}/24
+
+volumes:
+  dbdata:
+  attachments:
+  ledger:
+  backup_status:
+  imgsock:
+  proxy_logs:
+  caddy_data:
+  caddy_config:
+
+# Secret files (ADR-007): owned by root, one group per file, mode 0440, in a folder outside Git
+# and outside any volume. Created by src/deploy/make_secrets.sh. Mounted only where listed above.
+secrets:
+  django_secret_key:
+    file: ${TRACKER_SECRETS_DIR:-./secrets}/django_secret_key
+  app_encryption_key:
+    file: ${TRACKER_SECRETS_DIR:-./secrets}/app_encryption_key
+  recovery_code_key:
+    file: ${TRACKER_SECRETS_DIR:-./secrets}/recovery_code_key
+  db_app_password:
+    file: ${TRACKER_SECRETS_DIR:-./secrets}/db_app_password
+  db_migrate_password:
+    file: ${TRACKER_SECRETS_DIR:-./secrets}/db_migrate_password
+  db_audit_retention_password:
+    file: ${TRACKER_SECRETS_DIR:-./secrets}/db_audit_retention_password
+  db_maint_password:
+    file: ${TRACKER_SECRETS_DIR:-./secrets}/db_maint_password
+  db_backup_password:
+    file: ${TRACKER_SECRETS_DIR:-./secrets}/db_backup_password
+  db_root_password:
+    file: ${TRACKER_SECRETS_DIR:-./secrets}/db_root_password
+  backup_age_recipient:
+    file: ${TRACKER_SECRETS_DIR:-./secrets}/backup_age_recipient
+  backup_signing_key:
+    file: ${TRACKER_SECRETS_DIR:-./secrets}/backup_signing_key

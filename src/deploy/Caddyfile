@@ -1,0 +1,164 @@
+# Caddy 2 configuration of the proxy (MOD-014, ADR-008, ADR-013, ADR-014).
+#
+# The proxy is the only service with published ports. Inside the container Caddy listens on the
+# high ports 8080 (HTTP) and 8443 (HTTPS), so it needs no capability and no sysctl; the host
+# maps 8080:8080 and 8443:8443 and the router forwards external 80 and 443 to them (ADR-008).
+# The public name comes from the environment (TRACKER_PUBLIC_HOST, SEC-084); no name is written
+# into this file.
+#
+# This file is mounted read-only into the container. Caddy has no admin endpoint.
+
+{
+	admin off
+	http_port 8080
+	https_port 8443
+	# The redirect is written below, so that it carries no port (ADR-011).
+	auto_https disable_redirects
+
+	servers {
+		# No trusted_proxies: Caddy trusts no upstream and replaces X-Forwarded-For (SEC-067).
+		strict_sni_host on
+		timeouts {
+			read_header 10s
+			read_body 60s
+			idle 2m
+		}
+	}
+
+	# Caddy's own runtime log goes to stderr (Docker's json-file log of this container) through the
+	# same filters, so it holds no full client address, no header and no query string (SEC-048).
+	log {
+		output stderr
+		format filter {
+			import log_fields
+		}
+	}
+}
+
+# Log filters (SEC-048, SEC-071): no query string, no request or response headers (so no cookie,
+# no token), no client port, and client addresses masked to /24 (IPv4) and /48 (IPv6).
+(log_fields) {
+	wrap json
+	fields {
+		request>uri regexp "\?.*"
+		request>headers delete
+		resp_headers delete
+		request>remote_port delete
+		request>remote_ip ip_mask {
+			ipv4 24
+			ipv6 48
+		}
+		request>client_ip ip_mask {
+			ipv4 24
+			ipv6 48
+		}
+	}
+}
+
+# The three headers every proxy-generated response must carry (DC-011, SEC-034): the 413 above
+# 10.5 MB, the redirect, ACME and error pages and the 404 for /healthz. "?" sets a header only
+# when it is absent and "defer" runs the rule when the response is written, so every header
+# Django sets, including the sandbox policy of an inline attachment, is never overwritten. The
+# policy text is the one of SecurityHeadersMiddleware (a test compares the two).
+(security_headers) {
+	header {
+		defer
+		?X-Content-Type-Options "nosniff"
+		?Referrer-Policy "no-referrer"
+		?Content-Security-Policy "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+	}
+}
+
+# Container health check, inside the network only (API-043, ADR-014): a constant 204 served by
+# Caddy itself. /healthz is not routed to the app (API-001).
+http://127.0.0.1:8080 {
+	handle /_proxy_health {
+		respond 204
+	}
+	handle {
+		respond "Not Found" 404
+	}
+}
+
+# Plain HTTP only redirects to HTTPS (the ACME HTTP challenge is answered before any route).
+http://{$TRACKER_PUBLIC_HOST}:8080 {
+	import security_headers
+	redir https://{host}{uri} permanent
+}
+
+# Any other host name gets nothing from this proxy (SEC-084, TC-092).
+http://:8080 {
+	import security_headers
+	respond "Not Found" 404
+}
+
+{$TRACKER_PUBLIC_HOST}:8443 {
+	tls {
+		protocols tls1.2 tls1.3
+		ciphers TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384 TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384 TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256 TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256 TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256 TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+		issuer acme {
+			dir https://acme-v02.api.letsencrypt.org/directory
+			# The router forwards external 80 and 443 to these ports (ADR-008).
+			alt_http_port 8080
+			alt_tlsalpn_port 8443
+		}
+	}
+
+	import security_headers
+	# HSTS (SEC-043). The app sets its own value; a deferred "?" never doubles it.
+	header {
+		defer
+		?Strict-Transport-Security "max-age=31536000"
+	}
+
+	# Access log (SEC-071): JSON in the volume proxy_logs, rolled by size, kept 720 hours. Caddy
+	# keeps at most roll_keep rolled files (default 10), so the count is raised and the age
+	# decides; the daily purge_proxy_logs job deletes what is older (MOD-013).
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 1MiB
+			roll_keep 1000
+			roll_keep_for 720h
+		}
+		format filter {
+			import log_fields
+		}
+	}
+
+	# Not routed: the health check of the app container uses /healthz inside the network only.
+	handle /healthz {
+		respond "Not Found" 404
+	}
+
+	# Uploads: 10.5 MB (the 10,000,000-byte file plus the form), buffered completely before the
+	# app is contacted, so a slow upload does not hold an app thread (ADR-014).
+	@upload {
+		method POST
+		path_regexp ^/items/[0-9]+/attachments$
+	}
+	handle @upload {
+		request_body {
+			max_size 10500000
+		}
+		reverse_proxy app:8000 {
+			request_buffers 10500000
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	handle {
+		request_body {
+			max_size 1000000
+		}
+		reverse_proxy app:8000 {
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	handle_errors {
+		import security_headers
+		respond "{http.error.status_code} {http.error.status_text}" {http.error.status_code}
+	}
+}

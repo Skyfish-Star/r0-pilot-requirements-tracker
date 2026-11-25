@@ -1,0 +1,14 @@
+# The build context of the Dockerfile is this folder (docker build -f Dockerfile src), so the
+# history (.git), the work-item documents (work), the tests, the virtual environment and the
+# secrets folder next to compose.yaml are outside the context and can never reach an image layer
+# (MOD-015, ADR-011). What is left here is local clutter.
+**/__pycache__
+**/*.pyc
+.coverage
+.coverage.*
+coverage.xml
+htmlcov
+staticfiles
+requirements-dev.txt
+**/secrets
+**/.env

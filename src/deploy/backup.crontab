@@ -1,0 +1,2 @@
+# Nightly backup (ADR-009, ADR-014): 01:30 UTC. minute hour day-of-month month day-of-week command
+30 1 * * * python3 /deploy/backup_job.py run

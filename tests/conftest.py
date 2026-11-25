@@ -136,3 +136,17 @@ def _gate_needs_the_database(request: pytest.FixtureRequest, settings: Any) -> N
     """
     if request.node.get_closest_marker("db") is None:
         settings.MIDDLEWARE = [m for m in settings.MIDDLEWARE if "RestoreGate" not in m]
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """Skip the compose-stack tests unless the compose job asks for them (CD-04).
+
+    The normal test job has no stack to start: it shows these tests as skipped. The compose job of
+    the CI workflow sets ``TRACKER_COMPOSE_TESTS=1`` after it has built the images.
+    """
+    if os.environ.get("TRACKER_COMPOSE_TESTS") == "1":
+        return
+    skip = pytest.mark.skip(reason="needs the compose stack; set TRACKER_COMPOSE_TESTS=1 (CD-04)")
+    for item in items:
+        if item.get_closest_marker("compose") is not None:
+            item.add_marker(skip)
