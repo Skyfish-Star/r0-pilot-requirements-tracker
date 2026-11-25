@@ -1,6 +1,6 @@
 # Check: django_checks
 # Command: python manage.py check --deploy --fail-level WARNING
-# Where: GitHub Actions CI (CD-01), run 45681558575 on commit d65bedc, job 'checks'
+# Where: GitHub Actions CI (CD-01), run 45687913071 on commit c9fcc18, job 'checks'
 # Result of the run: success
 
 ##[group]Run umask 077
@@ -34,5 +34,6 @@ env:
   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
   TRACKER_PUBLIC_HOST: tracker.example.invalid
+  TRACKER_PROXY_ADDRESS: 10.231.10.10
 ##[endgroup]
 System check identified no issues (1 silenced).

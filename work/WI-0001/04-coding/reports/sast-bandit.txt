@@ -1,6 +1,6 @@
 # Check: sast-bandit
 # Command: bandit -r src -q
-# Where: GitHub Actions CI (CD-01), run 45681558575 on commit d65bedc, job 'checks'
+# Where: GitHub Actions CI (CD-01), run 45687913071 on commit c9fcc18, job 'checks'
 # Result of the run: success
 
 ##[group]Run bandit -r src -q
@@ -19,9 +19,3 @@ env:
   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
 ##[endgroup]
-[manager]	WARNING	Test in comment: tmpfs is not a test name or id, ignoring
-[manager]	WARNING	Test in comment: for is not a test name or id, ignoring
-[manager]	WARNING	Test in comment: the is not a test name or id, ignoring
-[manager]	WARNING	Test in comment: worker is not a test name or id, ignoring
-[manager]	WARNING	Test in comment: heartbeat is not a test name or id, ignoring
-[manager]	WARNING	Test in comment: file is not a test name or id, ignoring

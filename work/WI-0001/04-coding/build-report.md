@@ -501,21 +501,21 @@ Challenge round 1:
 
 Run by the skill with the profile's commands. Raw output is in `reports/`.
 
-All checks ran in GitHub Actions (CD-01), CI run 45681558575 on commit `d65bedc`, 2026-11-25, conclusion success. The `image_scan` and `dast` commands belong to phase 5; the CI image scan is listed as an extra because CI already runs it (CD-15, CD-18).
+All checks ran in GitHub Actions (CD-01), CI run 45687913071 on commit `c9fcc18`, 2026-11-25 (after challenge round 1), conclusion success. The `image_scan` and `dast` commands belong to phase 5; the CI image scan is listed as an extra because CI already runs it (CD-15, CD-18).
 
 | Check | Command | Result | Report |
 | --- | --- | --- | --- |
 | Lint | `ruff check .` | 0 findings ("All checks passed!") | [lint.txt](reports/lint.txt) |
-| Format | `ruff format --check .` | 265 files already formatted, 0 to reformat | [format_check.txt](reports/format_check.txt) |
+| Format | `ruff format --check .` | 268 files already formatted, 0 to reformat | [format_check.txt](reports/format_check.txt) |
 | Types | `mypy src` | 0 issues in 149 source files | [types.txt](reports/types.txt) |
-| Unit and integration tests, coverage | `pytest --cov=src --cov-report=term-missing` | 1162 passed, 0 failed, 4 skipped (the 4 compose-marked tests, run in the images job); line coverage 87% of `src` (5626 statements, 668 missed; 1362 branches, 116 partial) | [unit_tests.txt](reports/unit_tests.txt) |
+| Unit and integration tests, coverage | `pytest --cov=src --cov-report=term-missing` | 1179 passed, 0 failed, 4 skipped (the 4 compose-marked tests, run in the images job); line coverage 87% of `src` (5652 statements, 679 missed; 1370 branches, 114 partial) | [unit_tests.txt](reports/unit_tests.txt) |
 | Compose stack tests (extra, CD-04) | `pytest tests/test_compose_stack.py -m compose --no-cov` | 4 passed, 0 failed (TC-197, TC-202 and two extras) | [compose_tests.txt](reports/compose_tests.txt) |
 | Django deploy checks | `python manage.py check --deploy --fail-level WARNING` | 0 issues, 1 silenced (`security.W021`, see Remaining findings) | [django_checks.txt](reports/django_checks.txt) |
-| SAST (bandit) | `bandit -r src -q` | 0 findings (6 informational warnings about the reason text after `# nosec` markers in CI run 45681558575; the reason is now on its own line, round 1 Deviation 9) | [sast-bandit.txt](reports/sast-bandit.txt) |
+| SAST (bandit) | `bandit -r src -q` | 0 findings, 0 warnings (CI run 45681558575 had 6 informational warnings about the reason text after a `# nosec` marker; the reason is now on its own line, round 1 Deviation 9, CR-003) | [sast-bandit.txt](reports/sast-bandit.txt) |
 | SAST (semgrep) | `semgrep scan --config p/python --config p/django --error` | 152 rules on 176 files: 0 findings | [sast-semgrep.txt](reports/sast-semgrep.txt) |
 | Dependencies (SCA) | `pip-audit` | 0 known vulnerabilities | [dependencies.txt](reports/dependencies.txt) |
 | SBOM | `syft dir:. -o cyclonedx-json=sbom.json` | CycloneDX JSON, 65 components; vendored front-end files not listed (CD-17, phase 6) | [sbom.txt](reports/sbom.txt), [sbom.json](reports/sbom-artifact/sbom.json) |
-| Secrets | `gitleaks detect --no-banner` | 61 commits scanned, no leaks found (`.gitleaks.toml`, CD-16) | [secrets.txt](reports/secrets.txt) |
+| Secrets | `gitleaks detect --no-banner` | 64 commits scanned, no leaks found (`.gitleaks.toml`, CD-16, narrowed by SR-003) | [secrets.txt](reports/secrets.txt) |
 | Dockerfile | `hadolint Dockerfile` | 0 findings | [dockerfile.txt](reports/dockerfile.txt) |
 | Shell scripts (extra) | `shellcheck src/deploy/*.sh src/deploy/db/init/*.sh` (0.9.0) | 0 findings | [shellcheck.txt](reports/shellcheck.txt) |
 | Image scan in CI (extra; phase 5 check) | `trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed` | gate (CD-15): tracker-app 0, tracker-imgworker 0, tracker-backup 0 HIGH or CRITICAL. Report only (CD-18): `mariadb:11.4.13` 26 (25 HIGH, 1 CRITICAL, all in `gosu`), `caddy:2.11.9` 1 HIGH | [image_scan-ci.txt](reports/image_scan-ci.txt) |

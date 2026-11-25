@@ -1,6 +1,6 @@
 # Check: dockerfile
 # Command: hadolint Dockerfile
-# Where: GitHub Actions CI (CD-01), run 45681558575 on commit d65bedc, job 'images'
+# Where: GitHub Actions CI (CD-01), run 45687913071 on commit c9fcc18, job 'images'
 # Result of the run: success
 
 ##[group]Run hadolint Dockerfile

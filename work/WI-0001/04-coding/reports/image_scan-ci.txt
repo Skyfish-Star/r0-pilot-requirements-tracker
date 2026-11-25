@@ -1,6 +1,6 @@
 # Check: image_scan-ci
 # Command: trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed (CD-15, CD-18; the profile places image_scan in phase 5, this is the CI run)
-# Where: GitHub Actions CI (CD-01), run 45681558575 on commit d65bedc, job 'images'
+# Where: GitHub Actions CI (CD-01), run 45687913071 on commit c9fcc18, job 'images'
 # Result of the run: success
 
 ##[group]Run set -uo pipefail
@@ -59,16 +59,16 @@ env:
   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
 ##[endgroup]
 ##[group]trivy tracker-app:ci (built by this project: gate, CD-15)
-2026-11-25T19:08:17Z	INFO	[vuln] Vulnerability scanning is enabled
-2026-11-25T19:08:17Z	INFO	[secret] Secret scanning is enabled
-2026-11-25T19:08:17Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
-2026-11-25T19:08:17Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
-2026-11-25T19:08:17Z	INFO	Detected OS	family="debian" version="12.15"
-2026-11-25T19:08:17Z	INFO	[debian] Detecting vulnerabilities...	os_version="12" pkg_num=100
-2026-11-25T19:08:17Z	INFO	Number of language-specific files	num=2
-2026-11-25T19:08:17Z	INFO	[gobinary] Detecting vulnerabilities...
-2026-11-25T19:08:17Z	INFO	[python-pkg] Detecting vulnerabilities...
-2026-11-25T19:08:17Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+2026-11-25T19:47:06Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-25T19:47:06Z	INFO	[secret] Secret scanning is enabled
+2026-11-25T19:47:06Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
+2026-11-25T19:47:06Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
+2026-11-25T19:47:06Z	INFO	Detected OS	family="debian" version="12.15"
+2026-11-25T19:47:06Z	INFO	[debian] Detecting vulnerabilities...	os_version="12" pkg_num=100
+2026-11-25T19:47:06Z	INFO	Number of language-specific files	num=2
+2026-11-25T19:47:06Z	INFO	[gobinary] Detecting vulnerabilities...
+2026-11-25T19:47:06Z	INFO	[python-pkg] Detecting vulnerabilities...
+2026-11-25T19:47:06Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
 
 Report Summary
 
@@ -114,15 +114,15 @@ Legend:
 
 ##[endgroup]
 ##[group]trivy tracker-imgworker:ci (built by this project: gate, CD-15)
-2026-11-25T19:08:20Z	INFO	[vuln] Vulnerability scanning is enabled
-2026-11-25T19:08:20Z	INFO	[secret] Secret scanning is enabled
-2026-11-25T19:08:20Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
-2026-11-25T19:08:20Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
-2026-11-25T19:08:20Z	INFO	Detected OS	family="debian" version="12.15"
-2026-11-25T19:08:20Z	INFO	[debian] Detecting vulnerabilities...	os_version="12" pkg_num=97
-2026-11-25T19:08:20Z	INFO	Number of language-specific files	num=1
-2026-11-25T19:08:20Z	INFO	[python-pkg] Detecting vulnerabilities...
-2026-11-25T19:08:20Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+2026-11-25T19:47:09Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-25T19:47:09Z	INFO	[secret] Secret scanning is enabled
+2026-11-25T19:47:09Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
+2026-11-25T19:47:09Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
+2026-11-25T19:47:09Z	INFO	Detected OS	family="debian" version="12.15"
+2026-11-25T19:47:09Z	INFO	[debian] Detecting vulnerabilities...	os_version="12" pkg_num=97
+2026-11-25T19:47:09Z	INFO	Number of language-specific files	num=1
+2026-11-25T19:47:09Z	INFO	[python-pkg] Detecting vulnerabilities...
+2026-11-25T19:47:09Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
 
 Report Summary
 
@@ -139,15 +139,15 @@ Legend:
 
 ##[endgroup]
 ##[group]trivy tracker-backup:ci (built by this project: gate, CD-15)
-2026-11-25T19:08:29Z	INFO	[vuln] Vulnerability scanning is enabled
-2026-11-25T19:08:29Z	INFO	[secret] Secret scanning is enabled
-2026-11-25T19:08:29Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
-2026-11-25T19:08:29Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
-2026-11-25T19:08:29Z	INFO	Detected OS	family="ubuntu" version="24.04"
-2026-11-25T19:08:29Z	INFO	[ubuntu] Detecting vulnerabilities...	os_version="24.04" pkg_num=151
-2026-11-25T19:08:29Z	INFO	Number of language-specific files	num=3
-2026-11-25T19:08:29Z	INFO	[gobinary] Detecting vulnerabilities...
-2026-11-25T19:08:29Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+2026-11-25T19:47:17Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-25T19:47:17Z	INFO	[secret] Secret scanning is enabled
+2026-11-25T19:47:17Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
+2026-11-25T19:47:17Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
+2026-11-25T19:47:17Z	INFO	Detected OS	family="ubuntu" version="24.04"
+2026-11-25T19:47:17Z	INFO	[ubuntu] Detecting vulnerabilities...	os_version="24.04" pkg_num=151
+2026-11-25T19:47:17Z	INFO	Number of language-specific files	num=3
+2026-11-25T19:47:17Z	INFO	[gobinary] Detecting vulnerabilities...
+2026-11-25T19:47:17Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
 
 Report Summary
 
@@ -194,15 +194,15 @@ usr/local/bin/gosu | CVE-2026-56862 HIGH | stdlib v1.24.6 fixed in 1.25.13, 1.26
 usr/local/bin/gosu | CVE-2026-78667 HIGH | stdlib v1.24.6 fixed in 1.26.9, 1.27.2 | path: (none)
 usr/local/bin/gosu | CVE-2026-78669 HIGH | stdlib v1.24.6 fixed in 1.26.9, 1.27.2 | path: (none)
 usr/local/bin/gosu | CVE-2026-97031 HIGH | stdlib v1.24.6 fixed in 1.26.9, 1.27.2 | path: (none)
-2026-11-25T19:08:29Z	INFO	[vuln] Vulnerability scanning is enabled
-2026-11-25T19:08:29Z	INFO	[secret] Secret scanning is enabled
-2026-11-25T19:08:29Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
-2026-11-25T19:08:29Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
-2026-11-25T19:08:29Z	INFO	Detected OS	family="ubuntu" version="24.04"
-2026-11-25T19:08:29Z	INFO	[ubuntu] Detecting vulnerabilities...	os_version="24.04" pkg_num=141
-2026-11-25T19:08:29Z	INFO	Number of language-specific files	num=1
-2026-11-25T19:08:29Z	INFO	[gobinary] Detecting vulnerabilities...
-2026-11-25T19:08:29Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+2026-11-25T19:47:17Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-25T19:47:17Z	INFO	[secret] Secret scanning is enabled
+2026-11-25T19:47:17Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
+2026-11-25T19:47:17Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
+2026-11-25T19:47:17Z	INFO	Detected OS	family="ubuntu" version="24.04"
+2026-11-25T19:47:17Z	INFO	[ubuntu] Detecting vulnerabilities...	os_version="24.04" pkg_num=141
+2026-11-25T19:47:17Z	INFO	Number of language-specific files	num=1
+2026-11-25T19:47:17Z	INFO	[gobinary] Detecting vulnerabilities...
+2026-11-25T19:47:17Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
 
 Report Summary
 
@@ -344,15 +344,15 @@ Total: 26 (HIGH: 25, CRITICAL: 1)
 ##[endgroup]
 ##[group]trivy caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b (upstream, report only, CD-18)
 usr/bin/caddy | CVE-2026-78661 HIGH | golang.org/x/net v0.60.0 fixed in 0.62.0 | path: (none)
-2026-11-25T19:08:30Z	INFO	[vuln] Vulnerability scanning is enabled
-2026-11-25T19:08:30Z	INFO	[secret] Secret scanning is enabled
-2026-11-25T19:08:30Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
-2026-11-25T19:08:30Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
-2026-11-25T19:08:30Z	INFO	Detected OS	family="alpine" version="3.24.4"
-2026-11-25T19:08:30Z	INFO	[alpine] Detecting vulnerabilities...	os_version="3.24" repository="3.24" pkg_num=32
-2026-11-25T19:08:30Z	INFO	Number of language-specific files	num=1
-2026-11-25T19:08:30Z	INFO	[gobinary] Detecting vulnerabilities...
-2026-11-25T19:08:30Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+2026-11-25T19:47:18Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-25T19:47:18Z	INFO	[secret] Secret scanning is enabled
+2026-11-25T19:47:18Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
+2026-11-25T19:47:18Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
+2026-11-25T19:47:18Z	INFO	Detected OS	family="alpine" version="3.24.4"
+2026-11-25T19:47:18Z	INFO	[alpine] Detecting vulnerabilities...	os_version="3.24" repository="3.24" pkg_num=32
+2026-11-25T19:47:18Z	INFO	Number of language-specific files	num=1
+2026-11-25T19:47:18Z	INFO	[gobinary] Detecting vulnerabilities...
+2026-11-25T19:47:18Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
 
 Report Summary
 
@@ -394,7 +394,7 @@ Post job cleanup.
 Post job cleanup.
 [command]/usr/bin/git version
 git version 2.56.1
-Temporarily overriding HOME='/home/runner/work/_temp/f441ab8c-a45a-441e-a6cb-f24a57dc7db6' before making global git config changes
+Temporarily overriding HOME='/home/runner/work/_temp/2f942a23-eff0-445c-9bb1-e50c61758300' before making global git config changes
 Adding repository directory to the temporary git global config as a safe directory
 [command]/usr/bin/git config --global --add safe.directory /home/runner/work/r0-pilot-requirements-tracker/r0-pilot-requirements-tracker
 Removing SSH command configuration

@@ -1,6 +1,6 @@
 # Check: shellcheck
 # Command: shellcheck src/deploy/*.sh src/deploy/db/init/*.sh (extra, not a profile command)
-# Where: GitHub Actions CI (CD-01), run 45681558575 on commit d65bedc, job 'checks'
+# Where: GitHub Actions CI (CD-01), run 45687913071 on commit c9fcc18, job 'checks'
 # Result of the run: success
 
 ##[group]Run set -euo pipefail
