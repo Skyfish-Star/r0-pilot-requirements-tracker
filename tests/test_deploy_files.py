@@ -299,7 +299,7 @@ def test_every_base_image_is_pinned_by_tag_and_digest_and_every_download_by_chec
     ):
         assert re.fullmatch(r"[\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}", compose_image)
     adds = re.findall(r"^ADD (?:[^\n]*\\\n {4})*[^\n]*", dockerfile, re.M)
-    assert len(adds) == 3
+    assert len(adds) == 2  # age is built from source (CD-18), not downloaded
     for add in adds:
         assert re.search(r"--checksum=sha256:[0-9a-f]{64}", add), add
         assert "https://github.com/" in add
@@ -345,6 +345,24 @@ def test_the_runtime_images_carry_no_pip_setuptools_or_bundled_wheels() -> None:
         assert not re.search(
             r"^\s*(import|from) (pip|setuptools|pkg_resources|ensurepip)", text, re.M
         ), source
+
+
+def test_the_backup_image_has_no_gosu_and_age_is_built_from_source_by_a_pinned_go_image() -> None:
+    dockerfile = (ROOT / "Dockerfile").read_text("utf-8")
+    stages = re.split(r"^FROM ", dockerfile, flags=re.M)[1:]
+    by_name = {m.group(1): s for s in stages if (m := re.search(r" AS (\S+)", s.splitlines()[0]))}
+    backup = by_name["backup"]
+    assert "rm -f /usr/local/bin/gosu" in backup
+    assert "build-age" in backup and "COPY --from=build-age" in backup
+    go_stage = by_name["build-age"]
+    assert re.match(r"golang:1\.27\.(\d+)-bookworm@sha256:[0-9a-f]{64} ", go_stage)
+    assert int(re.match(r"golang:1\.27\.(\d+)", go_stage).group(1)) >= 3  # stdlib fixes of 1.27.3
+    assert "CGO_ENABLED=0" in go_stage and "-trimpath" in go_stage
+    assert "go install filippo.io/age/cmd/age@v1.3.2" in go_stage
+    assert "go install filippo.io/age/cmd/age-keygen@v1.3.2" in go_stage
+    assert "FiloSottile/age/releases" not in dockerfile, "no release binary of age"
+    for script in ("entrypoint.sh", "backup-start.sh"):
+        assert "gosu" not in (DEPLOY / script).read_text("utf-8")
 
 
 def test_the_build_context_is_the_src_folder_and_no_secret_is_copied_into_an_image() -> None:

@@ -37,18 +37,23 @@ RUN python -m venv /opt/venv
 COPY deploy/lock/worker.txt /tmp/lock/worker.txt
 RUN /opt/venv/bin/pip install --no-cache-dir --require-hashes --no-deps -r /tmp/lock/worker.txt
 
+# age 1.3.2 built from source with a Go release that has the standard library fixes the scan asks
+# for (the published age binaries are built with Go 1.27.0, CD-18). go install takes the module at
+# the fixed version and checks every module against the Go checksum database (go.sum). Static, no cgo.
+# Image digest: Docker Hub, library/golang, tag 1.27.4-bookworm, index digest read on 2026-11-25.
+FROM golang:1.27.4-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34 AS build-age
+ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOBIN=/out/bin GOFLAGS=-trimpath
+RUN go install filippo.io/age/cmd/age@v1.3.2 && go install filippo.io/age/cmd/age-keygen@v1.3.2
+
 # Download stage for the backup image: version-pinned, checksum-checked, nothing else is kept.
 FROM python-base AS fetch-tools
-ADD --checksum=sha256:cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10 \
-    https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz /tmp/age.tar.gz
 ADD --checksum=sha256:9a599b48ba6eb7b1e80f12f36b94ceca7c00b7a5173c95c3efc88d9822957e73 \
     https://github.com/jedisct1/minisign/releases/download/0.12/minisign-0.12-linux.tar.gz /tmp/minisign.tar.gz
 ADD --checksum=sha256:cc232108374e8e2b537045f2d5eaa1229f619db314c3ba6a14d38b35dc0aa123 --chmod=0755 \
     https://github.com/aptible/supercronic/releases/download/v0.2.51/supercronic-linux-amd64 /out/bin/supercronic
 RUN mkdir -p /out/bin \
-    && tar -xzf /tmp/age.tar.gz -C /out/bin --strip-components=1 age/age age/age-keygen \
     && tar -xzf /tmp/minisign.tar.gz -C /out/bin --strip-components=2 minisign-linux/x86_64/minisign \
-    && chmod 0755 /out/bin/age /out/bin/age-keygen /out/bin/minisign
+    && chmod 0755 /out/bin/minisign
 
 # ---------------------------------------------------------------------------------------------
 # app: gunicorn (default command), migrate, maintenance (supercronic) and operator commands.
@@ -121,8 +126,10 @@ FROM mariadb:11.4.13@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a6275
 # hadolint ignore=DL3008
 RUN apt-get update \
     && apt-get install -y --no-install-recommends python3 \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -f /usr/local/bin/gosu
 COPY --from=fetch-tools /out/bin/ /usr/local/bin/
+COPY --from=build-age /out/bin/age /out/bin/age-keygen /usr/local/bin/
 COPY --chmod=0755 deploy/entrypoint.sh deploy/backup-start.sh /deploy/
 COPY deploy/backup_job.py deploy/healthcheck.py deploy/proccheck.py /deploy/
 COPY deploy/backup.crontab /deploy/backup.crontab
