@@ -28,12 +28,15 @@ INSTALLED_APPS = [
 # Order matters. The header middleware is outermost so that every response, including the
 # 400 for a bad Host and the static files of WhiteNoise, carries the fixed headers (API-002).
 # Sessions come before the absolute-timeout and rate-limit middleware, which read the session
-# row. ``SessionUserMiddleware`` and ``ForcedStateMiddleware`` (INC-03) follow the rate limiter;
-# the restore gate (INC-13) goes in front of them.
+# row. ``SessionUserMiddleware`` and ``ForcedStateMiddleware`` (INC-03) follow the rate limiter.
+# The restore gate (INC-13, MOD-001) is right after ``SecurityMiddleware`` and in front of
+# everything else, WhiteNoise included, so a closed gate answers 503 on every route before any
+# session, user or view is touched (only ``/healthz`` is answered earlier, by the WSGI wrapper).
 # The deny-by-default check runs last because it needs the resolved view (SEC-023).
 MIDDLEWARE = [
     "tracker.middleware.SecurityHeadersMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "tracker.restore_gate.RestoreGateMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "sessions_app.middleware.AbsoluteTimeoutMiddleware",
@@ -61,6 +64,7 @@ TEMPLATES: list[dict[str, Any]] = [
                 "django.template.context_processors.request",
                 "accounts.context.account_menu",
                 "accounts.context.notice",
+                "opsmgmt.context.backup_banner",
             ],
         },
     },
@@ -83,6 +87,13 @@ TRACKER_LEDGER_PATH = "/ledger/anonymisations.jsonl"
 TRACKER_ATTACHMENT_ROOT = "/data/attachments"
 TRACKER_IMGWORKER_SOCKET = "/imgsock/imgworker.sock"
 TRACKER_UPLOAD_LOCK_DIR = ""
+
+# The volume ``backup_status`` as the app mounts it, read-only (API-032, MOD-011): the file
+# ``backup.json`` that the backup job writes. ``TRACKER_RESTORE_CHECKS`` switches the detector and
+# the ledger reconciliation that the restore gate runs at start-up and every five minutes; the
+# production settings never change it, only ``settings_test`` turns it off.
+TRACKER_BACKUP_STATUS_PATH = "/backup_status/backup.json"
+TRACKER_RESTORE_CHECKS = True
 
 # The volume ``proxy_logs`` as the maintenance container mounts it (``purge_proxy_logs``, MOD-013).
 TRACKER_PROXY_LOG_DIR = "/var/log/caddy"

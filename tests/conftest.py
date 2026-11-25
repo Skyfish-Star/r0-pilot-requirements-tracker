@@ -19,7 +19,7 @@ from django.conf import settings
 from dbguard import check_reset_allowed
 
 # Fixtures of the support modules that tests need by name.
-pytest_plugins = ["maintenance_support"]
+pytest_plugins = ["maintenance_support", "ops_support"]
 
 SCHEMAS = ("tracker_ops", "tracker_audit")
 
@@ -76,6 +76,11 @@ def _wipe_ops_tables() -> None:
         cursor.execute("DELETE FROM `recovery_code`")
         for table in _OPS_TABLES:
             cursor.execute(f"DELETE FROM {table}")  # noqa: S608 - fixed names, test database
+    # ``ops_state`` is not emptied: an empty table closes the restore gate for every later test
+    # (fail closed). It goes back to the three rows ``opsmgmt.0001_initial`` seeds.
+    from ops_support import reset_ops_state
+
+    reset_ops_state()
 
 
 @pytest.fixture
@@ -118,3 +123,16 @@ def breach(monkeypatch: pytest.MonkeyPatch) -> Any:
     service = FakeBreachService()
     monkeypatch.setattr(passwords, "HTTPSConnection", service.connection_class())
     return service
+
+
+@pytest.fixture(autouse=True)
+def _gate_needs_the_database(request: pytest.FixtureRequest, settings: Any) -> None:
+    """Tests that carry no ``db`` marker cannot read ``ops_state``, so they run without the gate.
+
+    The restore gate reads the table on every request (MOD-001). A test that sends a request but
+    may not touch the database (the error-page and header smoke tests) would otherwise fail on the
+    first request. Every test that does use the database carries ``db`` and runs with the real
+    gate and the seeded ``ops_state`` rows.
+    """
+    if request.node.get_closest_marker("db") is None:
+        settings.MIDDLEWARE = [m for m in settings.MIDDLEWARE if "RestoreGate" not in m]

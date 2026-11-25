@@ -24,6 +24,11 @@ SECRET_KEY = secrets.token_urlsafe(64)
 TRACKER_ENCRYPTION_KEYS = (Fernet.generate_key().decode(),)
 TRACKER_RECOVERY_KEYS = (secrets.token_urlsafe(32),)
 ALLOWED_HOSTS = ["testserver"]
+# The restore gate still reads ``ops_state`` on every request, but the detector and the ledger
+# reconciliation it would run at the first request and every five minutes are off: the tests that
+# cover them call them directly (or switch this on with the clock under their control), so one
+# test cannot close the gate for the next.
+TRACKER_RESTORE_CHECKS = False
 # Serve the app's own static folder directly; no collectstatic step is needed in tests.
 STATIC_ROOT = BASE_DIR / "static_client" / "static"
 

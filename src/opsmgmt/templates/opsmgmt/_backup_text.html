@@ -1,0 +1,1 @@
+{% if notice.timed %}{{ notice.timed.before }}<time datetime="{{ notice.timed.iso }}">{{ notice.timed.utc }}</time>{{ notice.timed.between }}{{ notice.timed.utc }}{{ notice.timed.after }}{% else %}{{ notice.text }}{% endif %}

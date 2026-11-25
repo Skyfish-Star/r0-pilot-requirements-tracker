@@ -11,6 +11,7 @@ from attachments import views as attachment_views
 from audit import views as audit_views
 from items import views as item_views
 from usermgmt import actions as usermgmt_actions
+from usermgmt import status as usermgmt_status
 from usermgmt import views as usermgmt_views
 
 # Account routes (MOD-004). The URL names ``login``, ``login_code`` and ``logout`` are
@@ -62,6 +63,8 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("manage/users/", usermgmt_views.user_list, name="user_list"),
     path("manage/users/new", usermgmt_views.user_create, name="user_create"),
     path("manage/users/<int:user_id>/role", usermgmt_views.user_role, name="user_role"),
+    # Admin status screen (API-032, INC-13): backup warning and restore history.
+    path("manage/status", usermgmt_status.status_view, name="admin_status"),
     # Audit viewer (MOD-009, INC-12): Admin only, declared with the ``read_audit`` action.
     path("manage/audit", audit_views.audit_log, name="audit_log"),
     # Confirmation page and the actions (INC-06, API-025 to API-030, API-047).

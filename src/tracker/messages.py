@@ -96,6 +96,17 @@ TEXT: Final = {
     "msg.attachment_uploaded": "Attachment uploaded.",
     # INC-11. The text of the redirect notice and of the panel fragment is the same (DC-006).
     "msg.attachment_removed": "Attachment removed.",
+    # Admin status screen (INC-13, SCR-015, UC-028). `{local_time}` and `{utc_time}` are filled by
+    # the template around a `<time>` element (``opsmgmt.banner``), never from the request. The
+    # two `none recorded` texts are the second form of `msg.restore_last` and `msg.detect_last`.
+    "msg.backup_warning": (
+        "Warning: the last successful backup was on {local_time} (UTC {utc_time})."
+    ),
+    "msg.backup_none": "Warning: no successful backup has been recorded.",
+    "msg.restore_last": "Last restore: {local_time} (UTC {utc_time})",
+    "msg.restore_last_none": "Last restore: none recorded",
+    "msg.detect_last": "Last automatic detection: {local_time} (UTC {utc_time})",
+    "msg.detect_last_none": "Last automatic detection: none recorded",
 }
 
 

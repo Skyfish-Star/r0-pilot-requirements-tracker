@@ -21,6 +21,7 @@
       {% if account.items_url %}<a class="nav-link" href="{{ account.items_url }}">Items</a><a class="nav-link" href="{{ account.capture_url }}">Capture item</a>{% endif %}
       {% if account.users_url %}<a class="nav-link" href="{{ account.users_url }}">Users</a>{% endif %}
       {% if account.audit_url %}<a class="nav-link" href="{{ account.audit_url }}">Audit log</a>{% endif %}
+      {% if account.status_url %}<a class="nav-link" href="{{ account.status_url }}">Status</a>{% endif %}
       {% if account %}
       <details class="account-menu ms-auto">
         <summary>{{ account.display_name }}</summary>
@@ -36,6 +37,7 @@
       {% endif %}
     </div>
   </header>
+  {% block banner %}{% if backup_banner %}<div class="alert alert-warning container" role="status">{% include "opsmgmt/_backup_text.html" with notice=backup_banner %}</div>{% endif %}{% endblock %}
   <main id="main" class="container py-4" tabindex="-1">
     {% block notice %}{% include "_notice.html" %}{% endblock %}
     {% block content %}{% endblock %}

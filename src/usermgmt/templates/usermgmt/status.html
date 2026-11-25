@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load itemtags %}
+{% block title %}Status{% endblock %}
+{% block banner %}{% endblock %}
+{% block content %}
+  <h1 class="h3">Status</h1>
+  <h2 class="h5">Backup</h2>
+  {% if backup %}
+  <p class="alert alert-warning" role="status">{% include "opsmgmt/_backup_text.html" with notice=backup %}</p>
+  {% elif last_success %}
+  <p>Last successful backup: <time datetime="{{ last_success|utc_iso }}">{{ last_success|utc_text }}</time> (UTC {{ last_success|utc_text }})</p>
+  {% endif %}
+  <h2 class="h5">Restore</h2>
+  <p id="restore-last">{% include "opsmgmt/_backup_text.html" with notice=restore_last %}</p>
+  <p id="detect-last">{% include "opsmgmt/_backup_text.html" with notice=detect_last %}</p>
+{% endblock %}

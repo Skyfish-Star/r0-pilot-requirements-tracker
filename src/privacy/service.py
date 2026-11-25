@@ -6,7 +6,7 @@ password hash, TOTP secrets, recovery codes, pending logins and sessions are del
 the disabled flag stay, the flag ``anonymised`` is set and one audit entry names the internal ID.
 After the commit one ledger line is appended (``transaction.on_commit``). A failure to write that
 line is logged and never raised: the account is anonymised already, and the start-up
-reconciliation of INC-13 appends a line that is missing (SEC-093).
+reconciliation (``ledger.reconcile_on_start``) appends a line that is missing (SEC-093).
 
 Items keep their reporter and assignee keys, so they now show the placeholder (REQ-044).
 """
@@ -33,8 +33,12 @@ def _append_to_ledger(user_id: int) -> None:
         logger.error("anonymisation ledger line could not be written", extra={"user_id": user_id})
 
 
-def anonymise(user: User, actor: Any) -> None:
-    """Anonymise a disabled account that is not yet anonymised; raise ``ValueError`` otherwise."""
+def anonymise(user: User, actor: Any, *, append_to_ledger: bool = True) -> None:
+    """Anonymise a disabled account that is not yet anonymised; raise ``ValueError`` otherwise.
+
+    ``post_restore`` passes ``append_to_ledger=False`` when it applies a line that the ledger
+    already holds, so the ledger does not get a second line for the same account.
+    """
     if user.anonymised or user.is_enabled:
         raise ValueError("only a disabled account that is not anonymised can be anonymised")
     user_id = int(user.pk)
@@ -55,4 +59,5 @@ def anonymise(user: User, actor: Any) -> None:
     PendingLogin.objects.filter(user_id=user_id).delete()
     revoke_all(user)
     audit.record("anonymise", actor, ("user", user_id))
-    transaction.on_commit(lambda: _append_to_ledger(user_id))
+    if append_to_ledger:
+        transaction.on_commit(lambda: _append_to_ledger(user_id))
