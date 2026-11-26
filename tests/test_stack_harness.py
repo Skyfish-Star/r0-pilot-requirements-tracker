@@ -23,6 +23,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
+import pyotp
 import pytest
 import yaml
 
@@ -113,7 +114,7 @@ def test_the_compose_override_changes_only_the_caddyfile_mount_of_the_proxy() ->
     assert "/etc/caddy/Caddyfile" in targets  # the override replaces this mount and no other
 
 
-@pytest.mark.parametrize("name", ["start_stack.sh", "seed_stack.sh"])
+@pytest.mark.parametrize("name", ["start_stack.sh", "seed_stack.sh", "dast_stack.sh"])
 def test_the_stack_scripts_have_strict_mode_and_valid_syntax(name: str) -> None:
     text = (SCRIPTS / name).read_text("utf-8")
     assert text.startswith("#!/bin/bash\n") and "\nset -euo pipefail\n" in text
@@ -253,3 +254,116 @@ def test_the_client_keeps_cookies_origin_forms_and_files() -> None:
     assert (
         json.dumps(Echo.seen[0]["headers"].get("Cookie")) == "null"
     )  # nothing before the first reply
+
+
+# --- the DAST runs (phase 5, batch 7, VD-05) -----------------------------------------------------
+
+
+def test_the_seed_script_makes_the_two_dast_accounts() -> None:
+    text = (SCRIPTS / "seed_stack.py").read_text("utf-8")
+    assert '("dast_user", "Reporter", {})' in text
+    assert '("dast_admin", "Admin", {"totp_enabled": True})' in text
+
+
+def test_the_workflow_runs_the_zap_baseline_after_the_e2e_tests_and_keeps_its_reports() -> None:
+    stack = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text("utf-8"))["jobs"][
+        "stack"
+    ]
+    steps = stack["steps"]
+    names = [s.get("name", s.get("uses", "")) for s in steps]
+    (dast,) = [s for s in steps if s.get("id") == "dast"]
+    assert "dast_stack.sh" in dast["run"] and "continue-on-error" not in dast
+    assert "!cancelled()" in dast["if"] and "steps.start.conclusion" in dast["if"]
+    assert names.index(next(n for n in names if "End-to-end" in n)) < names.index(dast["name"])
+    (upload,) = [s for s in steps if s.get("with", {}).get("name") == "dast-reports"]
+    assert "!cancelled()" in upload["if"] and "steps.start.conclusion" in upload["if"]
+    assert upload["with"]["path"] == "${{ runner.temp }}/dast"
+    assert names.index(dast["name"]) < steps.index(upload) <= len(steps)
+
+
+def test_the_dast_script_pins_the_image_scans_passively_and_never_shows_the_cookie() -> None:
+    text = (SCRIPTS / "dast_stack.sh").read_text("utf-8")
+    assert re.search(r"^zap_image=ghcr\.io/zaproxy/zaproxy@sha256:[0-9a-f]{64}$", text, re.M)
+    assert text.count("zap-baseline.py") >= 2 and "zap-full-scan" not in text
+    assert "zap-api-scan" not in text
+    assert "--network host" in text
+    assert "set -x" not in text and "xtrace" not in text
+    # The cookie is passed by name (no value on the docker command line), masked and scrubbed.
+    assert "--env DAST_COOKIE " in text and not re.search(r"--env \w+=", text)
+    assert "::add-mask::" in text and "[session]" in text
+    # Each of the three runs, in the order: no session, Reporter, Admin.
+    runs = re.findall(r"^run_zap (\S+) ", text, re.M)
+    assert runs == ["dast-unauthenticated", "dast-reporter", "dast-admin"]
+    assert 'dast_session.py" dast_user' in text and 'dast_session.py" dast_admin' in text
+    # The exit codes: 0 passes, 2 (WARN) is an annotation, everything else fails the script.
+    assert "::warning::" in text and "failed=1" in text and 'exit "$failed"' in text
+    assert "zap-rules" not in text  # no rules file: every rule stays at its default
+
+
+class FakeVisitor:
+    """A client that answers like the login of the app, and records what it was sent."""
+
+    def __init__(self, *, two_steps: bool, ok: bool = True) -> None:
+        self.two_steps, self.ok = two_steps, ok
+        self.cookies: dict[str, str] = {}
+        self.posts: list[tuple[str, dict[str, str]]] = []
+
+    def login(self, name: str, password: str) -> Any:
+        self.posts.append(("/login", {"login_name": name}))
+        if not self.ok:
+            return type("R", (), {"status": 200, "header": lambda self, n: None})()
+        where = "/login/code" if self.two_steps else "/"
+        if not self.two_steps:
+            self.cookies["__Host-sessionid"] = "session-value-one"
+        return type("R", (), {"status": 302, "header": lambda self, n: where})()
+
+    def csrf_token(self, path: str) -> str:
+        return "token"
+
+    def request(self, method: str, path: str, *, form: dict[str, str] | None = None) -> Any:
+        if method == "POST":
+            assert form is not None and path == "/login/code"
+            self.posts.append((path, {"code": form["code"]}))
+            self.cookies["__Host-sessionid"] = "session-value-two"
+            return type("R", (), {"status": 302})()
+        return type("R", (), {"status": 200})()
+
+
+def load_session() -> Any:
+    spec = importlib.util.spec_from_file_location("dast_session", SCRIPTS / "dast_session.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_dast_session_script_logs_in_and_returns_only_the_cookie(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    session = load_session()
+    secret = pyotp.random_base32()  # generated for the test
+    accounts = {
+        "dast_user": {"login": "l1", "password": "generated-1", "totp": None},
+        "dast_admin": {"login": "l2", "password": "generated-2", "totp": secret},
+    }
+    monkeypatch.setattr(session.stack, "user", lambda key: accounts[key])
+    monkeypatch.setattr(session.stack, "reset_limits", lambda: None)
+
+    plain = FakeVisitor(two_steps=False)
+    monkeypatch.setattr(session.stack, "client", lambda: plain)
+    assert session.main("dast_user") == "__Host-sessionid=session-value-one"
+    assert [path for path, _ in plain.posts] == ["/login"]  # no second step for the Reporter
+
+    admin = FakeVisitor(two_steps=True)
+    monkeypatch.setattr(session.stack, "client", lambda: admin)
+    assert session.main("dast_admin") == "__Host-sessionid=session-value-two"
+    code = dict(admin.posts)["/login/code"]["code"]
+    assert re.fullmatch(r"\d{6}", code)  # a TOTP code, computed from the seeded secret
+
+    refused = FakeVisitor(two_steps=False, ok=False)
+    monkeypatch.setattr(session.stack, "client", lambda: refused)
+    with pytest.raises(SystemExit) as error:
+        session.main("dast_user")
+    assert "generated-1" not in str(error.value)  # a failure never names the password
+    with pytest.raises(SystemExit):
+        session.main("somebody-else")

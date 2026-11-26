@@ -389,6 +389,23 @@ jobs:
           TRACKER_E2E_TESTS: "1"
         run: pytest tests/e2e -m e2e --browser chromium --browser firefox --base-url "https://$TRACKER_PUBLIC_HOST:8443" --screenshot only-on-failure --output "$RUNNER_TEMP/e2e-results" --no-cov -p no:cacheprovider
 
+      # Phase 5, batch 7 (VD-05): ZAP baseline scans of the stack, passive rules only, one without a
+      # session and two with the session of a seeded Reporter and of a seeded Admin. The script
+      # fails on a FAIL rule or a ZAP error; WARN rules are annotations, triaged in the validation
+      # report. The image is pinned by digest inside the script.
+      - name: DAST (ZAP baseline, passive; VD-05)
+        id: dast
+        if: ${{ !cancelled() && steps.start.conclusion == 'success' }}
+        run: bash .github/scripts/dast_stack.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.start.conclusion == 'success' }}
+        with:
+          name: dast-reports
+          path: ${{ runner.temp }}/dast
+          retention-days: 14
+          if-no-files-found: warn
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

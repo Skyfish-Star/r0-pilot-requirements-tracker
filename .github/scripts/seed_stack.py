@@ -59,6 +59,10 @@ for key, role, extra in (
     ("tri_e2e", "Triager", {}),
     ("rep_e2e", "Reporter", {}),
     ("rep2_e2e", "Reporter", {}),
+    # The DAST runs (ZAP baseline, VD-05) sign in as these two and nothing else uses them: a
+    # Reporter without a second step, and an Admin with TOTP for the admin pages.
+    ("dast_user", "Reporter", {}),
+    ("dast_admin", "Admin", {"totp_enabled": True}),
 ):
     objects[key], users[key] = make_user(key, role, **extra)
 

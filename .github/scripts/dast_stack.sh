@@ -1,0 +1,118 @@
+#!/bin/bash
+# DAST of the CI stack: ZAP baseline scans, passive only (phase 5, VD-05).
+#
+#   dast_stack.sh
+#
+# Needs, in the environment (the workflow sets them): RUNNER_TEMP, TRACKER_STACK_DIR (the CA root
+# and the seed), TRACKER_PUBLIC_HOST. Three runs of zap-baseline.py against the proxy, each with
+# the spider and the passive rules only (the baseline script sends no attack traffic):
+#   dast-unauthenticated  no session
+#   dast-reporter         the session of the seeded Reporter dast_user (item list, item pages,
+#                         account pages)
+#   dast-admin            the session of the seeded Admin dast_admin, which has TOTP (the admin
+#                         pages)
+# The sessions come from dast_session.py (the real login). A session cookie is passed to ZAP in an
+# environment variable that is named, never valued, on the docker command line; it is masked in
+# the workflow log and replaced by [session] in every line and report file that is kept.
+# The internal CA of the CI stack is trusted by ZAP through a truststore that holds only that CA
+# and exists for this run (VD-02); nothing is switched off.
+# Reports go to $RUNNER_TEMP/dast. ZAP exit codes: 0 pass, 1 a FAIL rule, 2 only WARN rules,
+# 3 any other failure. A WARN is printed as a workflow warning and triaged in the validation
+# report; a FAIL or a ZAP error fails this script (after all three runs are done).
+set -euo pipefail
+
+: "${RUNNER_TEMP:?set RUNNER_TEMP}"
+: "${TRACKER_STACK_DIR:?set TRACKER_STACK_DIR}"
+: "${TRACKER_PUBLIC_HOST:?set TRACKER_PUBLIC_HOST}"
+
+# The image is pinned by the digest of the tag "stable" (a multi-architecture index), read from the
+# GitHub container registry on 2026-11-26. Change it by a reviewed commit only.
+zap_image=ghcr.io/zaproxy/zaproxy@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af
+
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+base="https://${TRACKER_PUBLIC_HOST}:8443"
+dast="$RUNNER_TEMP/dast"
+trust="$RUNNER_TEMP/dast-trust"
+mkdir -p "$dast" "$trust"
+chmod 0777 "$dast" # the scanner runs as another user and writes its reports here
+
+# A truststore with the CI root alone, for the JVM of ZAP. Its password is generated and unused by
+# the scanner (a trust store can be read without it).
+store_pass=$(openssl rand -hex 16)
+printf '::add-mask::%s\n' "$store_pass"
+rm -f "$trust/ca.p12"
+if command -v keytool >/dev/null 2>&1; then
+    keytool -importcert -noprompt -alias tracker-ci -file "$TRACKER_STACK_DIR/ca.pem" \
+        -keystore "$trust/ca.p12" -storetype PKCS12 -storepass "$store_pass" >/dev/null
+else
+    docker run --rm --entrypoint keytool -v "$TRACKER_STACK_DIR:/ca:ro" -v "$trust:/trust" \
+        "$zap_image" -importcert -noprompt -alias tracker-ci -file /ca/ca.pem \
+        -keystore /trust/ca.p12 -storetype PKCS12 -storepass "$store_pass" >/dev/null
+fi
+chmod 0755 "$trust"
+chmod 0644 "$trust/ca.p12"
+export JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStore=/trust/ca.p12 -Djavax.net.ssl.trustStoreType=PKCS12"
+
+docker pull --quiet "$zap_image" >/dev/null
+printf 'ZAP image: %s\n' "$zap_image"
+
+failed=0
+
+# Replace the session value by [session] (nothing when there is no session).
+scrub() {
+    if [ -n "$1" ]; then sed -u "s/$1/[session]/g"; else cat; fi
+}
+scrub_file() {
+    if [ -n "$2" ]; then sed -i "s/$2/[session]/g" "$1"; fi
+}
+
+# run_zap NAME TARGET [COOKIE]: one baseline run. The cookie, if any, is replaced into every
+# request as the Cookie header through the ZAP replacer; it stays in the DAST_COOKIE variable.
+run_zap() {
+    local name=$1 target=$2 cookie=${3:-} code=0 value=""
+    if [ -n "$cookie" ]; then
+        value=${cookie#*=}
+        printf '::add-mask::%s\n' "$value"
+    fi
+    export DAST_COOKIE=$cookie
+    printf '== %s: %s\n' "$name" "$target"
+    # The shell inside the container builds the -z option, so the value is in no docker argument.
+    set +e
+    # The single quotes keep $0, $1 and $DAST_COOKIE for the shell inside the container.
+    # shellcheck disable=SC2016
+    docker run --rm --network host --env JAVA_TOOL_OPTIONS --env DAST_COOKIE \
+        --volume "$dast:/zap/wrk:rw" --volume "$trust:/trust:ro" \
+        "$zap_image" sh -c '
+            if [ -n "$DAST_COOKIE" ]; then
+                zap-baseline.py -t "$0" -r "$1.html" -J "$1.json" -m 3 \
+                    -z "-config replacer.full_list(0).description=session -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Cookie -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=$DAST_COOKIE"
+            else
+                zap-baseline.py -t "$0" -r "$1.html" -J "$1.json" -m 3
+            fi' "$target" "$name" 2>&1 | scrub "$value" | tee "$dast/$name.txt"
+    code=${PIPESTATUS[0]}
+    set -e
+    export DAST_COOKIE=
+    for file in "$dast/$name".*; do
+        if [ -f "$file" ]; then scrub_file "$file" "$value"; fi
+    done
+    case "$code" in
+    0) printf 'ZAP %s: pass\n' "$name" ;;
+    2) printf '::warning::ZAP %s: WARN rules fired; triage them in the validation report\n' "$name" ;;
+    *)
+        printf '::error::ZAP %s: exit code %s\n' "$name" "$code"
+        failed=1
+        ;;
+    esac
+}
+
+run_zap dast-unauthenticated "$base/"
+
+cookie=$(python "$root/.github/scripts/dast_session.py" dast_user)
+run_zap dast-reporter "$base/items/" "$cookie"
+
+cookie=$(python "$root/.github/scripts/dast_session.py" dast_admin)
+run_zap dast-admin "$base/manage/users/" "$cookie"
+cookie=
+
+ls -l "$dast"
+exit "$failed"
