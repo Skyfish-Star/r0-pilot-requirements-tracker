@@ -114,7 +114,9 @@ def test_the_compose_override_changes_only_the_caddyfile_mount_of_the_proxy() ->
     assert "/etc/caddy/Caddyfile" in targets  # the override replaces this mount and no other
 
 
-@pytest.mark.parametrize("name", ["start_stack.sh", "seed_stack.sh", "dast_stack.sh"])
+@pytest.mark.parametrize(
+    "name", ["start_stack.sh", "seed_stack.sh", "dast_stack.sh", "uat_stack.sh"]
+)
 def test_the_stack_scripts_have_strict_mode_and_valid_syntax(name: str) -> None:
     text = (SCRIPTS / name).read_text("utf-8")
     assert text.startswith("#!/bin/bash\n") and "\nset -euo pipefail\n" in text
@@ -382,3 +384,102 @@ def test_the_stack_host_has_a_dot_and_resolves_to_the_runner() -> None:
     assert '--add-host "$TRACKER_PUBLIC_HOST:127.0.0.1"' in dast
     for step in stack["steps"]:  # no step builds an address from a bare "localhost"
         assert "https://localhost" not in str(step.get("run", ""))
+
+
+# --- the Codespace of the UAT run (phase 5, VD-01) -----------------------------------------------
+
+
+def strip_jsonc(text: str) -> str:
+    """The text of a JSON file with // comments, which devcontainer.json allows, taken out. A
+    // inside a string (a URL) stays."""
+    out: list[str] = []
+    in_string = escaped = False
+    i = 0
+    while i < len(text):
+        char = text[i]
+        if in_string:
+            out.append(char)
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+        elif char == '"':
+            in_string = True
+            out.append(char)
+        elif text.startswith("//", i):
+            while i < len(text) and text[i] != "\n":
+                i += 1
+            continue
+        else:
+            out.append(char)
+        i += 1
+    return "".join(out)
+
+
+def devcontainer() -> dict[str, Any]:
+    text = (ROOT / ".devcontainer" / "devcontainer.json").read_text("utf-8")
+    parsed: dict[str, Any] = json.loads(strip_jsonc(text))
+    return parsed
+
+
+def test_the_devcontainer_forwards_only_the_https_port_and_pins_its_parts() -> None:
+    config = devcontainer()
+    assert config["forwardPorts"] == [8443]
+    attributes = config["portsAttributes"]["8443"]
+    assert attributes["protocol"] == "https" and attributes["label"] == "Tracker (UAT)"
+    assert attributes["onAutoForward"] == "notify"
+    assert "visibility" not in attributes and "public" not in json.dumps(config["portsAttributes"])
+    assert re.search(r"@sha256:[0-9a-f]{64}$", config["image"])  # the base image has a digest
+    (feature,) = config["features"]
+    assert re.fullmatch(r"ghcr\.io/devcontainers/features/docker-in-docker:\d+\.\d+\.\d+", feature)
+    needs = config["hostRequirements"]
+    assert needs["cpus"] >= 4 and needs["memory"] == "16gb"
+    for hook, mode in (("postCreateCommand", "setup"), ("postStartCommand", "resume")):
+        assert config[hook] == f"bash .github/scripts/uat_stack.sh {mode}"
+    assert (ROOT / ".github" / "scripts" / "uat_stack.sh").is_file()
+    raw = (ROOT / ".devcontainer" / "devcontainer.json").read_text("utf-8")
+    assert "ssdlc.json" in raw and "outside the code paths" in raw  # the file says why it is there
+
+
+def test_the_uat_script_keeps_every_secret_outside_the_repository_and_shows_no_password() -> None:
+    text = (SCRIPTS / "uat_stack.sh").read_text("utf-8")
+    assert 'home_dir="$HOME/uat-stack"' in text and '"$root"/*)' in text  # the guard
+    for name in ("TRACKER_SECRETS_DIR", "TRACKER_BACKUP_DIR", "TRACKER_CI_CADDYFILE"):
+        assert re.search(rf'export {name}="\$home_dir/', text), name
+    host = '"${CODESPACE_NAME}-8443.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}"'
+    assert f"TRACKER_PUBLIC_HOST={host}" in text
+    assert "set -x" not in text and "xtrace" not in text
+    fixed = r"(?i)(password|secret|token|key)\w*\s*=\s*[\"'][A-Za-z0-9+/_-]{8,}[\"']"
+    assert not re.search(fixed, text)
+    # The temporary password lives in one variable and goes to the terminal only: no redirect of
+    # that variable into a file, no tee.
+    assert "tee " not in text and not re.search(r'"\$output"\s*>(?!&)', text)
+    assert "create_first_admin" in text and "admin.sample" in text
+    assert "--insecure" in text and "csrfmiddlewaretoken" in text  # the host name is checked
+
+
+def test_the_uat_script_refuses_a_missing_codespace_or_a_folder_inside_the_repository(
+    tmp_path: Path,
+) -> None:
+    bash = shutil.which("bash")
+    if bash is None:
+        pytest.skip("bash is not available")
+    script = str(SCRIPTS / "uat_stack.sh")
+
+    def run(*args: str, **env: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(  # noqa: S603 - fixed argv, no shell
+            [bash, script, *args], capture_output=True, text=True, check=False, env=env
+        )
+
+    assert run().returncode == 2  # no mode
+    outside = run("setup", HOME=str(tmp_path), PATH="/usr/bin:/bin")
+    assert outside.returncode != 0 and "CODESPACE_NAME" in outside.stderr
+    codespace = {
+        "CODESPACE_NAME": "example-codespace",
+        "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN": "app.github.dev",
+        "PATH": "/usr/bin:/bin",
+    }
+    inside = run("setup", HOME=str(ROOT / ".devcontainer"), **codespace)
+    assert inside.returncode == 2 and "inside the repository" in inside.stderr

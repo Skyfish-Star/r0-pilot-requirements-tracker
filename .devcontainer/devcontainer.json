@@ -1,0 +1,46 @@
+{
+  // The Codespace of the UAT run (VD-01). This folder is outside the code paths of ssdlc.json,
+  // like .gitignore: the coordinator owns it. A private Codespace builds the three images and
+  // runs the compose stack with throw-away secrets (.github/scripts/uat_stack.sh); the person
+  // opens the forwarded HTTPS port in a browser. Delete the Codespace after the UAT.
+  "name": "Tracker UAT stack",
+
+  // A small Debian base image, pinned by digest (read from the Microsoft registry, tag
+  // "bookworm", on 2026-11-26).
+  "image": "mcr.microsoft.com/devcontainers/base:bookworm@sha256:06701e75787b0b948709e803f95b42cabf37607b1c308c57471d6f0252149d87",
+
+  "features": {
+    // Docker inside the Codespace. Pinned to the exact version 2.17.0 of the feature (the newest
+    // 2.x tag of ghcr.io/devcontainers/features/docker-in-docker on 2026-11-26; its manifest
+    // digest is sha256:25b9f05705ffba7dbe503230ac76081419306f8c8bc88e0ce78c4ecd99a0c78c).
+    // "moby": false installs Docker CE, which Debian bookworm and later images all have.
+    "ghcr.io/devcontainers/features/docker-in-docker:2.17.0": {
+      "moby": false
+    }
+  },
+
+  // The stack's memory limits add up to about 5 GB; the builds need more. An upload needs more
+  // than 10 GB free on the attachment volume (DC-017), so the disk matters.
+  "hostRequirements": {
+    "cpus": 4,
+    "memory": "16gb",
+    "storage": "32gb"
+  },
+
+  // Only the HTTPS port of the proxy. A forwarded port is private to the Codespace's owner unless
+  // someone makes it public, which the UAT must not do.
+  "forwardPorts": [8443],
+  "portsAttributes": {
+    "8443": {
+      "protocol": "https",
+      "label": "Tracker (UAT)",
+      "onAutoForward": "notify"
+    }
+  },
+
+  // The first start builds and starts everything and prints the first Admin's one-time password
+  // in the creation log; later starts only bring the same stack back.
+  "postCreateCommand": "bash .github/scripts/uat_stack.sh setup",
+  "postStartCommand": "bash .github/scripts/uat_stack.sh resume",
+  "waitFor": "postCreateCommand"
+}

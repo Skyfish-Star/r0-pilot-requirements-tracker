@@ -10,6 +10,8 @@ Read this before step 1.
 
 **Where the app runs.** The coordinator runs the application for you in a private test environment and gives you one start page: an HTTPS address. Open that address in your browser. It is private to your account. Nothing is installed on your computer, and the test environment and all its data are deleted after the test. Everything you create here is test data.
 
+**How the test environment is made (for the coordinator).** It is a private GitHub Codespace of the app repository: `.devcontainer/devcontainer.json` and `.github/scripts/uat_stack.sh` build and start the stack and print the first Admin's one-time password once (VD-01).
+
 **What you need.**
 - A desktop browser. Chrome, Firefox and Edge (current versions) are used for the keyboard cases. Safari is used for the last case only if you have a Mac.
 - An authenticator app on your phone (any app that makes 6-digit codes). Only the Admin account needs it.
