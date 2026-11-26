@@ -367,3 +367,18 @@ def test_the_dast_session_script_logs_in_and_returns_only_the_cookie(
     assert "generated-1" not in str(error.value)  # a failure never names the password
     with pytest.raises(SystemExit):
         session.main("somebody-else")
+
+
+def test_the_stack_host_has_a_dot_and_resolves_to_the_runner() -> None:
+    """VD-08: a TLS client sends the name (SNI) only for a name with a dot."""
+    stack = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text("utf-8"))["jobs"][
+        "stack"
+    ]
+    assert stack["env"]["TRACKER_PUBLIC_HOST"] == "tracker.localhost"
+    first = stack["steps"][0]  # before anything starts or is pulled
+    assert "/etc/hosts" in first["run"] and "$TRACKER_PUBLIC_HOST" in first["run"]
+    assert "127.0.0.1" in first["run"] and "resolved" not in first["run"]  # not the resolver
+    dast = (SCRIPTS / "dast_stack.sh").read_text("utf-8")
+    assert '--add-host "$TRACKER_PUBLIC_HOST:127.0.0.1"' in dast
+    for step in stack["steps"]:  # no step builds an address from a bare "localhost"
+        assert "https://localhost" not in str(step.get("run", ""))

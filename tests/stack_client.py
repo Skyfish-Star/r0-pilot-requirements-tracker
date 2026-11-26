@@ -60,7 +60,7 @@ class Client:
     def __init__(
         self,
         *,
-        host: str = "localhost",
+        host: str = "tracker.localhost",
         port: int = 8443,
         scheme: str = "https",
         cafile: str | None = None,

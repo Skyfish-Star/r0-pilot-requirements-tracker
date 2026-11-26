@@ -717,8 +717,9 @@ def test_a_forged_forwarded_header_is_ignored_through_the_proxy() -> None:
     base = len(audit_addresses())  # failures of earlier tests stay in the audit log
     # 1. Ten failed logins straight at the app (the peer is not the proxy) with a forged header.
     direct = stack.run_python_in_app(
-        "c = Client(scheme='http', host='127.0.0.1', port=8000, host_header='localhost',\n"
-        "           origin='https://localhost',\n"
+        f"c = Client(scheme='http', host='127.0.0.1', port=8000,\n"
+        f"           host_header='{stack.public_host()}',\n"
+        f"           origin='https://{stack.public_host()}',\n"
         "           extra_headers={'X-Forwarded-Proto': 'https',\n"
         f"                          'X-Forwarded-For': '{forged}'}})\n"
         "print('DIRECT', [c.login(f'nobody-{n}', 'wrong-value').status for n in range(10)])\n"
@@ -739,8 +740,9 @@ def test_a_forged_forwarded_header_is_ignored_through_the_proxy() -> None:
 
     # 3. Client Y, another container on the edge network, is not throttled and logs in.
     other = stack.run_python_on_edge(
-        f"c = Client(host='localhost', port=8443, connect_to='{EDGE_ADDRESS}', cafile='/ca.pem',\n"
-        "           origin='https://localhost:8443')\n"
+        f"c = Client(host='{stack.public_host()}', port=8443, connect_to='{EDGE_ADDRESS}',\n"
+        "           cafile='/ca.pem',\n"
+        f"           origin='https://{stack.public_host()}:8443')\n"
         f"r = c.login({rep['login']!r}, {rep['password']!r})\n"
         "print('Y', r.status, r.header('Location'))\n"
     )

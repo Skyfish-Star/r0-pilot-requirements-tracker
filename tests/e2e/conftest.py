@@ -27,7 +27,7 @@ def base_url(pytestconfig: pytest.Config) -> str:
 
 @pytest.fixture(scope="session")
 def browser_context_args(browser_context_args: dict[str, Any]) -> dict[str, Any]:
-    """The stack's certificate comes from Caddy's internal CA: trusted for localhost in CI only."""
+    """The stack's certificate comes from Caddy's internal CA: trusted for the CI host name only."""
     return {**browser_context_args, "ignore_https_errors": True}
 
 

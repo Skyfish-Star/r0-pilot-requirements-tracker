@@ -27,7 +27,7 @@ def stack_dir() -> Path:
 
 
 def public_host() -> str:
-    return os.environ.get("TRACKER_PUBLIC_HOST", "localhost")
+    return os.environ.get("TRACKER_PUBLIC_HOST", "tracker.localhost")
 
 
 def release() -> str:

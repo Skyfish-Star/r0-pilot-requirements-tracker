@@ -4,7 +4,7 @@
 #   start_stack.sh IMAGE_TAR_DIR
 #
 # Needs, in the environment (the workflow sets them): TRACKER_RELEASE (the image tag),
-# TRACKER_PUBLIC_HOST (localhost), TRACKER_SECRETS_DIR, TRACKER_BACKUP_DIR, TRACKER_STACK_DIR and
+# TRACKER_PUBLIC_HOST (tracker.localhost, VD-08), TRACKER_SECRETS_DIR, TRACKER_BACKUP_DIR, TRACKER_STACK_DIR and
 # TRACKER_CI_CADDYFILE. Every secret is generated for the run and lives in a folder of the runner.
 #
 # Steps: load the three image tars of the images job, make throw-away secrets (as the images job

@@ -306,9 +306,17 @@ jobs:
       contents: read
     env:
       TRACKER_RELEASE: ci
-      TRACKER_PUBLIC_HOST: localhost
+      TRACKER_PUBLIC_HOST: tracker.localhost
       TRACKER_STACK_TESTS: "1"
     steps:
+      # VD-08: the stack's public name has a dot, so every TLS client sends the name (SNI) and the
+      # proxy can pick the certificate. The name must resolve to the runner itself: a line in the
+      # hosts file, not the resolver (containers on the host network read this file too).
+      - name: Resolve the public name of the stack to the runner (VD-08)
+        run: |
+          echo "127.0.0.1 $TRACKER_PUBLIC_HOST" | sudo tee -a /etc/hosts
+          getent hosts "$TRACKER_PUBLIC_HOST"
+
       # The runner context is not available in a job-level env, so the folders under the runner's
       # temp folder are set here for all later steps.
       - name: Folders under the runner's temp folder

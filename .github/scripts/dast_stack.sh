@@ -4,7 +4,8 @@
 #   dast_stack.sh
 #
 # Needs, in the environment (the workflow sets them): RUNNER_TEMP, TRACKER_STACK_DIR (the CA root
-# and the seed), TRACKER_PUBLIC_HOST. Three runs of zap-baseline.py against the proxy, each with
+# and the seed), TRACKER_PUBLIC_HOST (tracker.localhost, VD-08: a name with a dot, so the Java
+# TLS client sends SNI; the runner's hosts file and --add-host make it resolve to the runner). Three runs of zap-baseline.py against the proxy, each with
 # the spider and the passive rules only (the baseline script sends no attack traffic):
 #   dast-unauthenticated  no session
 #   dast-reporter         the session of the seeded Reporter dast_user (item list, item pages,
@@ -80,7 +81,7 @@ run_zap() {
     set +e
     # The single quotes keep $0, $1 and $DAST_COOKIE for the shell inside the container.
     # shellcheck disable=SC2016
-    docker run --rm --network host --env JAVA_TOOL_OPTIONS --env DAST_COOKIE \
+    docker run --rm --network host --add-host "$TRACKER_PUBLIC_HOST:127.0.0.1" --env JAVA_TOOL_OPTIONS --env DAST_COOKIE \
         --volume "$dast:/zap/wrk:rw" --volume "$trust:/trust:ro" \
         "$zap_image" sh -c '
             if [ -n "$DAST_COOKIE" ]; then
