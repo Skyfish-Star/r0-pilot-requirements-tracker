@@ -174,11 +174,13 @@ if [ "${free_gb:-0}" -lt 14 ]; then
 fi
 
 # 1. The three images, built as the CI images job builds them.
+printf '\n== UAT setup step 1 of 6: build the three images\n'
 docker build --platform linux/amd64 --target app -f Dockerfile -t "tracker-app:$TRACKER_RELEASE" src
 docker build --platform linux/amd64 --target imgworker -f Dockerfile -t "tracker-imgworker:$TRACKER_RELEASE" src
 docker build --platform linux/amd64 --target backup -f Dockerfile -t "tracker-backup:$TRACKER_RELEASE" src
 
 # 2. Throw-away secrets and the backup job's keys, in the home folder.
+printf '\n== UAT setup step 2 of 6: throw-away secrets\n'
 if [ ! -s "$keys/recipient.txt" ]; then
     docker run --rm --user "$(id -u):$(id -g)" --volume "$keys:/keys" --entrypoint age-keygen \
         "tracker-backup:$TRACKER_RELEASE" -o /keys/identity.txt
@@ -189,6 +191,7 @@ fi
 sudo bash src/deploy/make_secrets.sh "$TRACKER_SECRETS_DIR" \
     --age-recipient "$keys/recipient.txt" --signing-key "$keys/backup.key"
 
+printf '\n== UAT setup step 3 of 6: the CI copy of the Caddyfile\n'
 # 3. The CI copy of the Caddyfile (internal issuer), made inside the app image so that the
 # Codespace needs no Python of its own. The copy is written outside the repository.
 # The whole repository is mounted read-only at /repo, so the script finds its own layout
@@ -197,14 +200,23 @@ docker run --rm --user "$(id -u):$(id -g)" --entrypoint python \
     --volume "$root:/repo:ro" --volume "$home_dir:/out" "tracker-app:$TRACKER_RELEASE" \
     /repo/.github/scripts/make_ci_caddyfile.py /repo/src/deploy/Caddyfile /out/Caddyfile.ci
 
-# 4. Start the stack and wait for it.
+# 4. Start the stack and wait for it. compose.yaml sets pull_policy: never (TC-185), so the two
+# upstream images are pulled first, by the exact digest references compose.yaml names, as the CI
+# stack job does. Reading them from compose.yaml keeps the two from drifting apart.
+printf '\n== UAT setup step 4 of 6: pull the upstream images and start the stack\n'
+grep -E '^[[:space:]]+image:[[:space:]]+[^ ]+@sha256:[0-9a-f]{64}[[:space:]]*$' "$root/compose.yaml" \
+    | sed -E 's/^[[:space:]]+image:[[:space:]]+//' | sort -u | while read -r upstream; do
+    docker pull "$upstream"
+done
 compose up --detach
 wait_until_healthy
 
 # 5. Checks before the hand-over.
+printf '\n== UAT setup step 5 of 6: host name and forwarding checks\n'
 check_host_name
 check_forwarding
 
+printf '\n== UAT setup step 6 of 6: the first Admin\n'
 # 6. The first Admin. The temporary password is printed once, here, and is kept nowhere.
 created=no
 if output=$(compose exec -T app python manage.py create_first_admin \
