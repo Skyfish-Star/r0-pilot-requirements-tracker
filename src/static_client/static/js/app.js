@@ -95,6 +95,8 @@
   // by item id, never by position or by the id of the button that was clicked. A key press clicks
   // the other button of the row, so the origin is recorded after that click, not by it. At the top
   // or bottom the server returns the same order with msg.rank_edge, and the same rule keeps focus.
+  // A drop restores focus only when nothing else holds it, so a late settle cannot take focus
+  // from a control the user has already moved to ("soft").
   var pendingFocus = null;
 
   function moveOrigin(button) {
@@ -105,6 +107,9 @@
 
   function restoreFocus() {
     if (!pendingFocus) { return; }
+    var active = document.activeElement;
+    if (pendingFocus.soft && active && active !== document.body &&
+        active !== document.documentElement) { return; }
     var rows = document.querySelectorAll("tr[data-item-id]");
     for (var i = 0; i < rows.length; i++) {
       if (rows[i].getAttribute("data-item-id") === pendingFocus.item) {
@@ -123,47 +128,109 @@
     if (button) { pendingFocus = moveOrigin(button); }
   });
 
-  // A keyboard move goes through HTMX only: the form's submit event is triggered with
-  // htmx.trigger, never a button click, so a form HTMX has not processed yet cannot be submitted
-  // natively (a 302 and a full reload that loses focus, D-08). While a move is in flight a further
-  // arrow key is ignored, so fast repeats cannot race the swap.
-  var moveInFlight = false;
+  // One rank request per level at a time (a keyboard move or a drop). An action that arrives while
+  // one is in flight is queued, never dropped: a small FIFO. After htmx:afterSettle of the request,
+  // focus is restored and the next action is sent against the new content, found by item id. A
+  // failed request clears the queue, so a failure cannot chain more requests. A keyboard move goes
+  // through HTMX only (htmx.trigger on the form's submit event, never a button click), so a form
+  // HTMX has not processed yet cannot be submitted natively (a 302 and a reload, D-08).
+  var rankInFlight = false;
+  var rankQueue = [];
+  var QUEUE_LIMIT = 5;
+
+  function findRow(item) {
+    var rows = document.querySelectorAll("tr[data-item-id]");
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].getAttribute("data-item-id") === item) { return rows[i]; }
+    }
+    return null;
+  }
+
+  function sendMove(action) {
+    var row = findRow(action.item);
+    var button = row && row.querySelector('button[data-move="' + action.direction + '"]');
+    if (!button || !button.form || !window.htmx) { return false; }
+    rankInFlight = true;
+    pendingFocus = { item: action.item, move: action.origin };
+    window.htmx.trigger(button.form, "submit");
+    return true;
+  }
+
+  function sendDrop(action) {
+    var source = findRow(action.item);
+    var target = findRow(action.target);
+    if (!source || !target || source === target || source.parentNode !== target.parentNode ||
+        !window.htmx) { return false; }
+    var others = Array.prototype.filter.call(
+      source.parentNode.querySelectorAll("tr[data-item-id]"),
+      function (row) { return row !== source; });
+    var position = others.indexOf(target) + (action.after ? 1 : 0) + 1;
+    rankInFlight = true;
+    pendingFocus = { item: action.item, move: "up", soft: true };
+    window.htmx.ajax("POST", "/items/" + action.item + "/rank", {
+      target: source.parentNode,
+      swap: "outerHTML",
+      values: { position: String(position), version: source.getAttribute("data-version") }
+    });
+    return true;
+  }
+
+  function sendAction(action) {
+    return action.kind === "drop" ? sendDrop(action) : sendMove(action);
+  }
+
+  function submitOrQueue(action) {
+    if (rankInFlight) {
+      if (rankQueue.length < QUEUE_LIMIT) { rankQueue.push(action); }
+      return;
+    }
+    sendAction(action);
+  }
+
+  function rankFailed() {
+    rankInFlight = false;
+    rankQueue = [];
+  }
+
+  function rankSettled() {
+    restoreFocus();
+    pendingFocus = null;
+    if (!rankInFlight) { return; }
+    rankInFlight = false;
+    while (rankQueue.length > 0) {
+      if (sendAction(rankQueue.shift())) { return; }  // a vanished row is skipped
+    }
+  }
 
   document.addEventListener("keydown", function (event) {
     if (event.key !== "ArrowUp" && event.key !== "ArrowDown") { return; }
     var button = event.target.closest ? event.target.closest("button[data-move]") : null;
     if (!button || !window.htmx) { return; }
     var row = button.closest("tr");
-    var wanted = row && row.querySelector(
-      'button[data-move="' + (event.key === "ArrowUp" ? "up" : "down") + '"]');
-    var form = wanted && wanted.form;
-    if (!form) { return; }
+    var direction = event.key === "ArrowUp" ? "up" : "down";
+    var wanted = row && row.querySelector('button[data-move="' + direction + '"]');
+    if (!wanted || !wanted.form) { return; }
     event.preventDefault();
-    if (moveInFlight || form.hasAttribute("data-submitting")) { return; }
-    moveInFlight = true;
-    pendingFocus = moveOrigin(button);
-    window.htmx.trigger(form, "submit");
+    var origin = moveOrigin(button);
+    if (!rankInFlight && wanted.form.hasAttribute("data-submitting")) { return; }
+    submitOrQueue({ kind: "move", item: origin.item, direction: direction, origin: origin.move });
   });
 
-  function moveDone() { moveInFlight = false; }
-  document.addEventListener("htmx:afterSettle", moveDone);
   document.addEventListener("htmx:afterRequest", function (event) {
-    if (!event.detail || !event.detail.successful) { moveDone(); }
+    if (!event.detail || !event.detail.successful) { rankFailed(); }
   });
-  document.addEventListener("htmx:sendError", moveDone);
-  document.addEventListener("htmx:timeout", moveDone);
+  document.addEventListener("htmx:sendError", rankFailed);
+  document.addEventListener("htmx:timeout", rankFailed);
 
   // Focus after the swap, and once more after settling (HTMX restores focus by id in between).
   document.addEventListener("htmx:afterSwap", restoreFocus);
-  document.addEventListener("htmx:afterSettle", function () {
-    restoreFocus();
-    pendingFocus = null;
-  });
+  document.addEventListener("htmx:afterSettle", rankSettled);
 
   // Drag to reorder inside one level (each level is its own table body, so a drop into another
   // level is ignored). The drop sends the new 1-based position to API-016; the server answers
-  // with the level's rows. Pointer only: the handle is a button, the Up and Down buttons are
-  // the keyboard alternative.
+  // with the level's rows. A drop while a rank request is in flight is queued like a key press
+  // and its position is worked out from the settled rows. Pointer only: the handle is a button,
+  // the Up and Down buttons are the keyboard alternative.
   var dragged = null;
 
   document.addEventListener("pointerdown", function (event) {
@@ -191,16 +258,11 @@
     }
     event.preventDefault();
     var box = target.getBoundingClientRect();
-    var after = event.clientY > box.top + box.height / 2;
-    var others = Array.prototype.filter.call(
-      dragged.parentNode.querySelectorAll("tr[data-item-id]"),
-      function (row) { return row !== dragged; });
-    var position = others.indexOf(target) + (after ? 1 : 0) + 1;
-    pendingFocus = { item: dragged.getAttribute("data-item-id"), move: "up" };
-    window.htmx.ajax("POST", "/items/" + dragged.getAttribute("data-item-id") + "/rank", {
-      target: dragged.parentNode,
-      swap: "outerHTML",
-      values: { position: String(position), version: dragged.getAttribute("data-version") }
+    submitOrQueue({
+      kind: "drop",
+      item: dragged.getAttribute("data-item-id"),
+      target: target.getAttribute("data-item-id"),
+      after: event.clientY > box.top + box.height / 2
     });
   });
 
