@@ -220,27 +220,30 @@ SYNTHETIC_DRAG = """([sourceId, targetId]) => {
     target.dispatchEvent(new DragEvent('drop', point));
     source.dispatchEvent(new DragEvent('dragend', {bubbles: true, dataTransfer: transfer}));
 }"""
-FIRST_IS = """([level, title]) => {
-    const rows = Array.from(document.querySelectorAll('tr[data-item-id]'))
-        .filter((row) => row.cells[0].textContent.trim() === level);
-    return rows.length > 0 && rows[0].cells[2].textContent.trim() === title;
+ABOVE_IS = """([level, source, target]) => {
+    const titles = Array.from(document.querySelectorAll('tr[data-item-id]'))
+        .filter((row) => row.cells[0].textContent.trim() === level)
+        .map((row) => row.cells[2].textContent.trim());
+    const at = titles.indexOf(source);
+    return at >= 0 && titles.indexOf(target) === at + 1;
 }"""
 
 
 def drag_above(page: Page, level: str, source_title: str, target_title: str) -> str:
-    """Drag one row above another with the mouse; return "native" when the browser's own drag
+    """Drag one row directly above another with the mouse (the target need not be the first of
+    its level); return "native" when the browser's own drag
     and drop did it, or "dispatched" when the drag events had to be dispatched to the handler of
     app.js (Firefox does not start a native drag from a button)."""
     source, target = row_of(page, source_title), row_of(page, target_title)
     source.locator("[data-drag-handle]").drag_to(target, target_position={"x": 20, "y": 3})
     try:
-        page.wait_for_function(FIRST_IS, arg=[level, source_title], timeout=4000)
+        page.wait_for_function(ABOVE_IS, arg=[level, source_title, target_title], timeout=4000)
         return "native"
     except PlaywrightTimeoutError:  # the native drag did not reorder: dispatch the events
         source_id = source.get_attribute("data-item-id")
         target_id = target.get_attribute("data-item-id")
         page.evaluate(SYNTHETIC_DRAG, [source_id, target_id])
-        page.wait_for_function(FIRST_IS, arg=[level, source_title], timeout=10000)
+        page.wait_for_function(ABOVE_IS, arg=[level, source_title, target_title], timeout=10000)
         return "dispatched"
 
 

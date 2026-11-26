@@ -31,6 +31,11 @@ from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 pytestmark = pytest.mark.e2e
 
+ACTIVE_ELEMENT = (
+    "(() => { const a = document.activeElement;"
+    " return a ? {tag: a.tagName, id: a.id, html: a.outerHTML.slice(0, 200)} : null; })()"
+)
+
 
 def png_bytes() -> bytes:
     output = io.BytesIO()
@@ -165,65 +170,69 @@ def test_the_scripted_suite_of_every_function(open_page: Any) -> None:
         "() => document.getElementById('attachments-heading').textContent.includes('0 of 5')"
     )
 
-    # Drag and keyboard rank: two items in a level, the second dragged above the first, then the
-    # first moved back with the arrow keys.
-    first, second = f"Rank one {mark}", f"Rank two {mark}"
-    capture_item(tri, first, priority="Low")
-    capture_item(tri, second, priority="Low")
-    tri.goto("/items/")
-    drag_above(tri, "Low", second, first)
-    order = level_titles(tri, "Low")
-    assert order.index(second) < order.index(first)
-    first_id = row_of(tri, first).get_attribute("data-item-id")
-    tri.locator(f"#move-down-{first_id}").focus()
-    tri.keyboard.press("ArrowUp")
-    tri.wait_for_function(
-        "([level, title, other]) => {"
-        " const t = Array.from(document.querySelectorAll('tr[data-item-id]'))"
-        ".filter((r) => r.cells[0].textContent.trim() === level)"
-        ".map((r) => r.cells[2].textContent.trim());"
-        " return t.indexOf(title) < t.indexOf(other); }",
-        arg=["Low", first, second],
-    )
+    with diagnosed(tracer, probes={"active element": ACTIVE_ELEMENT}):
+        # Drag and keyboard rank: two items in a level, the second dragged above the first, then the
+        # first moved back with the arrow keys.
+        first, second = f"Rank one {mark}", f"Rank two {mark}"
+        capture_item(tri, first, priority="Low")
+        capture_item(tri, second, priority="Low")
+        tri.goto("/items/")
+        tracer.htmx(focus=True)  # a page load clears the trace
+        drag_above(tri, "Low", second, first)
+        order = level_titles(tri, "Low")
+        assert order.index(second) < order.index(first)
+        first_id = row_of(tri, first).get_attribute("data-item-id")
+        tri.locator(f"#move-down-{first_id}").focus()
+        tri.keyboard.press("ArrowUp")
+        tri.wait_for_function(
+            "([level, title, other]) => {"
+            " const t = Array.from(document.querySelectorAll('tr[data-item-id]'))"
+            ".filter((r) => r.cells[0].textContent.trim() === level)"
+            ".map((r) => r.cells[2].textContent.trim());"
+            " return t.indexOf(title) < t.indexOf(other); }",
+            arg=["Low", first, second],
+        )
 
-    # User management with confirmations, as the seeded Admin.
-    adm.goto("/manage/users/")
-    row = adm.locator("tr").filter(has_text=reporter_name)
-    row.get_by_role("link", name=re.compile("^Disable")).click()
-    adm.wait_for_selector("h1:has-text('Confirm')")
-    adm.get_by_role("button", name=re.compile("Disable")).click()
-    adm.wait_for_selector("h1:has-text('Users')")
-    assert "Disabled" in adm.locator("tr").filter(has_text=reporter_name).inner_text()
-    adm.locator("tr").filter(has_text=reporter_name).get_by_role(
-        "button", name=re.compile("^Enable")
-    ).click()
-    adm.wait_for_selector("h1:has-text('Users')")
-    assert "Enabled" in adm.locator("tr").filter(has_text=reporter_name).inner_text()
-    adm.locator("tr").filter(has_text=reporter_name).get_by_role(
-        "link", name=re.compile("^Reset password")
-    ).click()
-    adm.wait_for_selector("h1:has-text('Confirm')")
-    adm.get_by_role("button", name=re.compile("Reset")).click()
-    adm.wait_for_selector("#temp-password")  # a new temporary password, shown once
-    adm.goto("/manage/users/")
-    adm.locator("tr").filter(has_text=reporter_name).get_by_role(
-        "link", name=re.compile("^Disable")
-    ).click()
-    adm.get_by_role("button", name=re.compile("Disable")).click()
-    adm.wait_for_selector("h1:has-text('Users')")
-    adm.locator("tr").filter(has_text=reporter_name).get_by_role(
-        "link", name=re.compile("^Anonymise")
-    ).click()
-    adm.wait_for_selector("h1:has-text('Confirm')")
-    adm.get_by_label("I confirm").check()
-    adm.get_by_role("button", name=re.compile("Anonymise")).click()
-    adm.wait_for_selector("h1:has-text('Users')")
-    assert adm.locator("tr").filter(has_text="Anonymised user").count() >= 1
+    admin_tracer = Tracer(adm)
+    with diagnosed(admin_tracer, probes={"page": "location.pathname"}):
+        # User management with confirmations, as the seeded Admin.
+        adm.goto("/manage/users/")
+        row = adm.locator("tr").filter(has_text=reporter_name)
+        row.get_by_role("link", name=re.compile("^Disable")).click()
+        adm.wait_for_selector("h1:has-text('Confirm')")
+        adm.get_by_role("button", name="Confirm disable").click()
+        adm.wait_for_selector("h1:has-text('Users')")
+        assert "Disabled" in adm.locator("tr").filter(has_text=reporter_name).inner_text()
+        adm.locator("tr").filter(has_text=reporter_name).get_by_role(
+            "button", name=re.compile("^Enable")
+        ).click()
+        adm.wait_for_selector("h1:has-text('Users')")
+        assert "Enabled" in adm.locator("tr").filter(has_text=reporter_name).inner_text()
+        adm.locator("tr").filter(has_text=reporter_name).get_by_role(
+            "link", name=re.compile("^Reset password")
+        ).click()
+        adm.wait_for_selector("h1:has-text('Confirm')")
+        adm.get_by_role("button", name="Confirm reset password").click()
+        adm.wait_for_selector("#temp-password")  # a new temporary password, shown once
+        adm.goto("/manage/users/")
+        adm.locator("tr").filter(has_text=reporter_name).get_by_role(
+            "link", name=re.compile("^Disable")
+        ).click()
+        adm.get_by_role("button", name="Confirm disable").click()
+        adm.wait_for_selector("h1:has-text('Users')")
+        adm.locator("tr").filter(has_text=reporter_name).get_by_role(
+            "link", name=re.compile("^Anonymise")
+        ).click()
+        adm.wait_for_selector("h1:has-text('Confirm')")
+        adm.get_by_label("I confirm").check()
+        adm.get_by_role("button", name="Confirm anonymise").click()
+        adm.wait_for_selector("h1:has-text('Users')")
+        assert adm.locator("tr").filter(has_text="Anonymised user").count() >= 1
 
-    # The audit log and the status screen.
-    adm.goto("/manage/audit")
-    assert adm.locator("h1").inner_text() == "Audit log"
-    assert adm.locator("table tbody tr").count() >= 5
-    adm.goto("/manage/status")
-    assert adm.locator("h1").inner_text() == "Status"
-    assert adm.get_by_role("heading", name="Backup").is_visible()
+        # The audit log and the status screen.
+        adm.goto("/manage/audit")
+        assert adm.locator("h1").inner_text() == "Audit log"
+        assert adm.locator("table tbody tr").count() >= 5
+        adm.goto("/manage/status")
+        assert adm.locator("h1").inner_text() == "Status"
+        assert adm.get_by_role("heading", name="Backup").is_visible()
