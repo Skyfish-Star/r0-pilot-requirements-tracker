@@ -129,7 +129,8 @@ jobs:
         run: syft dir:. -o cyclonedx-json=sbom.json
 
       - name: Secret scan
-        run: gitleaks detect --no-banner
+        # --redact keeps any matched value out of the log; --verbose shows the rule, file and fingerprint.
+        run: gitleaks detect --no-banner --redact --verbose
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

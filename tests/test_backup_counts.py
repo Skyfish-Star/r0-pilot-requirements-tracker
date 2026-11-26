@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -11,7 +12,8 @@ import pytest
 from backup_support import make_config
 from deploy import backup_job as job
 
-PASSWORD = "generated-pw-0123456789"
+# Generated per run: tests never carry a fixed password, even a fake one (gitleaks).
+PASSWORD = secrets.token_urlsafe(18)
 CLIENT_ERROR = (
     "--------------\n"
     "SELECT (SELECT COUNT(*) FROM tracker.item)\n"
