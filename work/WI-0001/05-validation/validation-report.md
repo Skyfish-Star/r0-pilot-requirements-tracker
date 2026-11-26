@@ -5,17 +5,17 @@ The skill fills "Test runs". The test-engineer fills the other sections. A perso
 
 ## Test runs
 
-Run by the skill with the profile's commands. Each run's full output is in `reports/`.
+Run by the skill with the profile's commands, in GitHub Actions (CD-01): CI run 45884917690 on commit `4f16944`, 2026-11-26, conclusion success on all three jobs. Each run's full output is in `reports/`.
 
 | Check | Command | Result | Report |
 | --- | --- | --- | --- |
-| Regression (unit and integration) | (to be filled) | | |
-| Security tests | | | |
-| End-to-end (browser) | | | |
-| System (running stack) | | | |
-| DAST | | | |
-| Container image scan | | | |
-| Performance (if required) | | | |
+| Regression (unit and integration) | `pytest --cov=src --cov-report=term-missing` (CI `checks` job; db, security and network tests included) | 1296 passed, 0 failed, 33 skipped (the compose, stack and e2e tests, which run in their own jobs below) | [regression_unit_tests.txt](reports/regression_unit_tests.txt) |
+| Security tests | the `security` cases in the regression run (`tests/test_security_*.py`, `TRACKER_NETWORK_TESTS=1` for TC-007 and TC-235) and in the stack tests; SAST, dependency and secret scans again | in the 1296 and 18 passed; semgrep 152 rules 0 findings, pip-audit 0 known vulnerabilities, gitleaks no leaks | [regression_unit_tests.txt](reports/regression_unit_tests.txt), [sast-semgrep.txt](reports/sast-semgrep.txt), [dependencies.txt](reports/dependencies.txt), [secrets.txt](reports/secrets.txt) |
+| End-to-end (browser) | `pytest tests/e2e -m e2e --browser chromium --browser firefox --base-url https://tracker.localhost:8443` (profile `e2e`; VD-03, VD-08) | 20 passed, 0 failed (10 cases in Chromium and in Firefox) | [e2e.txt](reports/e2e.txt) |
+| System (running stack) | `pytest tests/test_security_stack.py -m stack` against the compose stack behind the proxy with the CI internal CA (VD-02, VD-08); fresh-stack step, then seeded; compose stack tests | fresh stack 1 passed; seeded 18 passed; compose 4 passed (TC-197, TC-202 and two extras); 0 failed | [stack_fresh.txt](reports/stack_fresh.txt), [stack_tests.txt](reports/stack_tests.txt), [compose_tests.txt](reports/compose_tests.txt) |
+| DAST | `zap-baseline.py` (profile `dast`), three passive runs (VD-05): signed out, Reporter, Admin; ZAP pinned by digest | 0 FAIL in all three; signed out 13 URLs, 58 PASS, 4 WARN; Reporter 99 URLs, 57 PASS, 5 WARN; Admin 484 URLs, 56 PASS, 6 WARN; every WARN triaged under Defects and Accepted risks (10055 and 10098 fixed as D-10, D-11) | [dast.txt](reports/dast.txt), [dast-artifact/](reports/dast-artifact/) |
+| Container image scan | `trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed` (profile `image_scan`; CD-15, CD-18) | gate: tracker-app 0, tracker-imgworker 0, tracker-backup 0 HIGH or CRITICAL; report only (recorded exceptions E-1 and E-2, expire 2026-12-25): mariadb 26 (25 HIGH, 1 CRITICAL in gosu), caddy 1 HIGH | [image_scan.txt](reports/image_scan.txt) |
+| Performance (if required) | not a separate check: the NFR timings are asserted by their own cases (e.g. TC-015 login timing, TC-141 and TC-221 decode limits) in the runs above | no separate performance requirement beyond those cases | (in the reports above) |
 
 ## Test case results
 

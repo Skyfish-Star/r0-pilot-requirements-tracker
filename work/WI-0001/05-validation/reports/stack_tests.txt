@@ -1,0 +1,39 @@
+# Check: stack_tests
+# Command: pytest tests/test_security_stack.py -m stack -k "not fresh_stack" (system tests against the running stack)
+# Where: GitHub Actions CI (CD-01), run 45884917690 on commit 4f16944, job 'stack', 2026-11-26
+# Result of the run: success
+
+##[group]Run pytest tests/test_security_stack.py -m stack -k "not fresh_stack" --no-cov -p no:cacheprovider
+^[[36;1mpytest tests/test_security_stack.py -m stack -k "not fresh_stack" --no-cov -p no:cacheprovider^[[0m
+shell: /usr/bin/bash -e {0}
+env:
+  PYTHONDONTWRITEBYTECODE: 1
+  TEST_DB_HOST: 127.0.0.1
+  TEST_DB_PORT: 3306
+  TEST_DB_USER: root
+  TEST_DB_PASSWORD: ci-throwaway-db-password
+  TRACKER_RELEASE: ci
+  TRACKER_PUBLIC_HOST: tracker.localhost
+  TRACKER_STACK_TESTS: 1
+  TRACKER_SECRETS_DIR: /home/runner/work/_temp/secrets
+  TRACKER_BACKUP_DIR: /home/runner/work/_temp/backup-store
+  TRACKER_STACK_DIR: /home/runner/work/_temp/stack
+  TRACKER_CI_CADDYFILE: /home/runner/work/_temp/stack/Caddyfile.ci
+  pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+  PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+  Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+  Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+  Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+##[endgroup]
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0
+django: version: 5.2.19, settings: tracker.settings_test (from ini)
+rootdir: /home/runner/work/r0-pilot-requirements-tracker/r0-pilot-requirements-tracker
+configfile: pyproject.toml
+plugins: base-url-2.1.0, platformdirs-4.14.8, cov-7.1.0, django-4.14.0, playwright-0.10.0
+collected 19 items / 1 deselected / 18 selected
+
+tests/test_security_stack.py ..................                          [100%]
+
+================= 18 passed, 1 deselected in 81.80s (0:01:21) ==================

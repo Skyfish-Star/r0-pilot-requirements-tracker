@@ -1,0 +1,303 @@
+# Check: regression_unit_tests
+# Command: pytest --cov=src --cov-report=term-missing (unit_tests; the regression run: unit, integration, security and network tests)
+# Where: GitHub Actions CI (CD-01), run 45884917690 on commit 4f16944, job 'checks', 2026-11-26
+# Result of the run: success
+
+##[group]Run pytest --cov=src --cov-report=term-missing
+^[[36;1mpytest --cov=src --cov-report=term-missing^[[0m
+shell: /usr/bin/bash -e {0}
+env:
+  PYTHONDONTWRITEBYTECODE: 1
+  TEST_DB_HOST: 127.0.0.1
+  TEST_DB_PORT: 3306
+  TEST_DB_USER: root
+  TEST_DB_PASSWORD: ci-throwaway-db-password
+  pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+  PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+  Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+  Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+  Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+  TRACKER_TEST_DB_RESET: 1
+  TRACKER_NETWORK_TESTS: 1
+##[endgroup]
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0
+django: version: 5.2.19, settings: tracker.settings_test (from ini)
+rootdir: /home/runner/work/r0-pilot-requirements-tracker/r0-pilot-requirements-tracker
+configfile: pyproject.toml
+testpaths: tests
+plugins: base-url-2.1.0, platformdirs-4.14.8, cov-7.1.0, django-4.14.0, playwright-0.10.0
+collected 1329 items
+
+tests/test_accounts_schema.py ..............                             [  1%]
+tests/test_attachments_schema.py ............                            [  1%]
+tests/test_database_isolation.py .                                       [  2%]
+tests/test_items_schema.py ..........................                    [  3%]
+tests/test_ops_and_audit_constraints.py ..                               [  4%]
+tests/test_security_static.py .                                          [  4%]
+tests/test_sessions_tokens_audit_db.py ............                      [  5%]
+tests/test_accounts_login.py ........................                    [  6%]
+tests/test_accounts_mfa.py ....................................          [  9%]
+tests/test_accounts_password.py .......................                  [ 11%]
+tests/test_attachments_serve.py .................................        [ 13%]
+tests/test_attachments_upload.py ....................................... [ 16%]
+....                                                                     [ 17%]
+tests/test_audit_viewer.py ....................                          [ 18%]
+tests/test_items.py .................................................... [ 22%]
+.........                                                                [ 23%]
+tests/test_items_actions.py ............................................ [ 26%]
+...............................                                          [ 28%]
+tests/test_items_rank.py ......................................          [ 31%]
+tests/test_maintenance_jobs.py ..............                            [ 32%]
+tests/test_migrations_roundtrip.py .                                     [ 32%]
+tests/test_operator_commands.py .....................                    [ 34%]
+tests/test_ops_state_sql.py .....                                        [ 34%]
+tests/test_restore_gate.py ..............................                [ 37%]
+tests/test_security_access.py ..............                             [ 38%]
+tests/test_security_audit.py ...........                                 [ 38%]
+tests/test_security_auth.py ....................                         [ 40%]
+tests/test_security_items.py ........                                    [ 41%]
+tests/test_security_network.py ..                                        [ 41%]
+tests/test_security_ops.py .......                                       [ 41%]
+tests/test_security_static.py .                                          [ 41%]
+tests/test_security_uploads.py ............                              [ 42%]
+tests/test_session_store_ended.py ...                                    [ 42%]
+tests/test_sessions_tokens_audit_db.py ..                                [ 43%]
+tests/test_usermgmt.py ........................................          [ 46%]
+tests/test_usermgmt_actions.py .....................................     [ 48%]
+tests/e2e/test_e2e_a11y.py s                                             [ 48%]
+tests/e2e/test_e2e_journeys.py s                                         [ 48%]
+tests/e2e/test_e2e_ui.py ssssssss                                        [ 49%]
+tests/test_audit_viewer_units.py .........                               [ 50%]
+tests/test_accounts_mfa_units.py ....................                    [ 51%]
+tests/test_accounts_units.py ..........................                  [ 53%]
+tests/test_attachments_units.py ....................                     [ 55%]
+tests/test_audit_viewer_units.py .......................                 [ 56%]
+tests/test_backup_counts.py ...                                          [ 57%]
+tests/test_backup_job.py ..................                              [ 58%]
+tests/test_compose_stack.py ssss                                         [ 58%]
+tests/test_dbguard.py ........                                           [ 59%]
+tests/test_deploy_files.py ...................................           [ 62%]
+tests/test_deploy_helpers.py ......                                      [ 62%]
+tests/test_errors_and_headers.py ..............                          [ 63%]
+tests/test_imgclient.py ..................                               [ 64%]
+tests/test_imgworker_jobs.py ..................................          [ 67%]
+tests/test_imgworker_server.py ..........                                [ 68%]
+tests/test_imgworker_sockperm.py ...                                     [ 68%]
+tests/test_items_forms.py .............................................. [ 71%]
+....................                                                     [ 73%]
+tests/test_items_rank_units.py ......................................... [ 76%]
+......                                                                   [ 76%]
+tests/test_jsonlog_and_secretfile.py .........                           [ 77%]
+tests/test_maintenance_connections.py .                                  [ 77%]
+tests/test_maintenance_units.py .................                        [ 79%]
+tests/test_no_unsafe_markup.py ...                                       [ 79%]
+tests/test_notice_templates.py ..................................        [ 81%]
+tests/test_ops_units.py ..............................................   [ 85%]
+tests/test_opsmgmt_units.py .....                                        [ 85%]
+tests/test_policy_declarations_and_timeout.py ...........                [ 86%]
+tests/test_policy_matrix.py ........                                     [ 87%]
+tests/test_privacy_ledger.py .............                               [ 88%]
+tests/test_restore_verify.py .............                               [ 89%]
+tests/test_safe_next_and_address.py .............................        [ 91%]
+tests/test_security_stack.py sssssssssssssssssss                         [ 92%]
+tests/test_security_static.py ..............                             [ 93%]
+tests/test_session_store_ended.py ..                                     [ 93%]
+tests/test_settings_migrate.py ...                                       [ 94%]
+tests/test_settings_smoke.py ...............                             [ 95%]
+tests/test_stack_harness.py ...............                              [ 96%]
+tests/test_usermgmt_forms.py ...........................                 [ 98%]
+tests/test_verify_release.py ........                                    [ 98%]
+tests/test_wcag_contrast.py ..............                               [100%]
+
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.13.18-final-0 _______________
+
+Name                                                               Stmts   Miss Branch BrPart  Cover   Missing
+--------------------------------------------------------------------------------------------------------------
+src/accounts/__init__.py                                               0      0      0      0   100%
+src/accounts/apps.py                                                   4      0      0      0   100%
+src/accounts/backend.py                                               78      4     26      3    93%   76, 87-90, 147, 154->exit
+src/accounts/codes.py                                                  8      0      0      0   100%
+src/accounts/context.py                                               35      0      8      0   100%
+src/accounts/crypto.py                                                 9      0      0      0   100%
+src/accounts/forms.py                                                 14      0      0      0   100%
+src/accounts/hashers.py                                                6      0      0      0   100%
+src/accounts/middleware.py                                            38      3     12      1    92%   47-49
+src/accounts/migrations/0001_initial.py                                8      0      0      0   100%
+src/accounts/migrations/0002_ops_login_tables.py                       9      0      0      0   100%
+src/accounts/migrations/0003_recovery_code_pending_login.py           11      0      0      0   100%
+src/accounts/migrations/0004_updated_at_on_update.py                   6      0      0      0   100%
+src/accounts/migrations/__init__.py                                    0      0      0      0   100%
+src/accounts/models.py                                                89      8      0      0    91%   52, 81, 99, 117, 131, 147, 150, 153
+src/accounts/passwords.py                                             63      0     10      0   100%
+src/accounts/pending.py                                               28      0      2      0   100%
+src/accounts/recovery.py                                              32      0      0      0   100%
+src/accounts/services.py                                              13      0      0      0   100%
+src/accounts/slots.py                                                 50     10      8      2    79%   36-42, 54-58
+src/accounts/throttle.py                                              25      1      4      1    93%   50
+src/accounts/totp.py                                                  57      0     14      0   100%
+src/accounts/views.py                                                239     10     80      5    95%   84, 152-154, 165, 235, 281-282, 339, 375
+src/attachments/__init__.py                                            0      0      0      0   100%
+src/attachments/apps.py                                                4      0      0      0   100%
+src/attachments/files.py                                              42      2      0      0    95%   68-69
+src/attachments/handlers.py                                           43      1      8      1    96%   76
+src/attachments/imgclient.py                                          68      3     18      1    95%   80-81, 100
+src/attachments/migrations/0001_initial.py                            10      0      0      0   100%
+src/attachments/migrations/0002_purge_queue.py                         7      0      0      0   100%
+src/attachments/migrations/0003_upload_attempt.py                      7      0      0      0   100%
+src/attachments/migrations/__init__.py                                 0      0      0      0   100%
+src/attachments/models.py                                             36      3      0      0    92%   51, 66, 80
+src/attachments/panel.py                                              22      0      0      0   100%
+src/attachments/quota.py                                              18      1      2      0    95%   35
+src/attachments/service.py                                            60      0      8      0   100%
+src/attachments/userlock.py                                           24      0      2      0   100%
+src/attachments/views.py                                             131      0     24      0   100%
+src/audit/__init__.py                                                  3      0      0      0   100%
+src/audit/apps.py                                                      4      0      0      0   100%
+src/audit/codes.py                                                     9      0      0      0   100%
+src/audit/migrations/0001_initial.py                                   8      0      0      0   100%
+src/audit/migrations/__init__.py                                       0      0      0      0   100%
+src/audit/models.py                                                   18      1      0      0    94%   31
+src/audit/viewer.py                                                   86      0     34      0   100%
+src/audit/views.py                                                    38      0     10      0   100%
+src/audit/writer.py                                                   73      4     30      3    93%   60, 69, 74, 90
+src/deploy/backup_job.py                                             401     94    110     14    76%   153->160, 171-188, 193->195, 216-241, 244-252, 255-267, 270-273, 283, 288, 293-294, 306->305, 339, 362-363, 364->359, 375, 392, 409, 415, 511->517, 513->517, 515, 594-597, 605-614, 628-631, 663-684, 688
+src/deploy/gunicorn.conf.py                                           14      0      0      0   100%
+src/deploy/healthcheck.py                                             41      4     10      2    88%   33-34, 49, 63
+src/deploy/make_lock.py                                               77     30     26      2    61%   71, 84-98, 102-106, 110-120, 124
+src/deploy/proccheck.py                                               18      4      8      2    77%   19-20, 28, 32
+src/deploy/restore_verify.py                                         204     62     72     15    68%   89, 95, 101, 106, 110-116, 135-136, 138, 152, 169, 171, 175, 182, 184, 203, 205, 208, 225-236, 242, 289, 305-323, 327-335, 339
+src/deploy/verify_release.py                                         147     21     58      5    83%   67, 73-76, 161->163, 171-182, 188, 234, 236, 239-241, 245
+src/imgworker/__init__.py                                              0      0      0      0   100%
+src/imgworker/__main__.py                                             23     23      8      0     0%   3-32
+src/imgworker/jobs.py                                                 76      2     30      3    95%   90, 93, 110->112
+src/imgworker/ping.py                                                 22      2      6      2    86%   14, 24
+src/imgworker/protocol.py                                             34      2     12      2    91%   49, 63
+src/imgworker/server.py                                              189    189     48      0     0%   17-285
+src/imgworker/sockperm.py                                             12      0      0      0   100%
+src/items/__init__.py                                                  0      0      0      0   100%
+src/items/apps.py                                                      4      0      0      0   100%
+src/items/forms.py                                                    89      0     22      0   100%
+src/items/migrations/0001_initial.py                                  12      0      0      0   100%
+src/items/migrations/0002_seed_priority_levels.py                     13      0      2      0   100%
+src/items/migrations/__init__.py                                       0      0      0      0   100%
+src/items/models.py                                                   31      2      0      0    94%   29, 68
+src/items/rank.py                                                     83      2     22      0    96%   186-187
+src/items/service.py                                                 112      6     36      6    92%   99, 112, 123, 160, 231, 235
+src/items/templatetags/__init__.py                                     0      0      0      0   100%
+src/items/templatetags/itemtags.py                                    19      0      4      0   100%
+src/items/views.py                                                   316      7     92      0    98%   415-416, 506, 537, 539, 611, 613
+src/maintenance/__init__.py                                            0      0      0      0   100%
+src/maintenance/apps.py                                                4      0      0      0   100%
+src/maintenance/jobs.py                                               37      0      4      1    98%   52->48
+src/maintenance/management/__init__.py                                 0      0      0      0   100%
+src/maintenance/management/commands/__init__.py                        0      0      0      0   100%
+src/maintenance/management/commands/prune_audit.py                    20      2      2      1    86%   32-33
+src/maintenance/management/commands/prune_ops.py                      22      0      4      0   100%
+src/maintenance/management/commands/purge_proxy_logs.py               19      1      2      1    90%   33
+src/maintenance/management/commands/purge_removed_attachments.py      22      0      4      0   100%
+src/maintenance/proxy_logs.py                                         28      2      8      0    94%   41-42
+src/maintenance/purge.py                                             141      9     38      2    94%   92, 147-148, 206->189, 211-216
+src/opsmgmt/__init__.py                                                0      0      0      0   100%
+src/opsmgmt/apps.py                                                    4      0      0      0   100%
+src/opsmgmt/backup_status.py                                          56      3     12      1    94%   55, 58-59
+src/opsmgmt/banner.py                                                 16      0      4      0   100%
+src/opsmgmt/checks.py                                                 24      0      4      0   100%
+src/opsmgmt/context.py                                                17      0      6      0   100%
+src/opsmgmt/management/__init__.py                                     0      0      0      0   100%
+src/opsmgmt/management/commands/__init__.py                            0      0      0      0   100%
+src/opsmgmt/management/commands/begin_restore.py                      15      0      0      0   100%
+src/opsmgmt/management/commands/create_first_admin.py                 50      4      8      1    91%   68-69, 73, 85
+src/opsmgmt/management/commands/post_restore.py                      108      8     26      2    93%   61, 64-65, 85-86, 132-133, 223
+src/opsmgmt/management/commands/reset_mfa.py                          19      0      2      0   100%
+src/opsmgmt/management/commands/rotate_totp_keys.py                   46      2     14      0    97%   78-79
+src/opsmgmt/migrations/0001_initial.py                                16      0      2      0   100%
+src/opsmgmt/migrations/__init__.py                                     0      0      0      0   100%
+src/opsmgmt/models.py                                                 11      1      0      0    91%   29
+src/opsmgmt/replay.py                                                135      4     58      6    95%   95, 123, 125, 208, 214->240, 236->240
+src/opsmgmt/restore_detector.py                                       65      5     16      4    89%   81-82, 93, 110->112, 116-117, 119->121, 122->127
+src/opsmgmt/restore_state.py                                          56      3     10      0    95%   81, 96-97
+src/opsmgmt/rotation.py                                               16      1      2      1    89%   31
+src/opsmgmt/waiting.py                                                13      4      2      0    60%   21-24
+src/policy/__init__.py                                                 3      0      0      0   100%
+src/policy/decorators.py                                              67      1     20      1    98%   84
+src/policy/middleware.py                                              29      1      8      1    95%   59
+src/policy/rules.py                                                   88      4     46      4    94%   99, 113, 129, 170
+src/privacy/__init__.py                                                2      0      0      0   100%
+src/privacy/ledger.py                                                 70      5     12      0    94%   111-113, 122-123
+src/privacy/service.py                                                26      0      4      0   100%
+src/sessions_app/__init__.py                                           0      0      0      0   100%
+src/sessions_app/apps.py                                               4      0      0      0   100%
+src/sessions_app/helpers.py                                           54      2     20      2    95%   67, 70
+src/sessions_app/middleware.py                                        42      0      6      0   100%
+src/sessions_app/migrations/0001_initial.py                            8      0      0      0   100%
+src/sessions_app/migrations/0002_action_token.py                       7      0      0      0   100%
+src/sessions_app/migrations/__init__.py                                0      0      0      0   100%
+src/sessions_app/models.py                                            26      2      0      0    92%   30, 47
+src/sessions_app/service.py                                           18      0      0      0   100%
+src/sessions_app/store.py                                             71      8     12      1    89%   53, 60-61, 70-71, 92-93, 114
+src/sessions_app/tokens.py                                            44      5     10      1    85%   51, 81-84
+src/static_client/__init__.py                                          0      0      0      0   100%
+src/static_client/apps.py                                              4      0      0      0   100%
+src/tracker/__init__.py                                                0      0      0      0   100%
+src/tracker/dbconfig.py                                                7      1      0      0    86%   57
+src/tracker/errors.py                                                 75      0     10      0   100%
+src/tracker/healthz.py                                                13      1      2      1    87%   34
+src/tracker/jsonlog.py                                                37      0     12      1    98%   66->70
+src/tracker/messages.py                                                7      0      0      0   100%
+src/tracker/middleware.py                                             27      0      6      0   100%
+src/tracker/restore_gate.py                                           44      1      8      0    98%   64
+src/tracker/secretfile.py                                             22      4      6      0    79%   41-44
+src/tracker/settings.py                                               27     27      4      0     0%   10-66
+src/tracker/settings_base.py                                          51      0      0      0   100%
+src/tracker/settings_maint.py                                         17     17      0      0     0%   8-50
+src/tracker/settings_migrate.py                                        9      9      0      0     0%   11-23
+src/tracker/settings_test.py                                          15      0      0      0   100%
+src/tracker/urls.py                                                   13      0      0      0   100%
+src/tracker/wsgi.py                                                    5      0      0      0   100%
+src/usermgmt/__init__.py                                               0      0      0      0   100%
+src/usermgmt/actions.py                                              155      3     60      3    97%   169, 206, 235
+src/usermgmt/apps.py                                                   4      0      0      0   100%
+src/usermgmt/common.py                                                15      0      0      0   100%
+src/usermgmt/forms.py                                                 17      0      2      0   100%
+src/usermgmt/guard.py                                                 12      1      2      1    86%   23
+src/usermgmt/status.py                                                26      0      4      0   100%
+src/usermgmt/views.py                                                108      2     32      2    97%   170, 208
+--------------------------------------------------------------------------------------------------------------
+TOTAL                                                               5699    644   1380    108    88%
+=========================== short test summary info ============================
+SKIPPED [1] tests/e2e/test_e2e_a11y.py:33: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
+SKIPPED [1] tests/e2e/test_e2e_journeys.py:53: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
+SKIPPED [1] tests/e2e/test_e2e_ui.py:47: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
+SKIPPED [1] tests/e2e/test_e2e_ui.py:96: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
+SKIPPED [1] tests/e2e/test_e2e_ui.py:119: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
+SKIPPED [1] tests/e2e/test_e2e_ui.py:173: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
+SKIPPED [1] tests/e2e/test_e2e_ui.py:231: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
+SKIPPED [1] tests/e2e/test_e2e_ui.py:304: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
+SKIPPED [1] tests/e2e/test_e2e_ui.py:358: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
+SKIPPED [1] tests/e2e/test_e2e_ui.py:409: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
+SKIPPED [1] tests/test_compose_stack.py:187: needs the compose stack; set TRACKER_COMPOSE_TESTS=1 (CD-04)
+SKIPPED [1] tests/test_compose_stack.py:210: needs the compose stack; set TRACKER_COMPOSE_TESTS=1 (CD-04)
+SKIPPED [2] tests/test_compose_stack.py: needs the compose stack; set TRACKER_COMPOSE_TESTS=1 (CD-04)
+SKIPPED [1] tests/test_security_stack.py:132: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:185: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:202: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:256: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:275: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:315: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:326: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:354: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:396: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:454: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:464: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:490: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:542: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:610: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:624: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:631: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:639: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:657: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:713: needs the CI stack; set TRACKER_STACK_TESTS=1
+================= 1296 passed, 33 skipped in 240.05s (0:04:00) =================

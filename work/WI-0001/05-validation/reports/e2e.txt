@@ -1,0 +1,46 @@
+# Check: e2e
+# Command: pytest tests/e2e -m e2e --browser chromium --browser firefox --base-url https://$TRACKER_PUBLIC_HOST:8443 (profile e2e)
+# Where: GitHub Actions CI (CD-01), run 45884917690 on commit 4f16944, job 'stack', 2026-11-26
+# Result of the run: success
+
+##[group]Run pytest tests/e2e -m e2e --browser chromium --browser firefox --base-url "https://$TRACKER_PUBLIC_HOST:8443" --screenshot only-on-failure --output "$RUNNER_TEMP/e2e-results" --no-cov -p no:cacheprovider
+^[[36;1mpytest tests/e2e -m e2e --browser chromium --browser firefox --base-url "https://$TRACKER_PUBLIC_HOST:8443" --screenshot only-on-failure --output "$RUNNER_TEMP/e2e-results" --no-cov -p no:cacheprovider^[[0m
+shell: /usr/bin/bash -e {0}
+env:
+  PYTHONDONTWRITEBYTECODE: 1
+  TEST_DB_HOST: 127.0.0.1
+  TEST_DB_PORT: 3306
+  TEST_DB_USER: root
+  TEST_DB_PASSWORD: ci-throwaway-db-password
+  TRACKER_RELEASE: ci
+  TRACKER_PUBLIC_HOST: tracker.localhost
+  TRACKER_STACK_TESTS: 1
+  TRACKER_SECRETS_DIR: /home/runner/work/_temp/secrets
+  TRACKER_BACKUP_DIR: /home/runner/work/_temp/backup-store
+  TRACKER_STACK_DIR: /home/runner/work/_temp/stack
+  TRACKER_CI_CADDYFILE: /home/runner/work/_temp/stack/Caddyfile.ci
+  pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+  PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+  Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+  Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+  Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+  TRACKER_E2E_TESTS: 1
+##[endgroup]
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0
+baseurl: https://tracker.localhost:8443
+django: version: 5.2.19, settings: tracker.settings_test (from ini)
+rootdir: /home/runner/work/r0-pilot-requirements-tracker/r0-pilot-requirements-tracker
+configfile: pyproject.toml
+plugins: base-url-2.1.0, platformdirs-4.14.8, cov-7.1.0, django-4.14.0, playwright-0.10.0
+collected 20 items
+
+tests/e2e/test_e2e_a11y.py .                                             [  5%]
+tests/e2e/test_e2e_journeys.py .                                         [ 10%]
+tests/e2e/test_e2e_ui.py ........                                        [ 50%]
+tests/e2e/test_e2e_a11y.py .                                             [ 55%]
+tests/e2e/test_e2e_journeys.py .                                         [ 60%]
+tests/e2e/test_e2e_ui.py ........                                        [100%]
+
+======================== 20 passed in 126.10s (0:02:06) ========================
