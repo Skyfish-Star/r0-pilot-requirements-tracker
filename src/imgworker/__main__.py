@@ -7,6 +7,7 @@ import os
 import sys
 
 from imgworker.ping import ping
+from imgworker.sockperm import socket_gid
 
 DEFAULT_SOCKET = "/imgsock/imgworker.sock"
 
@@ -20,7 +21,8 @@ def main(argv: list[str]) -> int:
         if sys.platform == "win32":
             sys.stderr.write("the image worker runs on Linux only\n")
             return 2
-        importlib.import_module("imgworker.server").serve(path)  # Linux only
+        server = importlib.import_module("imgworker.server")  # Linux only
+        server.serve(path, socket_gid=socket_gid())
         return 0
     sys.stderr.write("usage: python -m imgworker [serve|ping]\n")
     return 2

@@ -145,12 +145,14 @@ class RealTools:
         self.work_dir = work_dir
         self._public_key: Path | None = None
         self._client_file: Path | None = None
+        self._password = ""
 
     # -- database ------------------------------------------------------------------------------
     def _client_options(self) -> Path:
         """A 0600 option file on the tmpfs holds the password, so it is never a command line."""
         if self._client_file is None:
             password = (self.config.secrets_dir / "db_backup_password").read_text("utf-8").strip()
+            self._password = password
             descriptor, name = tempfile.mkstemp(prefix="client-", suffix=".cnf", dir=self.work_dir)
             with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
                 handle.write(f"[client]\npassword={password}\n")
@@ -183,7 +185,14 @@ class RealTools:
             yield from iter(lambda: stream.read(CHUNK), b"")
             if proc.wait() != 0:
                 errors.seek(0)
-                raise BackupError("the database dump failed: " + _short(errors.read()))
+                raise BackupError("the database dump failed: " + self._error(errors.read()))
+
+    def _error(self, raw: bytes) -> str:
+        """The client error text, without the password and the option file name."""
+        secrets = [self._password]
+        if self._client_file is not None:
+            secrets.append(str(self._client_file))
+        return client_error(raw, secrets)
 
     def counts(self) -> dict[str, int]:
         query = (
@@ -197,7 +206,7 @@ class RealTools:
             timeout=300,
         )
         if result.returncode != 0:
-            raise BackupError("the row counts could not be read: " + _short(result.stderr))
+            raise BackupError("the row counts could not be read: " + self._error(result.stderr))
         items, attachments, accounts = (int(v) for v in result.stdout.split())
         return {"items": items, "attachment_rows": attachments, "accounts": accounts}
 
@@ -283,6 +292,23 @@ def _short(raw: bytes) -> str:
     """The first line of a tool's error output, cut, for ``backup.json`` and the log."""
     text = raw.decode("utf-8", errors="replace").strip().splitlines()
     return (text[0] if text else "no message")[:200]
+
+
+def client_error(raw: bytes, secrets: list[str] | None = None) -> str:
+    """The message of a MariaDB client's stderr, for ``backup.json`` and the log (D-04).
+
+    The client echoes the statement between lines of dashes before the ``ERROR`` line, so the
+    first line alone says nothing. Lines of dashes are dropped; ``ERROR`` lines come first when
+    there are any. Every known secret value is replaced, and the text is cut at 400 characters.
+    """
+    text = raw.decode("utf-8", errors="replace")
+    for secret in secrets or []:
+        if secret:
+            text = text.replace(secret, "***")
+    lines = [ln.strip() for ln in text.splitlines()]
+    lines = [ln for ln in lines if ln and set(ln) != {"-"}]
+    errors = [ln for ln in lines if "ERROR" in ln]
+    return " | ".join(errors or lines)[:400] or "no message"
 
 
 # -- pure decisions -----------------------------------------------------------------------------

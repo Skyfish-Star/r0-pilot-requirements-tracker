@@ -375,6 +375,9 @@ services:
         condition: service_completed_successfully
       db:
         condition: service_healthy
+      # D-04: the catch-up run at start counts rows in tables that migrate creates.
+      migrate:
+        condition: service_completed_successfully
 
 networks:
   # Not internal: the proxy accepts internet traffic and the app makes the breached-password

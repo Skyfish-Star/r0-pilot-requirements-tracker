@@ -31,6 +31,7 @@ if sys.platform != "win32":
 
     from imgworker import protocol
     from imgworker.jobs import run_job
+    from imgworker.sockperm import share_socket
 
     MIB: Final = 1024 * 1024
     JOB_SLOTS: Final = 2
@@ -69,7 +70,7 @@ if sys.platform != "win32":
         with contextlib.suppress(OSError):  # the client is gone: nothing else to do
             conn.sendall(frame)
 
-    def _listen(path: str) -> socket.socket:
+    def _listen(path: str, gid: int | None = None) -> socket.socket:
         with contextlib.suppress(FileNotFoundError):  # a stale socket file of a previous run
             os.unlink(path)
         listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -78,6 +79,12 @@ if sys.platform != "win32":
             listener.bind(path)
         finally:
             os.umask(previous)
+        if gid is not None:  # the group of the shared volume, whatever the directory passes on
+            try:
+                share_socket(path, gid)
+            except BaseException:
+                listener.close()
+                raise
         listener.listen(8)
         return listener
 
@@ -248,9 +255,10 @@ if sys.platform != "win32":
         max_age: float = MAX_AGE_SECONDS,
         slots: int = JOB_SLOTS,
         job_timeout: float = JOB_TIMEOUT_SECONDS,
+        socket_gid: int | None = None,
     ) -> int:
         """Serve until ``max_jobs`` jobs or ``max_age`` seconds; return the number of jobs."""
-        listener = _listen(path)
+        listener = _listen(path, socket_gid)
         running: dict[int, _Running] = {}
         started = time.monotonic()
         jobs = 0

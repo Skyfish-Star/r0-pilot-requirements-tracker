@@ -35,6 +35,9 @@ fix "$VOL/attachments" 10001 10120 2770
 fix "$VOL/dbdata" 999 999 0750
 fix "$VOL/ledger" 10001 10121 2750
 fix "$VOL/backup_status" 10003 10122 2750
+# The setgid bit of 2770 is dropped here: chmod by root without the FSETID capability, in a group
+# other than the file's, clears it (D-03). The worker therefore sets the socket's group itself
+# (imgworker/sockperm.py); the directory's group and mode 0770 are what volinit guarantees.
 fix "$VOL/imgsock" 10002 10123 2770
 fix "$VOL/proxy_logs" 10006 10124 2770
 # Docker copies the owner and mode of an image directory into a named volume that is still empty
