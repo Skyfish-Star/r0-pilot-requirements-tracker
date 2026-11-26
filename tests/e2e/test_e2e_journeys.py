@@ -78,7 +78,7 @@ def test_the_scripted_suite_of_every_function(open_page: Any) -> None:
     adm2.wait_for_selector("h1:has-text('Authenticator app')")
     adm2.get_by_role("button", name="Start enrolment").click()
     secret = adm2.locator("#id_secret").input_value().replace(" ", "")
-    adm2.get_by_label("Code from the app").fill(totp_code(secret))
+    adm2.get_by_label("Code from the app").fill(totp_code(secret, admin_login))
     adm2.get_by_role("button", name="Confirm").click()
     adm2.wait_for_selector("li.font-monospace")
     assert adm2.locator("li.font-monospace").count() == 10  # ten recovery codes, shown once

@@ -450,3 +450,24 @@ def test_a_login_post_without_a_csrf_token_is_refused_and_changes_nothing() -> N
     assert Session.objects.count() == before
     assert LoginFailure.objects.count() == 0
     assert "__Host-sessionid" not in client.cookies
+
+
+def test_a_null_origin_stays_refused_and_the_real_origin_is_accepted() -> None:
+    """D-06 / VD-07: with ``Referrer-Policy: same-origin`` a browser sends the real Origin on a
+    same-origin POST. ``Origin: null`` is never trusted, even with a valid CSRF token."""
+    user = make_user("Reporter", prefix="rep")
+    key = session_for(user)
+    client = signed_in_client(user, key=key, enforce_csrf_checks=True)
+    page = client.get("/items/")
+    assert page.status_code == 200
+    assert page["Referrer-Policy"] == "same-origin"
+    token = csrf_token_of(page.content.decode())
+
+    refused = client.post("/logout", {"csrfmiddlewaretoken": token}, HTTP_ORIGIN="null")
+    assert refused.status_code == 403
+    assert Session.objects.filter(session_key=key).exists()  # nothing changed
+
+    accepted = post_with_csrf(client, "/logout", token)  # Origin: https://testserver
+    assert accepted.status_code == 302
+    assert accepted["Location"] == "/login?reason=logged_out"
+    assert not Session.objects.filter(session_key=key).exists()

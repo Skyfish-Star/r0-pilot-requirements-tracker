@@ -80,7 +80,7 @@
 	header {
 		defer
 		?X-Content-Type-Options "nosniff"
-		?Referrer-Policy "no-referrer"
+		?Referrer-Policy "same-origin"
 		?Content-Security-Policy "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
 	}
 }

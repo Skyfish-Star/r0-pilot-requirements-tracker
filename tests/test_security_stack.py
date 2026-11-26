@@ -61,7 +61,7 @@ def clean_limits() -> None:
 def fixed_headers(response: Any, csp: str = CONTENT_SECURITY_POLICY) -> None:
     """The three headers of TC-086, each exactly once and exactly as fixed."""
     assert response.all("X-Content-Type-Options") == ["nosniff"]
-    assert response.all("Referrer-Policy") == ["no-referrer"]
+    assert response.all("Referrer-Policy") == ["same-origin"]
     assert response.all("Content-Security-Policy") == [csp]
 
 

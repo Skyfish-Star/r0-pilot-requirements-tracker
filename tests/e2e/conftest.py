@@ -34,6 +34,10 @@ def browser_context_args(browser_context_args: dict[str, Any]) -> dict[str, Any]
 @pytest.fixture(scope="session")
 def states(browser: Browser, base_url: str) -> dict[str, Any]:
     """Storage states of the seeded accounts, logged in through the login form."""
+    # The stack tests ran from this same address before: they leave the address throttle
+    # (SEC-005) and some account counters set (TC-013 and TC-015 fail logins on purpose). They are
+    # cleared here as TC-015 clears them, with root SQL in the harness, never a changed setting.
+    stack.reset_limits()
     found: dict[str, Any] = {}
     for key in ("adm", "tri", "rep", "rep2"):
         context = open_context(browser, base_url)

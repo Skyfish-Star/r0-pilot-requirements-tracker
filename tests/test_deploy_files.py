@@ -518,7 +518,7 @@ def test_the_caddy_policy_text_equals_the_one_of_the_security_headers_middleware
     caddy = _text("Caddyfile")
     assert f'?Content-Security-Policy "{CONTENT_SECURITY_POLICY}"' in caddy
     assert '?X-Content-Type-Options "nosniff"' in caddy
-    assert '?Referrer-Policy "no-referrer"' in caddy
+    assert '?Referrer-Policy "same-origin"' in caddy
     # Set-if-absent and deferred, so a header of the app (the attachment sandbox) is never replaced.
     block = re.search(r"\(security_headers\) \{.*?\n\}", caddy, re.S)
     assert block is not None

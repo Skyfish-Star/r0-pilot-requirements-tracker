@@ -75,7 +75,7 @@ def test_404_page_has_generic_text_error_id_and_fixed_headers() -> None:
     assert "Traceback" not in body
     assert response["Content-Security-Policy"].startswith("default-src 'self'; script-src 'self'")
     assert response["X-Content-Type-Options"] == "nosniff"
-    assert response["Referrer-Policy"] == "no-referrer"
+    assert response["Referrer-Policy"] == "same-origin"
     assert response["Strict-Transport-Security"].startswith("max-age=31536000")
 
 

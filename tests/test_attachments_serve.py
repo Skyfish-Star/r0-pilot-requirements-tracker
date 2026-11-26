@@ -150,7 +150,7 @@ def test_the_inline_route_sends_the_headers_of_api_019() -> None:
     assert response["Content-Disposition"] == "inline"
     assert response["Content-Security-Policy"] == SANDBOX  # not the page policy
     assert response["Cache-Control"] == "no-store"
-    assert response["Referrer-Policy"] == "no-referrer"
+    assert response["Referrer-Policy"] == "same-origin"
     assert str(attachment.uuid) not in str(response.headers)
 
 

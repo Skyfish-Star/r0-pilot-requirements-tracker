@@ -118,7 +118,7 @@ SECURE_HSTS_SECONDS = 31536000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = False
 SECURE_CONTENT_TYPE_NOSNIFF = True
-SECURE_REFERRER_POLICY = "no-referrer"
+SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
 # Sessions (MOD-003, DAT-008): server-side rows in tracker_ops.session, 30 minutes idle
 # (sliding), 12 hours absolute (AbsoluteTimeoutMiddleware), 15 minutes before login (SD-04).

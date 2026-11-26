@@ -32,15 +32,31 @@ CSP_WORDS = ("content security policy", "content-security-policy", "refused to")
 _last_step: dict[str, int] = {}
 
 
-def totp_code(secret: str) -> str:
+def server_step(login: str) -> int:
+    """The last TOTP step the server accepted for an account (read as root, test data only)."""
+    value = stack.root_sql(
+        "SELECT COALESCE(last_totp_step, -1) FROM tracker.user_account "  # noqa: S608
+        f"WHERE login_name = '{login}'"
+    ).strip()
+    return int(value)
+
+
+def totp_code(secret: str, login: str | None = None) -> str:
     """A valid code for an authenticator secret that the server has not seen used.
+
+    With ``login`` the step the server last accepted is read from the database, so a step used by
+    any other process (a stack test, the other browser) is never used again (replay protection,
+    TC-024).
 
     The server accepts the previous, the current and the next 30 second step, each once. This
     takes the first step later than the last one used here; only when that step is beyond the
     next one does it wait for the clock, so a second login within the same step does not wait.
     """
     now = int(time.time() // 30)
-    step = max(now, _last_step.get(secret, -1) + 1)
+    used = _last_step.get(secret, -1)
+    if login is not None:
+        used = max(used, server_step(login))
+    step = max(now, used + 1)
     if step > now + 1:
         time.sleep((step - 1) * 30 - time.time() + 1)  # the clock must reach step - 1
     _last_step[secret] = step
@@ -89,15 +105,41 @@ def console_errors(page: Page) -> list[str]:
     return [text for kind, text in page.e2e_console if kind == "error"]  # type: ignore[attr-defined]
 
 
+def describe(page: Page) -> str:
+    """Where a page is and what it says, for a failure message: the address, the heading, the
+    notice or error text and the field labels. Never a typed value, a password or a code."""
+
+    def text(selector: str) -> str:
+        found = page.locator(selector)
+        return " | ".join(t.strip() for t in found.all_inner_texts()) if found.count() else ""
+
+    labels = page.evaluate(
+        "Array.from(document.querySelectorAll('label')).map((l) => l.textContent.trim())"
+    )
+    return (
+        f"url={page.url} h1={text('h1')!r} notice={text('#notice-area')!r} "
+        f"alert={text('[role=alert], .alert')!r} labels={labels}"
+    )
+
+
+def wait_for(page: Page, selector: str, step: str) -> None:
+    """Wait for an element; if it never comes, say where the page is (no secret in the text)."""
+    try:
+        page.wait_for_selector(selector, timeout=15000)
+    except PlaywrightTimeoutError:
+        raise AssertionError(f"{step}: {selector!r} did not appear; {describe(page)}") from None
+
+
 def ui_login(page: Page, login: str, password: str, secret: str | None = None) -> None:
     page.goto("/login")
     page.get_by_label("Login name").fill(login)
     page.get_by_label("Password", exact=True).fill(password)
     page.get_by_role("button", name="Log in").click()
     if secret is not None:
-        page.get_by_label("Code", exact=True).fill(totp_code(secret))
+        wait_for(page, "input#id_code", "the password step")
+        page.get_by_label("Code", exact=True).fill(totp_code(secret, login))
         page.get_by_role("button", name="Continue").click()
-    page.wait_for_selector("h1:has-text('Items')")
+    wait_for(page, "h1:has-text('Items')", "the login")
 
 
 def user_login(page: Page, key: str) -> None:
