@@ -145,7 +145,7 @@ class RealTools:
         self.work_dir = work_dir
         self._public_key: Path | None = None
         self._client_file: Path | None = None
-        self._password = ""
+        self._password: str | None = None  # read in __enter__; kept only to redact errors
 
     # -- database ------------------------------------------------------------------------------
     def _client_options(self) -> Path:
@@ -189,7 +189,7 @@ class RealTools:
 
     def _error(self, raw: bytes) -> str:
         """The client error text, without the password and the option file name."""
-        secrets = [self._password]
+        secrets = [self._password] if self._password else []
         if self._client_file is not None:
             secrets.append(str(self._client_file))
         return client_error(raw, secrets)
