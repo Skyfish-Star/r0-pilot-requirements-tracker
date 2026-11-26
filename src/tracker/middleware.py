@@ -11,7 +11,7 @@ from tracker.errors import ConflictError, handler409
 
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; script-src 'self'; object-src 'none'; "
-    "base-uri 'self'; frame-ancestors 'none'"
+    "base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 )
 
 # Set only when the response does not carry the header already, so a view can give its own value

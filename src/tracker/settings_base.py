@@ -109,6 +109,9 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Static files are served by WhiteNoise from STATIC_ROOT (filled by collectstatic at image build).
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# VD-10 (ZAP 10098): WhiteNoise sends Access-Control-Allow-Origin: * by default; off, so no other
+# site can read static files from a script. The app loads them from its own origin.
+WHITENOISE_ALLOW_ALL_ORIGINS = False
 
 # Deploy settings behind the proxy so that ``check --deploy --fail-level WARNING`` passes
 # (ADR-001, PF-010). Only the proxy can reach the app and it overwrites X-Forwarded-Proto.

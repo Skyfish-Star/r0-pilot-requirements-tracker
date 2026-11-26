@@ -149,3 +149,24 @@ def _wsgi(method: str, target: str, host: str) -> tuple[str, bytes]:
 def test_healthz_answers_ok_for_any_host_before_the_host_check() -> None:
     assert _wsgi("GET", "/healthz", "not-allowed.invalid") == ("200 OK", b"ok")
     assert _wsgi("HEAD", "/healthz", "not-allowed.invalid") == ("200 OK", b"")
+
+
+@pytest.mark.tc("TC-086")
+def test_static_files_carry_no_cors_header_vd10(settings: Any, tmp_path: Any) -> None:
+    """VD-10 (ZAP 10098): WhiteNoise must not add ``Access-Control-Allow-Origin: *``.
+
+    Built through WhiteNoise's own middleware on a temporary static root, so no collectstatic
+    is needed. The setting is read from the project settings.
+    """
+    from django.test import RequestFactory
+    from whitenoise.middleware import WhiteNoiseMiddleware
+
+    (tmp_path / "css").mkdir()
+    (tmp_path / "css" / "app.css").write_text("body{}\n")
+    settings.STATIC_ROOT = str(tmp_path)
+    assert settings.WHITENOISE_ALLOW_ALL_ORIGINS is False
+    middleware = WhiteNoiseMiddleware(lambda request: HttpResponse("app", status=404))
+    request = RequestFactory().get("/static/css/app.css", HTTP_ORIGIN="https://other.example")
+    response = middleware(request)
+    assert response.status_code == 200
+    assert not response.has_header("Access-Control-Allow-Origin")
