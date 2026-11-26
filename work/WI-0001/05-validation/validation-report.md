@@ -83,17 +83,17 @@ The Evidence column holds one of these:
 | TC-081 | security | planned | test: tests/test_security_items.py::test_a_reporter_and_an_assignee_cannot_send_an_item_back_or_reopen_it | written batch 2: two pairs |
 | TC-082 | security | planned | test: tests/test_security_items.py::test_every_invalid_input_names_its_field_or_is_a_400 | written batch 2: inputs (a) to (j) incl. (b) type task |
 | TC-083 | security | planned | test: tests/test_security_items.py::test_extra_fields_are_ignored_and_a_reporter_cannot_create_an_admin | written batch 2: extra fields; role=Admin 403 |
-| TC-084 | security | planned | test: tests/e2e/test_e2e_ui.py::test_script_payloads_are_shown_as_text_and_open_no_dialog | new: browser; raw HTML: existing items::titles_and_text_are_escaped_everywhere; semgrep report |
+| TC-084 | security | planned | test: tests/e2e/test_e2e_ui.py::test_script_payloads_are_shown_as_text_and_open_no_dialog | written batch 6: Chromium and Firefox, payloads in titles, descriptions, bug details and a display name, no dialog; raw HTML escaped; semgrep part: sast-semgrep.txt and test_no_unsafe_markup |
 | TC-085 | security | planned | test: tests/test_security_access.py::test_a_sql_injection_string_is_stored_as_text_and_changes_nothing | written batch 2: inputs (a) to (d); static part: test_no_query_in_the_source_is_built_from_strings (batch 2) and bandit, semgrep reports |
 | TC-086 | security | planned | test: tests/test_security_stack.py::test_every_response_carries_the_fixed_security_headers | written batch 5: stack: page, redirect, 400..503, attachments |
-| TC-087 | e2e | planned | test: tests/e2e/test_e2e_ui.py::test_the_inline_script_is_blocked_and_no_screen_has_a_csp_violation | new: 17 screens, console read |
+| TC-087 | e2e | planned | test: tests/e2e/test_e2e_ui.py::test_the_inline_script_is_blocked_and_no_screen_has_a_csp_violation | written batch 6: 17 screens, console read |
 | TC-088 | security | planned | test: tests/test_security_static.py::test_no_template_or_own_static_file_has_inline_style_or_bootstrap_data_attributes | new: written batch 1: templates, static; DEFECT: test_every_bootstrap_data_image_... fails (form-select, form-check-input, is-invalid use unoverridden data: images); rendered pages in batch 2 |
 | TC-089 | security | planned | test: tests/test_security_static.py::test_a_good_sbom_passes_and_each_of_the_six_bad_variants_fails_naming_the_item | new: moved from existing: 3 of 6 bad variants untested; written in batch 1 |
 | TC-090 | security | planned | test: tests/test_security_access.py::test_a_500_a_404_and_a_403_show_only_the_generic_text | written batch 2: forced exception view |
 | TC-091 | security | planned | test: tests/test_security_access.py::test_authenticated_responses_are_no_store_and_a_logged_out_cookie_shows_nothing | written batch 2: browser Back part in the e2e file |
 | TC-092 | security | planned | test: tests/test_security_stack.py::test_an_unknown_host_is_refused_by_the_app_and_the_proxy | written batch 5: direct to app and through the proxy |
-| TC-109 | e2e | planned | test: tests/e2e/test_e2e_ui.py::test_dragging_the_last_row_above_the_first_persists_after_reload | new: native HTML5 drag (G4 item); Firefox may need dispatched drag events |
-| TC-111 | e2e | planned | test: tests/e2e/test_e2e_ui.py::test_arrow_keys_on_the_move_buttons_move_rows_with_and_without_javascript | new: JS on and off |
+| TC-109 | e2e | planned | test: tests/e2e/test_e2e_ui.py::test_dragging_the_last_row_above_the_first_persists_after_reload | written batch 6: native HTML5 drag (G4 item); Firefox may need dispatched drag events |
+| TC-111 | e2e | planned | test: tests/e2e/test_e2e_ui.py::test_arrow_keys_on_the_move_buttons_move_rows_with_and_without_javascript | written batch 6: JS on and off |
 | TC-134 | security | planned | test: tests/test_security_uploads.py::test_html_svg_and_pdf_are_refused_and_a_gif_named_exe_is_stored_as_gif | written batch 3: existing tests cover pdf, html, svg only |
 | TC-135 | security | planned | test: tests/test_security_uploads.py::test_the_size_limit_at_its_boundary_and_the_sixth_file | written batch 3: 11 MB proxy cut in the stack test test_an_11_mb_upload_is_cut_by_the_proxy_with_the_fixed_headers (batch 5, also tagged TC-135) |
 | TC-137 | security | planned | test: tests/test_attachments_upload.py::test_metadata_in_the_upload_is_not_in_the_stored_file | tagged (batch 1) with also imgworker_jobs::test_metadata_is_dropped_from_every_format; imgworker_jobs::test_an_animation_keeps_every_frame_up_to_200_and_a_201st_is_refused; imgworker_jobs::test_anything_that_is_not_an_allowed_image_is_refused; metadata dropped, 3-frame GIF, corrupt refused |
@@ -139,11 +139,11 @@ The Evidence column holds one of these:
 | TC-193 | security | planned | report: image_scan-ci.txt | report: trivy: 0 for project images; E-1, E-2 accepted to 2026-12-25; also pip-audit, semgrep, hadolint reports |
 | TC-194 | security | planned | test: tests/test_verify_release.py::test_a_changed_tar_fails_before_docker_load | tagged (batch 1) with also verify_release::test_a_different_image_id_fails_after_the_load; verify_release::test_every_service_must_set_pull_policy_never; tar, image ID, pull_policy |
 | TC-196 | security | planned | test: tests/test_maintenance_units.py::test_only_rolled_files_older_than_30_days_are_deleted | tagged (batch 1) with also maintenance_units::test_the_proxy_log_command_reports_and_never_touches_the_active_file; 30-day purge of rolled logs |
-| TC-204 | e2e | planned | test: tests/e2e/test_e2e_journeys.py::test_the_scripted_suite_of_every_function | new: Chromium and Firefox in CI count; Edge and previous majors accepted-risk (VD-03); Safari SD-19 |
-| TC-205 | e2e | planned | test: tests/e2e/test_e2e_a11y.py::test_axe_finds_no_violation_on_any_screen | new: axe-core from a pinned PyPI package; WCAG 2.0/2.1 A and AA, every screen and state |
+| TC-204 | e2e | planned | test: tests/e2e/test_e2e_journeys.py::test_the_scripted_suite_of_every_function | written batch 6: Chromium and Firefox in CI count as the evidence; the other targets (Edge, previous majors of Chrome, Firefox and Edge) are an accepted risk under VD-03; Safari stays under SD-19 |
+| TC-205 | e2e | planned | test: tests/e2e/test_e2e_a11y.py::test_axe_finds_no_violation_on_any_screen | written batch 6: axe-core from a pinned PyPI package; WCAG 2.0/2.1 A and AA, every screen and state |
 | TC-206 | uat | planned | uat | uat: keyboard pass, signed per browser |
 | TC-207 | uat | planned | uat | uat: Safari; SD-19, expected accepted-risk |
-| TC-209 | e2e | planned | test: tests/e2e/test_e2e_ui.py::test_the_same_instant_shows_in_two_time_zones_and_as_utc_text | new: two contexts, JS off, DB read |
+| TC-209 | e2e | planned | test: tests/e2e/test_e2e_ui.py::test_the_same_instant_shows_in_two_time_zones_and_as_utc_text | written batch 6: two contexts, JS off, DB read |
 | TC-215 | uat | planned | uat | uat: capture-to-completed journey |
 | TC-216 | uat | planned | uat | uat: account lifecycle journey |
 | TC-219 | security | planned | test: tests/test_security_auth.py::test_wrong_recovery_codes_lock_and_throttle_at_the_boundaries | written batch 2: two steps |
@@ -157,12 +157,12 @@ The Evidence column holds one of these:
 | TC-227 | security | planned | test: tests/test_security_items.py::test_nine_routes_for_an_unknown_item_answer_404 | written batch 2: nine requests |
 | TC-230 | security | planned | test: tests/test_security_audit.py::test_each_user_event_adds_exactly_its_entry | written batch 3: A1 to A5 |
 | TC-231 | security | planned | test: tests/test_security_audit.py::test_each_item_event_adds_exactly_its_entry | written batch 3: I1 to I7 |
-| TC-232 | e2e | planned | test: tests/e2e/test_e2e_ui.py::test_a_double_click_on_submit_creates_one_item | new: two clicks in 50 ms |
-| TC-233 | e2e | planned | test: tests/e2e/test_e2e_ui.py::test_select_arrows_and_check_marks_load_from_static | new: computed background images |
+| TC-232 | e2e | planned | test: tests/e2e/test_e2e_ui.py::test_a_double_click_on_submit_creates_one_item | written batch 6: two clicks in 50 ms |
+| TC-233 | e2e | planned | test: tests/e2e/test_e2e_ui.py::test_select_arrows_and_check_marks_load_from_static | written batch 6: computed background images |
 | TC-235 | security | planned | test: tests/test_security_network.py::test_the_breach_check_sends_only_the_hash_prefix | written batch 4: marker network; local TLS stub with a throw-away certificate for api.pwnedpasswords.com: SNI, Host, path, Add-Padding, no cookie |
 | TC-236 | security | planned | test: tests/test_security_stack.py::test_the_migrate_secret_and_the_tls_key_volume_are_mounted_only_where_adr_007_says | written batch 5: docker inspect; read as no service other than migrate and db (ADR-007) |
 | TC-250 | security | planned | test: tests/test_security_auth.py::test_the_enrolment_page_has_one_inline_svg_whose_qr_matches_the_secret | written batch 2: compare page QR modules with the segno matrix of the same secret (no decoder dependency) |
-| TC-272 | e2e | planned | test: tests/e2e/test_e2e_ui.py::test_a_failed_status_request_shows_the_request_failed_notice | new: HTML 502 run and offline run |
+| TC-272 | e2e | planned | test: tests/e2e/test_e2e_ui.py::test_a_failed_status_request_shows_the_request_failed_notice | written batch 6: HTML 502 run and offline run |
 | TC-282 | security | planned | test: tests/test_security_access.py::test_unknown_notice_values_show_nothing | written batch 2: 4 URLs, 6 values |
 | TC-283 | security | planned | test: tests/test_security_access.py::test_unknown_reason_and_notice_values_show_nothing_on_the_login_page | written batch 2: 3 values plus notice |
 | TC-287 | security | planned | test: tests/test_security_stack.py::test_an_11_mb_upload_is_cut_by_the_proxy_with_the_fixed_headers | written batch 5: through the proxy |

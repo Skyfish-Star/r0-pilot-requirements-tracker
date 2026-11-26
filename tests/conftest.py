@@ -149,6 +149,13 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         for item in items:
             if item.get_closest_marker("network") is not None:
                 item.add_marker(skip_network)
+    if os.environ.get("TRACKER_E2E_TESTS") != "1":
+        skip_e2e = pytest.mark.skip(
+            reason="needs the CI stack and a browser; set TRACKER_E2E_TESTS=1"
+        )
+        for item in items:
+            if item.get_closest_marker("e2e") is not None:
+                item.add_marker(skip_e2e)
     if os.environ.get("TRACKER_STACK_TESTS") != "1":
         skip_stack = pytest.mark.skip(reason="needs the CI stack; set TRACKER_STACK_TESTS=1")
         for item in items:

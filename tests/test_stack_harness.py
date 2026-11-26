@@ -171,6 +171,20 @@ def test_the_workflow_wires_the_artifact_and_the_stack_job() -> None:
     checks = "\n".join(str(s.get("run", "")) for s in jobs["checks"]["steps"])
     assert ".github/scripts/*.sh" in checks  # the new scripts are shellchecked
     assert stack["env"]["TRACKER_STACK_TESTS"] == "1"
+    # The browser tests run on the same seeded stack, after the stack tests (profile command).
+    e2e = [s for s in stack["steps"] if "End-to-end" in s.get("name", "")]
+    assert len(e2e) == 1 and "!cancelled()" in e2e[0]["if"] and "continue-on-error" not in e2e[0]
+    assert "--browser chromium --browser firefox" in e2e[0]["run"] and "-m e2e" in e2e[0]["run"]
+    assert (
+        "--base-url" in e2e[0]["run"] and "--tracing" not in e2e[0]["run"]
+    )  # no trace: typed values
+    assert e2e[0]["env"]["TRACKER_E2E_TESTS"] == "1"
+    installs = [s for s in stack["steps"] if "playwright install" in str(s.get("run", ""))]
+    assert len(installs) == 1 and "--with-deps chromium firefox" in installs[0]["run"]
+    names = [s.get("name", s.get("uses", "")) for s in stack["steps"]]
+    assert names.index("Stack tests") < names.index(e2e[0]["name"])
+    screenshots = [s for s in stack["steps"] if s.get("with", {}).get("name") == "e2e-screenshots"]
+    assert len(screenshots) == 1 and screenshots[0]["if"] == "failure()"
 
 
 # --- the HTTP client of the stack tests ----------------------------------------------------------

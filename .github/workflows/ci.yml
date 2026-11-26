@@ -361,6 +361,27 @@ jobs:
         if: ${{ !cancelled() && steps.start.conclusion == 'success' }}
         run: pytest tests/test_security_stack.py -m stack -k "not fresh_stack" --no-cov -p no:cacheprovider
 
+      # Phase 5, batch 6: the browser tests run on the same seeded stack (the profile's e2e
+      # command). Only screenshots of a failed test are kept: a Playwright trace would record every
+      # typed value, seeded passwords included, so no trace is made.
+      - name: Install the browsers (Chromium and Firefox)
+        if: ${{ !cancelled() && steps.start.conclusion == 'success' }}
+        run: python -m playwright install --with-deps chromium firefox
+
+      - name: End-to-end tests (Playwright, Chromium and Firefox)
+        if: ${{ !cancelled() && steps.start.conclusion == 'success' }}
+        env:
+          TRACKER_E2E_TESTS: "1"
+        run: pytest tests/e2e -m e2e --browser chromium --browser firefox --base-url "https://$TRACKER_PUBLIC_HOST:8443" --screenshot only-on-failure --output "$RUNNER_TEMP/e2e-results" --no-cov -p no:cacheprovider
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: e2e-screenshots
+          path: ${{ runner.temp }}/e2e-results
+          retention-days: 3
+          if-no-files-found: ignore
+
       - name: Stack logs on failure
         if: failure()
         run: |
