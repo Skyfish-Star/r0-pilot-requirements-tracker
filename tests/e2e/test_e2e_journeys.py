@@ -17,6 +17,7 @@ import pytest
 from e2e_support import (
     capture_item,
     create_user,
+    describe,
     drag_above,
     level_titles,
     log_out,
@@ -25,6 +26,7 @@ from e2e_support import (
     ui_login,
 )
 from PIL import Image
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 pytestmark = pytest.mark.e2e
 
@@ -128,7 +130,18 @@ def test_the_scripted_suite_of_every_function(open_page: Any) -> None:
         {"name": "shot.png", "mimeType": "image/png", "buffer": png_bytes()}
     )
     tri.get_by_role("button", name="Upload").click()
-    tri.wait_for_selector("#attachments-panel img")
+    try:
+        tri.wait_for_selector("#attachments-panel li", timeout=15000)
+        tri.wait_for_function(
+            "() => { const i = document.querySelector('#attachments-panel img');"
+            " return i !== null && i.complete && i.naturalWidth > 0; }",
+            timeout=15000,
+        )
+    except PlaywrightTimeoutError:
+        panel = tri.locator("#attachments-panel").inner_text().replace("\n", " | ")
+        raise AssertionError(
+            f"the uploaded image did not show in the panel; panel={panel!r}; {describe(tri)}"
+        ) from None
     assert tri.locator("#attachments-heading").inner_text() == "Attachments (1 of 5)"
     assert tri.evaluate("document.querySelector('#attachments-panel img').naturalWidth") > 0
     tri.get_by_role("button", name=re.compile("Remove")).click()

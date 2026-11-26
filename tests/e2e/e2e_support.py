@@ -283,8 +283,10 @@ def open_screens(open_page: Callable[..., Page]) -> Iterator[tuple[str, Page]]:
 
     enrolling = open_page("rep2")
     enrolling.goto("/account/mfa/enrol")
-    enrolling.get_by_role("button", name="Start enrolment").click()
-    enrolling.wait_for_selector("#id_secret")
+    start = enrolling.get_by_role("button", name="Start enrolment")
+    if start.count():  # a run in the other browser may have started it: the secret shows then
+        start.click()
+    wait_for(enrolling, "#id_secret", "the enrolment screen")
     yield "SCR-004 enrolment", enrolling
 
     rep.goto("/items/")
