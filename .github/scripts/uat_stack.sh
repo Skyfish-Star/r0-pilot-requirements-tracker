@@ -191,10 +191,11 @@ sudo bash src/deploy/make_secrets.sh "$TRACKER_SECRETS_DIR" \
 
 # 3. The CI copy of the Caddyfile (internal issuer), made inside the app image so that the
 # Codespace needs no Python of its own. The copy is written outside the repository.
+# The whole repository is mounted read-only at /repo, so the script finds its own layout
+# (<repo>/.github/scripts) and its guard against writing into src/ works as in CI.
 docker run --rm --user "$(id -u):$(id -g)" --entrypoint python \
-    --volume "$root/.github/scripts:/scripts:ro" --volume "$root/src/deploy/Caddyfile:/in/Caddyfile:ro" \
-    --volume "$home_dir:/out" "tracker-app:$TRACKER_RELEASE" \
-    /scripts/make_ci_caddyfile.py /in/Caddyfile /out/Caddyfile.ci
+    --volume "$root:/repo:ro" --volume "$home_dir:/out" "tracker-app:$TRACKER_RELEASE" \
+    /repo/.github/scripts/make_ci_caddyfile.py /repo/src/deploy/Caddyfile /out/Caddyfile.ci
 
 # 4. Start the stack and wait for it.
 compose up --detach
