@@ -25,6 +25,7 @@ from e2e_support import (
     totp_code,
     ui_login,
 )
+from e2e_trace import Tracer, diagnosed
 from PIL import Image
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
@@ -121,6 +122,8 @@ def test_the_scripted_suite_of_every_function(open_page: Any) -> None:
     tri.get_by_role("button", name="Move to New").click()
     tri.wait_for_function("() => document.getElementById('item-facts').textContent.includes('New')")
     tri.goto(f"/items/{bug_id}/")
+    tracer = Tracer(tri)
+    tracer.htmx()  # the HTMX events and the app's requests, for a failure message
     tri.get_by_label("Priority", exact=True).select_option("Critical")
     tri.get_by_role("button", name="Change priority").click()
     tri.wait_for_function(
@@ -130,18 +133,31 @@ def test_the_scripted_suite_of_every_function(open_page: Any) -> None:
         {"name": "shot.png", "mimeType": "image/png", "buffer": png_bytes()}
     )
     tri.get_by_role("button", name="Upload").click()
-    try:
-        tri.wait_for_selector("#attachments-panel li", timeout=15000)
-        tri.wait_for_function(
-            "() => { const i = document.querySelector('#attachments-panel img');"
-            " return i !== null && i.complete && i.naturalWidth > 0; }",
-            timeout=15000,
-        )
-    except PlaywrightTimeoutError:
-        panel = tri.locator("#attachments-panel").inner_text().replace("\n", " | ")
-        raise AssertionError(
-            f"the uploaded image did not show in the panel; panel={panel!r}; {describe(tri)}"
-        ) from None
+    probes = {
+        "notice area": "document.getElementById('notice-area').textContent.trim()",
+        "file input holds a file": (
+            "(() => { const f = document.getElementById('id_file');"
+            " return f ? f.files.length : null; })()"
+        ),
+        "upload form state": (
+            "(() => { const f = document.querySelector('#attachments-panel form');"
+            " return f ? {submitting: f.hasAttribute('data-submitting'),"
+            " requesting: f.classList.contains('htmx-request')} : null; })()"
+        ),
+    }
+    with diagnosed(tracer, bodies="/attachments", probes=probes):
+        try:
+            tri.wait_for_selector("#attachments-panel li", timeout=15000)
+            tri.wait_for_function(
+                "() => { const i = document.querySelector('#attachments-panel img');"
+                " return i !== null && i.complete && i.naturalWidth > 0; }",
+                timeout=15000,
+            )
+        except PlaywrightTimeoutError:
+            panel = tri.locator("#attachments-panel").inner_text().replace("\n", " | ")
+            raise AssertionError(
+                f"the uploaded image did not show in the panel; panel={panel!r}; {describe(tri)}"
+            ) from None
     assert tri.locator("#attachments-heading").inner_text() == "Attachments (1 of 5)"
     assert tri.evaluate("document.querySelector('#attachments-panel img').naturalWidth") > 0
     tri.get_by_role("button", name=re.compile("Remove")).click()

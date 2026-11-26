@@ -25,6 +25,7 @@ from e2e_support import (
     level_titles,
     open_screens,
 )
+from e2e_trace import Tracer, diagnosed
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
@@ -145,6 +146,12 @@ def titles_after_move(page: Any, level: str, title: str, index: int) -> None:
     )
 
 
+ACTIVE_ELEMENT = (
+    "(() => { const a = document.activeElement;"
+    " return a ? {tag: a.tagName, id: a.id, html: a.outerHTML.slice(0, 200)} : null; })()"
+)
+
+
 def focus_stays(page: Any, button_id: str) -> None:
     """The focus is on the button once the swap has settled (a wait on the state, not a sleep)."""
     try:
@@ -175,29 +182,36 @@ def test_arrow_keys_on_the_move_buttons_move_rows_with_and_without_javascript(
         ids[title] = capture_item(page, title, priority="Low")
     middle = f"Key B {mark}"
     page.goto("/items/")
-    start = level_titles(page, "Low").index(middle)
-    button = page.locator(f"#move-up-{ids[middle]}")
-    button.focus()
-    page.keyboard.press("ArrowUp")
-    titles_after_move(page, "Low", middle, start - 1)
-    focus_stays(page, f"move-up-{ids[middle]}")  # focus stays on the button
-    page.keyboard.press("ArrowDown")
-    titles_after_move(page, "Low", middle, start)
-    focus_stays(page, f"move-up-{ids[middle]}")
-    position = start
-    while position > 0:  # up to the top of the level
+    tracer = Tracer(page)
+    tracer.htmx(focus=True)  # events, keys and the focused element, for a failure message
+
+    def arrow_keys() -> None:
+        start = level_titles(page, "Low").index(middle)
+        button = page.locator(f"#move-up-{ids[middle]}")
+        button.focus()
         page.keyboard.press("ArrowUp")
-        position -= 1
-        titles_after_move(page, "Low", middle, position)
-    order = level_titles(page, "Low")
-    page.keyboard.press("ArrowUp")  # at the top: nothing changes and the page says so
-    page.wait_for_function(
-        "() => Array.from(document.querySelectorAll('[data-notice]'))"
-        ".some((n) => n.textContent.includes('Already at the top'))"
-    )
-    assert level_titles(page, "Low") == order
-    page.reload()
-    assert level_titles(page, "Low") == order  # the order survives the reload
+        titles_after_move(page, "Low", middle, start - 1)
+        focus_stays(page, f"move-up-{ids[middle]}")  # focus stays on the button
+        page.keyboard.press("ArrowDown")
+        titles_after_move(page, "Low", middle, start)
+        focus_stays(page, f"move-up-{ids[middle]}")
+        position = start
+        while position > 0:  # up to the top of the level
+            page.keyboard.press("ArrowUp")
+            position -= 1
+            titles_after_move(page, "Low", middle, position)
+        order = level_titles(page, "Low")
+        page.keyboard.press("ArrowUp")  # at the top: nothing changes and the page says so
+        page.wait_for_function(
+            "() => Array.from(document.querySelectorAll('[data-notice]'))"
+            ".some((n) => n.textContent.includes('Already at the top'))"
+        )
+        assert level_titles(page, "Low") == order
+        page.reload()
+        assert level_titles(page, "Low") == order  # the order survives the reload
+
+    with diagnosed(tracer, probes={"active element": ACTIVE_ELEMENT}):
+        arrow_keys()
 
     # JavaScript off: the Up and Down buttons are forms and work with Enter.
     plain = open_page("tri", java_script_enabled=False)
@@ -402,9 +416,12 @@ def test_a_failed_status_request_shows_the_request_failed_notice(open_page: Any)
     expected = MESSAGES["msg.request_failed"]
     assert expected == "The request failed, reload the page"
     outcomes: dict[str, tuple[str, bool]] = {}
+    tracer = Tracer(page)
+    seen: dict[str, str] = {}
 
     def run(label: str, *, offline: bool) -> None:
         page.goto(f"/items/{item}/")
+        tracer.htmx()
         before = page.locator("#action-area").inner_html()
         if offline:
             page.context.set_offline(True)  # the page is loaded; now the network goes
@@ -417,7 +434,12 @@ def test_a_failed_status_request_shows_the_request_failed_notice(open_page: Any)
                 timeout=5000,
             )
         notice = page.locator("#notice-area").inner_text().strip()
-        outcomes[label] = (notice, page.locator("#action-area").inner_html() == before)
+        after = page.locator("#action-area").inner_html()
+        outcomes[label] = (notice, after == before)
+        seen[label] = (
+            f"{label}: htmx trace {tracer.trace()}\n"
+            f"  action area before: {before[:400]!r}\n  action area after: {after[:400]!r}"
+        )
         page.context.set_offline(False)
 
     page.route(
@@ -429,7 +451,10 @@ def test_a_failed_status_request_shows_the_request_failed_notice(open_page: Any)
     run("502 page", offline=False)
     page.unroute_all()
     run("network offline", offline=True)
-    assert outcomes == {
-        "502 page": (expected, True),
-        "network offline": (expected, True),
-    }
+    with diagnosed(
+        tracer, probes={"notice area": "document.getElementById('notice-area').outerHTML"}
+    ):
+        assert outcomes == {
+            "502 page": (expected, True),
+            "network offline": (expected, True),
+        }, "\n".join(seen.values())
