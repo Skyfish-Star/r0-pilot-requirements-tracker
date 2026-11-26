@@ -2,6 +2,8 @@
 # Builds and starts the stack for the person's UAT run in a private GitHub Codespace (VD-01).
 #
 #   uat_stack.sh setup     the first run of a new Codespace (the devcontainer's postCreateCommand)
+#   uat_stack.sh reload-proxy   regenerates the UAT Caddyfile copy and restarts the proxy alone
+#                          (the accounts and data stay); run it in a plain terminal after a git pull
 #   uat_stack.sh resume    after a stop and start of the Codespace (postStartCommand): the same
 #                          stack comes back; nothing is rebuilt and no account is made
 #
@@ -21,9 +23,9 @@ set -euo pipefail
 
 mode=${1:-}
 case "$mode" in
-setup | resume) ;;
+setup | resume | reload-proxy) ;;
 *)
-    printf 'usage: %s setup|resume\n' "$0" >&2
+    printf 'usage: %s setup|resume|reload-proxy\n' "$0" >&2
     exit 2
     ;;
 esac
@@ -87,6 +89,38 @@ wait_until_healthy() {
     done
 }
 
+# The UAT copy of the Caddyfile (VD-11): the CI copy plus three changes for GitHub's forwarder.
+# It is made inside the app image, so that the Codespace needs no Python of its own, and written
+# outside the repository. The whole repository is mounted read-only at /repo, so the script finds
+# its own layout (<repo>/.github/scripts) and its guard against writing into src/ works as in CI.
+make_caddyfile() {
+    docker run --rm --user "$(id -u):$(id -g)" --entrypoint python \
+        --volume "$root:/repo:ro" --volume "$home_dir:/out" "tracker-app:$TRACKER_RELEASE" \
+        /repo/.github/scripts/make_ci_caddyfile.py --uat /repo/src/deploy/Caddyfile /out/Caddyfile.ci
+}
+
+# The forwarder of GitHub connects to localhost:8443 over TLS, with the SNI "localhost" or none,
+# and sends the forwarded name as the Host header. Both forms are tried, as it does; a failure
+# here is the 502 that the browser would show.
+check_forwarder_form() {
+    local code
+    code=$(curl --silent --insecure --output /dev/null --write-out '%{http_code}' \
+        --header "Host: $TRACKER_PUBLIC_HOST" "https://localhost:8443/login" || true)
+    if [ "$code" != 200 ]; then
+        printf 'https://localhost:8443/login with Host %s answered %s: GitHub'"'"'s forwarder would get a 502\n' \
+            "$TRACKER_PUBLIC_HOST" "$code" >&2
+        return 1
+    fi
+    code=$(curl --silent --insecure --output /dev/null --write-out '%{http_code}' \
+        --header "Host: $TRACKER_PUBLIC_HOST" "https://127.0.0.1:8443/login" || true)
+    if [ "$code" != 200 ]; then
+        printf 'https://127.0.0.1:8443/login (no SNI) with Host %s answered %s: GitHub'"'"'s forwarder would get a 502\n' \
+            "$TRACKER_PUBLIC_HOST" "$code" >&2
+        return 1
+    fi
+    printf 'forwarder form check: localhost and no-SNI connections with the forwarded Host answer 200\n'
+}
+
 # Checks that the forwarded host name is accepted, as the browser will send it: the Host header is
 # the bare name (GitHub's proxy sends no port) and the Origin of a form post is https://<name>.
 check_host_name() {
@@ -124,6 +158,7 @@ check_host_name() {
         return 1
     fi
     printf 'host name check: %s is accepted (login page 200, form post %s)\n' "$TRACKER_PUBLIC_HOST" "$code"
+    check_forwarder_form
 }
 
 # Checks that GitHub's forwarding proxy reaches the HTTPS backend. A private port needs the
@@ -160,7 +195,27 @@ if [ "$mode" = resume ]; then
     fi
     compose up --detach
     wait_until_healthy
-    banner "The UAT stack is running again." "Open: https://$TRACKER_PUBLIC_HOST/"
+    banner "The UAT stack is running again." "Open: https://$TRACKER_PUBLIC_HOST/" \
+        "The creation log may hide the address. Use the Ports tab, or run in a terminal:" \
+        "  echo \"https://\${CODESPACE_NAME}-8443.\${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}/\""
+    exit 0
+fi
+
+if [ "$mode" = reload-proxy ]; then
+    if [ ! -f "$ready" ]; then
+        printf 'the stack was never set up in this Codespace; run: bash .github/scripts/uat_stack.sh setup\n' >&2
+        exit 1
+    fi
+    printf '\n== reload-proxy: the UAT copy of the Caddyfile, then the proxy alone\n'
+    make_caddyfile
+    compose up --detach --force-recreate --no-deps proxy
+    wait_until_healthy
+    check_host_name
+    check_forwarding
+    banner "The proxy was restarted with the UAT Caddyfile. The accounts and data are unchanged." \
+        "Open: https://$TRACKER_PUBLIC_HOST/" \
+        "The creation log may hide the address. Use the Ports tab, or run in a terminal:" \
+        "  echo \"https://\${CODESPACE_NAME}-8443.\${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}/\""
     exit 0
 fi
 
@@ -191,14 +246,9 @@ fi
 sudo bash src/deploy/make_secrets.sh "$TRACKER_SECRETS_DIR" \
     --age-recipient "$keys/recipient.txt" --signing-key "$keys/backup.key"
 
-printf '\n== UAT setup step 3 of 6: the CI copy of the Caddyfile\n'
-# 3. The CI copy of the Caddyfile (internal issuer), made inside the app image so that the
-# Codespace needs no Python of its own. The copy is written outside the repository.
-# The whole repository is mounted read-only at /repo, so the script finds its own layout
-# (<repo>/.github/scripts) and its guard against writing into src/ works as in CI.
-docker run --rm --user "$(id -u):$(id -g)" --entrypoint python \
-    --volume "$root:/repo:ro" --volume "$home_dir:/out" "tracker-app:$TRACKER_RELEASE" \
-    /repo/.github/scripts/make_ci_caddyfile.py /repo/src/deploy/Caddyfile /out/Caddyfile.ci
+printf '\n== UAT setup step 3 of 6: the UAT copy of the Caddyfile\n'
+# 3. The UAT copy of the Caddyfile (internal issuer plus the three changes of VD-11).
+make_caddyfile
 
 # 4. Start the stack and wait for it. compose.yaml sets pull_policy: never (TC-185), so the two
 # upstream images are pulled first, by the exact digest references compose.yaml names, as the CI
@@ -233,6 +283,8 @@ if [ "$created" = yes ]; then
         "" \
         "Open this address in your browser (private to your GitHub account):" \
         "  https://$TRACKER_PUBLIC_HOST/" \
+        "The creation log may hide the address. Use the Ports tab, or run in a terminal:" \
+        "  echo \"https://\${CODESPACE_NAME}-8443.\${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}/\"" \
         "" \
         "First login (shown ONCE, copy it now; it is stored nowhere):" \
         "$output" \
@@ -242,5 +294,7 @@ if [ "$created" = yes ]; then
 else
     banner "THE UAT STACK IS READY (the first Admin existed already; no password is shown again)." \
         "Open: https://$TRACKER_PUBLIC_HOST/" \
+        "The creation log may hide the address. Use the Ports tab, or run in a terminal:" \
+        "  echo \"https://\${CODESPACE_NAME}-8443.\${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}/\"" \
         "When the UAT is done, DELETE this Codespace: that removes the stack and all its data."
 fi

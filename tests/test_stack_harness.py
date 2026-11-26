@@ -483,3 +483,112 @@ def test_the_uat_script_refuses_a_missing_codespace_or_a_folder_inside_the_repos
     }
     inside = run("setup", HOME=str(ROOT / ".devcontainer"), **codespace)
     assert inside.returncode == 2 and "inside the repository" in inside.stderr
+
+
+# --- the UAT copy of the Caddyfile and the proxy reload (VD-11) ---------------------------------
+
+
+def changed_lines(before: str, after: str) -> tuple[list[str], list[str]]:
+    removed, added = [], []
+    for line in difflib.unified_diff(before.splitlines(), after.splitlines(), lineterm="", n=0):
+        if line.startswith(("---", "+++", "@@")):
+            continue
+        (removed if line.startswith("-") else added).append(line[1:])
+    return removed, added
+
+
+def test_the_uat_copy_differs_from_the_ci_copy_in_exactly_three_places() -> None:
+    maker = load_maker()
+    real = CADDYFILE.read_text("utf-8")
+    ci_copy, uat_copy = maker.make(real), maker.make_uat(real)
+    removed, added = changed_lines(ci_copy, uat_copy)
+    assert sorted(removed) == sorted(["{$TRACKER_PUBLIC_HOST}:8443 {", "\t\tstrict_sni_host on"])
+    assert sorted(added) == sorted(
+        [
+            "{$TRACKER_PUBLIC_HOST}:8443, localhost:8443 {",
+            "\tdefault_sni {$TRACKER_PUBLIC_HOST}",
+            "\t\tstrict_sni_host off",
+        ]
+    )
+    # Against the real file: the issuer block, and nothing but the same three changes.
+    real_removed, real_added = changed_lines(real, uat_copy)
+    assert len(real_removed) == len(changed_lines(real, ci_copy)[0]) + 2
+    assert len(real_added) == len(changed_lines(real, ci_copy)[1]) + 3
+    assert "issuer acme" not in uat_copy and uat_copy.count("issuer internal") == 1
+    assert ci_copy == maker.make(real)  # the CI mode is what it was
+
+
+def test_each_uat_change_needs_exactly_one_anchor() -> None:
+    maker = load_maker()
+    real = CADDYFILE.read_text("utf-8")
+    nl, tab = "\n", "\t"
+    lines = (
+        tab + tab + "strict_sni_host on",
+        tab + "https_port 8443",
+        nl + "{$TRACKER_PUBLIC_HOST}:8443 {",
+    )
+    for line in lines:
+        assert real.count(line) == 1, line
+        missing = real.replace(line, line.replace("8443", "8444").replace(" on", " maybe"))
+        with pytest.raises(ValueError):
+            maker.make_uat(missing)
+        with pytest.raises(ValueError):
+            maker.make_uat(real.replace(line, line + line))  # the anchor twice
+
+
+def test_the_uat_maker_writes_outside_src_and_refuses_the_inside(tmp_path: Path) -> None:
+    script = SCRIPTS / "make_ci_caddyfile.py"
+    target = tmp_path / "uat" / "Caddyfile.ci"
+    done = subprocess.run(  # noqa: S603 - fixed argv, no shell
+        [sys.executable, str(script), "--uat", str(CADDYFILE), str(target)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    text = target.read_text("utf-8")
+    assert "localhost:8443" in text and "strict_sni_host off" in text and "default_sni" in text
+    ci_target = tmp_path / "ci" / "Caddyfile.ci"
+    subprocess.run(  # noqa: S603 - fixed argv, no shell
+        [sys.executable, str(script), str(CADDYFILE), str(ci_target)], check=True
+    )
+    assert "localhost" not in ci_target.read_text("utf-8").replace("localhost:8443", "")
+    assert "strict_sni_host on" in ci_target.read_text("utf-8")  # the CI copy is unchanged
+    inside = ROOT / "src" / "deploy" / "Caddyfile.uat-must-not-exist"
+    refused = subprocess.run(  # noqa: S603 - fixed argv, no shell
+        [sys.executable, str(script), "--uat", str(CADDYFILE), str(inside)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert refused.returncode == 2 and not inside.exists()
+
+
+def test_the_uat_script_has_a_reload_mode_that_restarts_the_proxy_alone() -> None:
+    text = (SCRIPTS / "uat_stack.sh").read_text("utf-8")
+    assert "setup | resume | reload-proxy) ;;" in text
+    assert "compose up --detach --force-recreate --no-deps proxy" in text
+    assert "--uat /repo/src/deploy/Caddyfile" in text
+    assert text.count("make_caddyfile") >= 3  # defined, used by setup and by reload-proxy
+    # The forwarder's forms: TLS to localhost, and to the bare address (no SNI), with the Host.
+    assert 'https://localhost:8443/login"' in text and 'https://127.0.0.1:8443/login"' in text
+    assert text.count(r"echo \"https://\${CODESPACE_NAME}-8443.") >= 3  # the tip in every banner
+    # The environment is derived before any mode runs, so a plain terminal needs nothing set.
+    assert text.index("export TRACKER_PUBLIC_HOST=") < text.index('if [ "$mode" = reload-proxy ]')
+    assert text.index("export TRACKER_CI_CADDYFILE=") < text.index("compose up --detach")
+
+
+def test_the_reload_mode_is_refused_outside_a_codespace(tmp_path: Path) -> None:
+    bash = shutil.which("bash")
+    if bash is None:
+        pytest.skip("bash is not available")
+    script = str(SCRIPTS / "uat_stack.sh")
+    done = subprocess.run(  # noqa: S603 - fixed argv, no shell
+        [bash, script, "reload-proxy"],
+        capture_output=True,
+        text=True,
+        check=False,
+        env={"HOME": str(tmp_path), "PATH": "/usr/bin:/bin"},
+    )
+    assert done.returncode != 0 and "CODESPACE_NAME" in done.stderr
+    assert "usage" not in done.stderr  # the mode itself is known

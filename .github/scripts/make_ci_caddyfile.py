@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make the CI copy of the Caddyfile (VD-02).
 
-    make_ci_caddyfile.py SOURCE TARGET
+    make_ci_caddyfile.py [--uat] SOURCE TARGET
 
 The proxy of the compose stack asks Let's Encrypt for its certificate. A CI runner cannot get one
 for a test name, so the stack that CI starts uses Caddy's own internal CA. The copy is the real
@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import re
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 ISSUER_BLOCK = re.compile(r"^(?P<indent>[ \t]*)issuer acme \{\n.*?^(?P=indent)\}\n", re.S | re.M)
@@ -27,9 +28,55 @@ def make(text: str) -> str:
     return ISSUER_BLOCK.sub(lambda match: match.group("indent") + "issuer internal\n", text)
 
 
+SITE_ADDRESS = re.compile(r"^\{\$TRACKER_PUBLIC_HOST\}:8443 \{$", re.M)
+HTTPS_PORT = re.compile(r"^(?P<indent>[ \t]*)https_port 8443$", re.M)
+STRICT_SNI = re.compile(r"^(?P<indent>[ \t]*)strict_sni_host on$", re.M)
+
+
+def _replace_once(
+    pattern: re.Pattern[str], text: str, replacement: Callable[[re.Match[str]], str], what: str
+) -> str:
+    if len(pattern.findall(text)) != 1:
+        raise ValueError(f"the Caddyfile must hold exactly one {what}")
+    return pattern.sub(replacement, text)
+
+
+def make_uat(text: str) -> str:
+    """The CI copy plus the three changes of the UAT copy (VD-11), for a Codespace only.
+
+    GitHub's port forwarder connects to localhost:8443 over TLS, with the SNI ``localhost`` or
+    none, and sends the forwarded name as the Host header. So (a) the HTTPS site also serves
+    ``localhost:8443`` (the internal CA issues for both), (b) ``default_sni`` is the public name
+    for a client that sends no SNI, and (c) ``strict_sni_host`` is off, because the SNI and the
+    Host header differ by design there. Each change needs exactly one anchor in the file.
+    """
+    copy = make(text)
+    copy = _replace_once(
+        SITE_ADDRESS,
+        copy,
+        lambda _m: "{$TRACKER_PUBLIC_HOST}:8443, localhost:8443 {",
+        "HTTPS site address '{$TRACKER_PUBLIC_HOST}:8443 {'",
+    )
+    copy = _replace_once(
+        HTTPS_PORT,
+        copy,
+        lambda m: m.group(0) + "\n" + m.group("indent") + "default_sni {$TRACKER_PUBLIC_HOST}",
+        "'https_port 8443' line in the global options",
+    )
+    return _replace_once(
+        STRICT_SNI,
+        copy,
+        lambda m: m.group("indent") + "strict_sni_host off",
+        "'strict_sni_host on' line",
+    )
+
+
 def main(argv: list[str]) -> int:
+    uat = argv[1:2] == ["--uat"]
+    if uat:
+        argv = [argv[0], *argv[2:]]
     if len(argv) != 3:
-        sys.stderr.write("usage: make_ci_caddyfile.py SOURCE TARGET\n")
+        sys.stderr.write("usage: make_ci_caddyfile.py [--uat] SOURCE TARGET\n")
         return 2
     source, target = Path(argv[1]).resolve(), Path(argv[2]).resolve()
     repo_src = Path(__file__).resolve().parents[2] / "src"
@@ -40,7 +87,7 @@ def main(argv: list[str]) -> int:
     with source.open(encoding="utf-8", newline="") as handle:
         text = handle.read()
     with target.open("w", encoding="utf-8", newline="") as handle:
-        handle.write(make(text))
+        handle.write(make_uat(text) if uat else make(text))
     return 0
 
 
