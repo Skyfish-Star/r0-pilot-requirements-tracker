@@ -123,18 +123,35 @@
     if (button) { pendingFocus = moveOrigin(button); }
   });
 
+  // A keyboard move goes through HTMX only: the form's submit event is triggered with
+  // htmx.trigger, never a button click, so a form HTMX has not processed yet cannot be submitted
+  // natively (a 302 and a full reload that loses focus, D-08). While a move is in flight a further
+  // arrow key is ignored, so fast repeats cannot race the swap.
+  var moveInFlight = false;
+
   document.addEventListener("keydown", function (event) {
     if (event.key !== "ArrowUp" && event.key !== "ArrowDown") { return; }
     var button = event.target.closest ? event.target.closest("button[data-move]") : null;
-    if (!button) { return; }
+    if (!button || !window.htmx) { return; }
     var row = button.closest("tr");
     var wanted = row && row.querySelector(
       'button[data-move="' + (event.key === "ArrowUp" ? "up" : "down") + '"]');
-    if (!wanted) { return; }
+    var form = wanted && wanted.form;
+    if (!form) { return; }
     event.preventDefault();
-    wanted.click();  // its click handler records the wanted button; the origin overrides it
+    if (moveInFlight || form.hasAttribute("data-submitting")) { return; }
+    moveInFlight = true;
     pendingFocus = moveOrigin(button);
+    window.htmx.trigger(form, "submit");
   });
+
+  function moveDone() { moveInFlight = false; }
+  document.addEventListener("htmx:afterSettle", moveDone);
+  document.addEventListener("htmx:afterRequest", function (event) {
+    if (!event.detail || !event.detail.successful) { moveDone(); }
+  });
+  document.addEventListener("htmx:sendError", moveDone);
+  document.addEventListener("htmx:timeout", moveDone);
 
   // Focus after the swap, and once more after settling (HTMX restores focus by id in between).
   document.addEventListener("htmx:afterSwap", restoreFocus);

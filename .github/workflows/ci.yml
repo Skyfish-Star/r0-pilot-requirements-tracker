@@ -343,6 +343,16 @@ jobs:
       - name: Install pinned requirements
         run: python -m pip install -r requirements.txt -r src/requirements-dev.txt
 
+      # D-09: the upload refuses below a 10 GB free-space floor on the attachment volume (DC-017).
+      # The runner image ships large toolchains this job never uses; removing them leaves room for
+      # the images, the browsers and the floor. The figures are printed before and after.
+      - name: Free runner disk for the stack (D-09)
+        run: |
+          set -euo pipefail
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          docker system prune --force
+          df -h /
       - name: Start the stack
         id: start
         run: bash .github/scripts/start_stack.sh "$RUNNER_TEMP/release"
@@ -368,6 +378,11 @@ jobs:
         if: ${{ !cancelled() && steps.start.conclusion == 'success' }}
         run: python -m playwright install --with-deps chromium firefox
 
+      - name: Free space before the e2e tests (D-09)
+        if: ${{ !cancelled() && steps.start.conclusion == 'success' }}
+        run: |
+          df -h /
+          docker compose --file compose.yaml --file .github/stack/compose.ci.yaml exec -T app df -h /data/attachments
       - name: End-to-end tests (Playwright, Chromium and Firefox)
         if: ${{ !cancelled() && steps.start.conclusion == 'success' }}
         env:
