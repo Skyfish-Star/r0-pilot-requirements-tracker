@@ -308,7 +308,9 @@ def test_only_real_attachment_files_are_listed_and_the_staging_directory_is_skip
     name = add_attachment(config)
     (config.attachment_root / "incoming").mkdir()
     (config.attachment_root / "incoming" / f"{uuid.uuid4()}.part").write_bytes(b"x")
-    (config.attachment_root / "ab").mkdir()
+    # exist_ok: the sample attachment lands in a random two-hex directory, which is "ab" one time in
+    # 256; the decoy file must be skipped either way.
+    (config.attachment_root / "ab").mkdir(exist_ok=True)
     (config.attachment_root / "ab" / "notes.txt").write_bytes(b"x")
     assert list(job.scan_attachments(config.attachment_root)) == [name]
 
