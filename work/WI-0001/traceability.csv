@@ -1,184 +1,184 @@
 id,type,description,design_refs,threat_ids,test_case_ids,verified
-REQ-001,functional,User logs in with login name and password,MOD-003;MOD-004;API-003;ADR-002;DAT-001;UC-001;SCR-001,THR-001,TC-001;TC-002,
-REQ-002,functional,Logged-in user can log out,MOD-003;API-005;DAT-008;UC-007;SCR-005,THR-008,TC-003,
+REQ-001,functional,User logs in with login name and password,MOD-003;MOD-004;API-003;ADR-002;DAT-001;UC-001;SCR-001,THR-001,TC-001;TC-002,pass
+REQ-002,functional,Logged-in user can log out,MOD-003;API-005;DAT-008;UC-007;SCR-005,THR-008,TC-003,pass
 REQ-003,functional,User captures an item with title description type and priority,MOD-006;API-010;DAT-004;UC-008;SCR-007,,TC-093;TC-215;TC-232;TC-276,
-REQ-004,functional,Capture refused when a required field is missing or invalid,MOD-006;API-010;DAT-004;UC-008;SCR-007,,TC-094,
-REQ-005,functional,New item gets status New automatically,MOD-006;API-010;DAT-004;UC-008;SCR-007,,TC-095,
-REQ-006,functional,Reporter and created date are set by the system,MOD-006;API-010;DAT-004;UC-008;SCR-007,THR-010,TC-083;TC-096,
-REQ-007,functional,Bug details apply to type bug only and are optional,MOD-006;API-010;API-012;DAT-004;UC-008;UC-011;SCR-007;SCR-008;SCR-009,,TC-097,
-REQ-008,functional,Text fields have maximum lengths,MOD-006;API-010;API-012;DAT-004;UC-008;UC-011;SCR-007;SCR-009,,TC-098,
-REQ-009,functional,Item view shows type priority status rank position reporter assignee created and updated dates,MOD-006;API-011;DAT-004;UC-009;UC-010;SCR-006;SCR-008,,TC-099,
-REQ-010,functional,Updated date changes on every change to the item,MOD-006;API-012;API-013;API-014;API-015;API-016;API-017;API-018;API-021;DAT-004;DAT-005;UC-010;SCR-008,THR-043;THR-059,TC-100,
-REQ-011,functional,List ordered by priority then by rank within level,MOD-006;API-009;DAT-003;DAT-004;UC-009;SCR-006,,TC-101,
-REQ-012,functional,List can be filtered by status,MOD-006;API-009;DAT-004;UC-009;SCR-006,,TC-102,
-REQ-013,functional,List can be filtered by type,MOD-006;API-009;DAT-004;UC-009;SCR-006,,TC-103,
-REQ-014,functional,Triager or Admin changes the priority of an item,MOD-002;MOD-006;API-014;DAT-003;DAT-004;UC-014;SCR-008,,TC-106,
-REQ-015,functional,Item whose priority changes is placed last in its new level,MOD-006;API-014;DAT-003;DAT-004;UC-014;SCR-006;SCR-008,,TC-107,
+REQ-004,functional,Capture refused when a required field is missing or invalid,MOD-006;API-010;DAT-004;UC-008;SCR-007,,TC-094,pass
+REQ-005,functional,New item gets status New automatically,MOD-006;API-010;DAT-004;UC-008;SCR-007,,TC-095,pass
+REQ-006,functional,Reporter and created date are set by the system,MOD-006;API-010;DAT-004;UC-008;SCR-007,THR-010,TC-083;TC-096,pass
+REQ-007,functional,Bug details apply to type bug only and are optional,MOD-006;API-010;API-012;DAT-004;UC-008;UC-011;SCR-007;SCR-008;SCR-009,,TC-097,pass
+REQ-008,functional,Text fields have maximum lengths,MOD-006;API-010;API-012;DAT-004;UC-008;UC-011;SCR-007;SCR-009,,TC-098,pass
+REQ-009,functional,Item view shows type priority status rank position reporter assignee created and updated dates,MOD-006;API-011;DAT-004;UC-009;UC-010;SCR-006;SCR-008,,TC-099,pass
+REQ-010,functional,Updated date changes on every change to the item,MOD-006;API-012;API-013;API-014;API-015;API-016;API-017;API-018;API-021;DAT-004;DAT-005;UC-010;SCR-008,THR-043;THR-059,TC-100,pass
+REQ-011,functional,List ordered by priority then by rank within level,MOD-006;API-009;DAT-003;DAT-004;UC-009;SCR-006,,TC-101,pass
+REQ-012,functional,List can be filtered by status,MOD-006;API-009;DAT-004;UC-009;SCR-006,,TC-102,pass
+REQ-013,functional,List can be filtered by type,MOD-006;API-009;DAT-004;UC-009;SCR-006,,TC-103,pass
+REQ-014,functional,Triager or Admin changes the priority of an item,MOD-002;MOD-006;API-014;DAT-003;DAT-004;UC-014;SCR-008,,TC-106,pass
+REQ-015,functional,Item whose priority changes is placed last in its new level,MOD-006;API-014;DAT-003;DAT-004;UC-014;SCR-006;SCR-008,,TC-107,pass
 REQ-016,functional,Triager or Admin sets manual rank by dragging within a priority level,MOD-006;MOD-016;API-016;DAT-004;UC-015;SCR-006,,TC-108;TC-109;TC-215;TC-264,
-REQ-017,functional,Triager or Admin sets or clears the assignee,MOD-002;MOD-006;API-015;DAT-004;UC-017;SCR-008,,TC-054,
-REQ-018,functional,Assignee set by Triager or Admin must be an enabled user,MOD-006;API-015;DAT-004;UC-017;SCR-008,,TC-053;TC-261,
+REQ-017,functional,Triager or Admin sets or clears the assignee,MOD-002;MOD-006;API-015;DAT-004;UC-017;SCR-008,,TC-054,pass
+REQ-018,functional,Assignee set by Triager or Admin must be an enabled user,MOD-006;API-015;DAT-004;UC-017;SCR-008,,TC-053;TC-261,pass
 REQ-019,functional,Triager or Admin moves item from New to In progress,MOD-002;MOD-006;API-013;DAT-004;UC-018;SCR-008,,TC-074;TC-115;TC-215;TC-278,
 REQ-020,functional,Triager or Admin moves item from In progress to Ready for testing,MOD-002;MOD-006;API-013;DAT-004;UC-018;SCR-008,,TC-074;TC-116;TC-215,
-REQ-021,functional,Assignee moves own item from In progress to Ready for testing,MOD-002;MOD-006;API-013;DAT-004;UC-018;SCR-008,,TC-074;TC-117,
+REQ-021,functional,Assignee moves own item from In progress to Ready for testing,MOD-002;MOD-006;API-013;DAT-004;UC-018;SCR-008,,TC-074;TC-117,pass
 REQ-022,functional,Triager or Admin moves item from Ready for testing to Completed,MOD-002;MOD-006;API-013;DAT-004;UC-018;SCR-008,,TC-074;TC-118;TC-215,
-REQ-023,functional,Triager or Admin moves item from Ready for testing back to In progress,MOD-002;MOD-006;API-013;DAT-004;UC-018;SCR-008,,TC-074;TC-119,
-REQ-024,functional,Triager or Admin reopens Completed item to New keeping priority and rank,MOD-002;MOD-006;API-013;DAT-004;UC-018;SCR-008,,TC-074;TC-120,
-REQ-025,functional,Any other status move is refused and leaves the item unchanged,MOD-002;MOD-006;API-013;DAT-004;UC-018;SCR-008;SCR-016,THR-010,TC-074;TC-080;TC-121;TC-262;TC-315,
-REQ-026,functional,Reporter edits own items only while they are New,MOD-002;MOD-006;API-012;UC-011;SCR-008;SCR-009,THR-011,TC-074;TC-122,
-REQ-027,functional,Triager or Admin edits title description type and bug details of any item,MOD-002;MOD-006;API-012;UC-011;SCR-008;SCR-009,,TC-074;TC-123;TC-277,
-REQ-028,functional,Assignee edits description and bug details of own item while not Completed,MOD-002;MOD-006;API-012;UC-011;SCR-008;SCR-009,THR-011,TC-074;TC-124,
-REQ-029,functional,Save based on an out-of-date item version is refused,MOD-006;API-012;API-013;API-014;API-015;API-016;API-017;DAT-004;UC-012;SCR-008;SCR-009;SCR-016,THR-043,TC-125;TC-126;TC-267,
+REQ-023,functional,Triager or Admin moves item from Ready for testing back to In progress,MOD-002;MOD-006;API-013;DAT-004;UC-018;SCR-008,,TC-074;TC-119,pass
+REQ-024,functional,Triager or Admin reopens Completed item to New keeping priority and rank,MOD-002;MOD-006;API-013;DAT-004;UC-018;SCR-008,,TC-074;TC-120,pass
+REQ-025,functional,Any other status move is refused and leaves the item unchanged,MOD-002;MOD-006;API-013;DAT-004;UC-018;SCR-008;SCR-016,THR-010,TC-074;TC-080;TC-121;TC-262;TC-315,pass
+REQ-026,functional,Reporter edits own items only while they are New,MOD-002;MOD-006;API-012;UC-011;SCR-008;SCR-009,THR-011,TC-074;TC-122,pass
+REQ-027,functional,Triager or Admin edits title description type and bug details of any item,MOD-002;MOD-006;API-012;UC-011;SCR-008;SCR-009,,TC-074;TC-123;TC-277,pass
+REQ-028,functional,Assignee edits description and bug details of own item while not Completed,MOD-002;MOD-006;API-012;UC-011;SCR-008;SCR-009,THR-011,TC-074;TC-124,pass
+REQ-029,functional,Save based on an out-of-date item version is refused,MOD-006;API-012;API-013;API-014;API-015;API-016;API-017;DAT-004;UC-012;SCR-008;SCR-009;SCR-016,THR-043,TC-125;TC-126;TC-267,pass
 REQ-030,functional,User with upload rights attaches an image to an item,MOD-007;API-018;DAT-005;UC-019;SCR-010;DAT-015,,TC-131;TC-215;TC-244;TC-245;TC-279;TC-329;TC-331;TC-332;TC-333,
-REQ-031,functional,Item holds at most 5 attachments,MOD-007;API-018;DAT-005;UC-019;SCR-010,THR-017,TC-132;TC-244;TC-255;TC-329;TC-340,
-REQ-032,functional,File that is not an allowed image is refused with a fixed message,MOD-007;MOD-008;API-018;API-044;UC-019;SCR-010,THR-016,TC-133;TC-254,
-REQ-033,functional,Any logged-in user views the attachments of any item,MOD-007;API-011;API-019;API-020;DAT-005;UC-010;UC-020;SCR-008;SCR-010,THR-013,TC-144,
-REQ-034,functional,Triager or Admin removes any attachment from an item,MOD-007;API-021;DAT-005;DAT-006;UC-021;SCR-010,,TC-145;TC-280;TC-285;TC-333,
+REQ-031,functional,Item holds at most 5 attachments,MOD-007;API-018;DAT-005;UC-019;SCR-010,THR-017,TC-132;TC-244;TC-255;TC-329;TC-340,pass
+REQ-032,functional,File that is not an allowed image is refused with a fixed message,MOD-007;MOD-008;API-018;API-044;UC-019;SCR-010,THR-016,TC-133;TC-254,pass
+REQ-033,functional,Any logged-in user views the attachments of any item,MOD-007;API-011;API-019;API-020;DAT-005;UC-010;UC-020;SCR-008;SCR-010,THR-013,TC-144,pass
+REQ-034,functional,Triager or Admin removes any attachment from an item,MOD-007;API-021;DAT-005;DAT-006;UC-021;SCR-010,,TC-145;TC-280;TC-285;TC-333,pass
 REQ-035,functional,Admin creates an account with login name display name and role,MOD-005;API-023;DAT-001;UC-022;SCR-012;SCR-013;DAT-014,,TC-033;TC-216;TC-237;TC-334,
-REQ-036,functional,Admin changes the role of an account,MOD-005;API-024;DAT-001;UC-023;SCR-011,,TC-044;TC-281;TC-338,
-REQ-037,functional,Admin disables an account,MOD-001;MOD-005;API-025;API-047;DAT-001;UC-023;SCR-011;SCR-017;DAT-014,THR-026,TC-043;TC-128;TC-238;TC-242;TC-270;TC-336;TC-338,
-REQ-038,functional,Last enabled Admin cannot be disabled or demoted,MOD-005;API-024;API-025;DAT-001;UC-023;SCR-011,,TC-045;TC-046;TC-263;TC-322;TC-336;TC-338;TC-340,
+REQ-036,functional,Admin changes the role of an account,MOD-005;API-024;DAT-001;UC-023;SCR-011,,TC-044;TC-281;TC-338,pass
+REQ-037,functional,Admin disables an account,MOD-001;MOD-005;API-025;API-047;DAT-001;UC-023;SCR-011;SCR-017;DAT-014,THR-026,TC-043;TC-128;TC-238;TC-242;TC-270;TC-336;TC-338,pass
+REQ-038,functional,Last enabled Admin cannot be disabled or demoted,MOD-005;API-024;API-025;DAT-001;UC-023;SCR-011,,TC-045;TC-046;TC-263;TC-322;TC-336;TC-338;TC-340,pass
 REQ-039,functional,Admin resets a password and sees the generated temporary password once,MOD-004;MOD-005;API-027;API-047;DAT-001;UC-024;SCR-011;SCR-013;SCR-017;DAT-014,THR-007,TC-035;TC-127;TC-128;TC-216;TC-239;TC-243,
 REQ-040,functional,Temporary password forces a new password first and for an Admin not yet enrolled then TOTP enrolment,MOD-004;API-003;API-006;API-007;DAT-001;UC-003;UC-004;SCR-003;SCR-004,THR-004,TC-019;TC-216;TC-253,
-REQ-041,functional,Logged-in user changes own password by giving the current password,MOD-004;API-006;DAT-001;UC-006;SCR-003,THR-053,TC-038;TC-275,
-REQ-042,functional,Admin unlocks a locked account,MOD-005;API-029;DAT-001;UC-025;SCR-011,THR-003,TC-047,
+REQ-041,functional,Logged-in user changes own password by giving the current password,MOD-004;API-006;DAT-001;UC-006;SCR-003,THR-053,TC-038;TC-275,pass
+REQ-042,functional,Admin unlocks a locked account,MOD-005;API-029;DAT-001;UC-025;SCR-011,THR-003,TC-047,pass
 REQ-043,functional,Admin anonymises personal data of a disabled account keeping role and disabled state,MOD-001;MOD-005;MOD-010;API-030;API-047;DAT-001;UC-026;SCR-011;SCR-017;DAT-014,THR-029;THR-044,TC-048;TC-128;TC-216;TC-241;TC-335;TC-337,
-REQ-044,functional,Items keep reporter and assignee references after anonymisation,MOD-006;MOD-010;API-011;DAT-001;DAT-004;UC-010;UC-026;SCR-006;SCR-008,THR-029,TC-049,
-REQ-045,functional,Reporter or Triager optionally enrols TOTP MFA,MOD-004;API-007;DAT-001;UC-005;SCR-004,,TC-022;TC-217;TC-250;TC-251;TC-252;TC-269,
-REQ-046,functional,Admin reads the audit log,MOD-009;API-031;DAT-007;UC-027;SCR-014,,TC-058;TC-326,
-REQ-047,functional,Admin re-enables a disabled account that is not anonymised,MOD-005;API-026;DAT-001;UC-023;SCR-011,THR-033,TC-050,
-REQ-048,functional,Login with TOTP enrolled needs a valid TOTP code or unused recovery code after the password,MOD-004;API-004;DAT-001;DAT-002;DAT-009;UC-002;SCR-002,THR-004,TC-018;TC-324;TC-325,
+REQ-044,functional,Items keep reporter and assignee references after anonymisation,MOD-006;MOD-010;API-011;DAT-001;DAT-004;UC-010;UC-026;SCR-006;SCR-008,THR-029,TC-049,pass
+REQ-045,functional,Reporter or Triager optionally enrols TOTP MFA,MOD-004;API-007;DAT-001;UC-005;SCR-004,,TC-022;TC-217;TC-250;TC-251;TC-252;TC-269,pass
+REQ-046,functional,Admin reads the audit log,MOD-009;API-031;DAT-007;UC-027;SCR-014,,TC-058;TC-326,pass
+REQ-047,functional,Admin re-enables a disabled account that is not anonymised,MOD-005;API-026;DAT-001;UC-023;SCR-011,THR-033,TC-050,pass
+REQ-048,functional,Login with TOTP enrolled needs a valid TOTP code or unused recovery code after the password,MOD-004;API-004;DAT-001;DAT-002;DAT-009;UC-002;SCR-002,THR-004,TC-018;TC-324;TC-325,pass
 REQ-049,functional,Admin without TOTP enrols at first login before any other function,MOD-004;API-007;DAT-001;UC-004;SCR-004,THR-004,TC-020;TC-216;TC-253,
-REQ-050,functional,10 recovery codes shown once at TOTP enrolment,MOD-004;API-007;DAT-002;UC-004;UC-005;SCR-004,THR-006,TC-025;TC-250,
-REQ-051,functional,Admin resets the MFA of any other account in the web app and never their own,MOD-001;MOD-005;API-028;API-047;DAT-001;DAT-002;UC-025;SCR-011;SCR-017;DAT-014,THR-032,TC-029;TC-128;TC-240,
-REQ-052,functional,New item gets the last rank in its priority level,MOD-006;API-010;DAT-003;DAT-004;UC-008;SCR-006;SCR-007,,TC-114;TC-339,
-REQ-053,functional,Uploader removes own attachment while they still have edit rights on the item,MOD-007;API-021;DAT-005;DAT-006;UC-021;SCR-010,THR-011,TC-146;TC-285;TC-346,
-REQ-054,functional,Empty list shows a message,UC-009;SCR-006,,TC-104,
-REQ-055,functional,Filter that matches nothing shows a message,UC-009;SCR-006,,TC-105,
-REQ-056,functional,Item with no assignee or no attachments says so,UC-010;SCR-008;SCR-010,,TC-130,
-REQ-057,functional,Session that expires during an edit does not save the edit,MOD-003;MOD-016;API-003;API-012;DAT-008;UC-013;SCR-001;SCR-009;SCR-016,,TC-069,
-REQ-058,functional,Save that fails on the server keeps the user input on the form,MOD-006;API-010;API-012;UC-008;UC-011;SCR-007;SCR-009;SCR-016,,TC-129;TC-272;TC-348,
-REQ-059,functional,Disabled assignee stays on the item shown as disabled and can be reassigned,MOD-005;MOD-006;API-011;API-015;DAT-001;DAT-004;UC-010;UC-017;SCR-008,,TC-052,
-REQ-060,functional,Attachment is at most 10000000 bytes,MOD-007;API-018;DAT-005;UC-019;SCR-010,THR-017,TC-136;TC-256,
-REQ-061,functional,Triager or Admin moves an item up or down within its level by keyboard,MOD-006;MOD-016;API-017;DAT-004;UC-016;SCR-006,,TC-110;TC-111,
-REQ-062,functional,Ranks within a priority level stay unique and run 1 to n without gaps,MOD-006;API-010;API-014;API-016;API-017;DAT-003;DAT-004;UC-014;UC-015;UC-016;SCR-006,THR-043,TC-112;TC-113;TC-211;TC-266;TC-339;TC-340,
-REQ-063,functional,System generates the temporary password at account creation and shows it once,MOD-001;MOD-005;API-023;DAT-001;UC-022;UC-024;SCR-013;DAT-014,THR-007,TC-034;TC-127;TC-214;TC-237;TC-268;TC-334,
-REQ-064,functional,Temporary password from creation or reset expires after 24 hours,MOD-004;API-003;API-027;DAT-001;UC-001;UC-003;UC-022;UC-024;SCR-001;SCR-013,THR-007,TC-037,
-REQ-065,functional,Login name already in use is refused ignoring case,MOD-005;API-023;DAT-001;UC-022;SCR-012,,TC-055;TC-334,
-REQ-066,functional,Account login name display name and role are validated,MOD-005;API-023;API-024;DAT-001;UC-022;UC-023;SCR-011;SCR-012,,TC-056;TC-228;TC-229;TC-291,
-REQ-067,functional,Audit log with no entries shows a message and user list is never empty,MOD-005;MOD-009;API-022;API-031;DAT-001;DAT-007;UC-023;UC-027;SCR-011;SCR-014,,TC-046;TC-057,
-REQ-068,functional,First Admin created by operator command with generated temporary password,MOD-011;API-033;DAT-001;UC-029,THR-036,TC-059,
-REQ-069,functional,First-Admin command refused when an enabled Admin exists,MOD-011;API-033;DAT-001;UC-029,THR-036,TC-060,
-REQ-070,functional,Failed or missed nightly backup is recorded and shown to an Admin,MOD-011;MOD-012;API-032;API-042;UC-028;SCR-005;SCR-015,THR-038;THR-039;THR-069,TC-172;TC-226,
-REQ-071,functional,User can end all their own other sessions in one action,MOD-003;API-008;DAT-008;UC-007;SCR-005,THR-008,TC-005;TC-274,
+REQ-050,functional,10 recovery codes shown once at TOTP enrolment,MOD-004;API-007;DAT-002;UC-004;UC-005;SCR-004,THR-006,TC-025;TC-250,pass
+REQ-051,functional,Admin resets the MFA of any other account in the web app and never their own,MOD-001;MOD-005;API-028;API-047;DAT-001;DAT-002;UC-025;SCR-011;SCR-017;DAT-014,THR-032,TC-029;TC-128;TC-240,pass
+REQ-052,functional,New item gets the last rank in its priority level,MOD-006;API-010;DAT-003;DAT-004;UC-008;SCR-006;SCR-007,,TC-114;TC-339,pass
+REQ-053,functional,Uploader removes own attachment while they still have edit rights on the item,MOD-007;API-021;DAT-005;DAT-006;UC-021;SCR-010,THR-011,TC-146;TC-285;TC-346,pass
+REQ-054,functional,Empty list shows a message,UC-009;SCR-006,,TC-104,pass
+REQ-055,functional,Filter that matches nothing shows a message,UC-009;SCR-006,,TC-105,pass
+REQ-056,functional,Item with no assignee or no attachments says so,UC-010;SCR-008;SCR-010,,TC-130,pass
+REQ-057,functional,Session that expires during an edit does not save the edit,MOD-003;MOD-016;API-003;API-012;DAT-008;UC-013;SCR-001;SCR-009;SCR-016,,TC-069,pass
+REQ-058,functional,Save that fails on the server keeps the user input on the form,MOD-006;API-010;API-012;UC-008;UC-011;SCR-007;SCR-009;SCR-016,,TC-129;TC-272;TC-348,pass
+REQ-059,functional,Disabled assignee stays on the item shown as disabled and can be reassigned,MOD-005;MOD-006;API-011;API-015;DAT-001;DAT-004;UC-010;UC-017;SCR-008,,TC-052,pass
+REQ-060,functional,Attachment is at most 10000000 bytes,MOD-007;API-018;DAT-005;UC-019;SCR-010,THR-017,TC-136;TC-256,pass
+REQ-061,functional,Triager or Admin moves an item up or down within its level by keyboard,MOD-006;MOD-016;API-017;DAT-004;UC-016;SCR-006,,TC-110;TC-111,pass
+REQ-062,functional,Ranks within a priority level stay unique and run 1 to n without gaps,MOD-006;API-010;API-014;API-016;API-017;DAT-003;DAT-004;UC-014;UC-015;UC-016;SCR-006,THR-043,TC-112;TC-113;TC-211;TC-266;TC-339;TC-340,pass
+REQ-063,functional,System generates the temporary password at account creation and shows it once,MOD-001;MOD-005;API-023;DAT-001;UC-022;UC-024;SCR-013;DAT-014,THR-007,TC-034;TC-127;TC-214;TC-237;TC-268;TC-334,pass
+REQ-064,functional,Temporary password from creation or reset expires after 24 hours,MOD-004;API-003;API-027;DAT-001;UC-001;UC-003;UC-022;UC-024;SCR-001;SCR-013,THR-007,TC-037,pass
+REQ-065,functional,Login name already in use is refused ignoring case,MOD-005;API-023;DAT-001;UC-022;SCR-012,,TC-055;TC-334,pass
+REQ-066,functional,Account login name display name and role are validated,MOD-005;API-023;API-024;DAT-001;UC-022;UC-023;SCR-011;SCR-012,,TC-056;TC-228;TC-229;TC-291,pass
+REQ-067,functional,Audit log with no entries shows a message and user list is never empty,MOD-005;MOD-009;API-022;API-031;DAT-001;DAT-007;UC-023;UC-027;SCR-011;SCR-014,,TC-046;TC-057,pass
+REQ-068,functional,First Admin created by operator command with generated temporary password,MOD-011;API-033;DAT-001;UC-029,THR-036,TC-059,pass
+REQ-069,functional,First-Admin command refused when an enabled Admin exists,MOD-011;API-033;DAT-001;UC-029,THR-036,TC-060,pass
+REQ-070,functional,Failed or missed nightly backup is recorded and shown to an Admin,MOD-011;MOD-012;API-032;API-042;UC-028;SCR-005;SCR-015,THR-038;THR-039;THR-069,TC-172;TC-226,pass
+REQ-071,functional,User can end all their own other sessions in one action,MOD-003;API-008;DAT-008;UC-007;SCR-005,THR-008,TC-005;TC-274,pass
 NFR-001,non-functional,List loads in 2 s p95 with 2000 items,MOD-006;API-009;DAT-004;UC-009;SCR-006,,TC-199,
 NFR-002,non-functional,Non-upload API requests answer in 500 ms p95 with 20 concurrent users,MOD-003;MOD-006;MOD-015;ADR-014,THR-050,TC-200,
 NFR-003,non-functional,With 50 accounts 20 concurrent sessions 10000 items and 5 GB attachments NFR-001 and NFR-002 hold and a scripted run has zero failures,MOD-006;MOD-015;ADR-014;DAT-004;DAT-005,THR-069,TC-201,
 NFR-004,non-functional,Availability at least 99 percent per month with defined maintenance allowance,MOD-015;API-001;API-043;ADR-014,THR-047;THR-050,TC-202;TC-203,
 NFR-005,non-functional,Recovery point objective of 24 hours,MOD-012;API-042,THR-038;THR-039,TC-178,
 NFR-006,non-functional,Recovery time objective of 4 hours,MOD-011;MOD-012;API-035;API-036;API-046;DAT-012,THR-038;THR-042,TC-176,
-NFR-007,non-functional,Works in current and previous major Chrome Firefox Edge and Safari on desktop,SCR-001;SCR-002;SCR-003;SCR-004;SCR-005;SCR-006;SCR-007;SCR-008;SCR-009;SCR-010;SCR-011;SCR-012;SCR-013;SCR-014;SCR-015;SCR-016;SCR-017,,TC-204,
+NFR-007,non-functional,Works in current and previous major Chrome Firefox Edge and Safari on desktop,SCR-001;SCR-002;SCR-003;SCR-004;SCR-005;SCR-006;SCR-007;SCR-008;SCR-009;SCR-010;SCR-011;SCR-012;SCR-013;SCR-014;SCR-015;SCR-016;SCR-017,,TC-204,accepted-risk
 NFR-008,non-functional,Main pages meet WCAG 2.1 level AA with defined keyboard pass,MOD-016;SCR-001;SCR-002;SCR-003;SCR-004;SCR-005;SCR-006;SCR-007;SCR-008;SCR-009;SCR-010;SCR-011;SCR-012;SCR-013;SCR-014;SCR-015;SCR-016;SCR-017,,TC-205;TC-206;TC-207;TC-208;TC-233;TC-284,
 NFR-010,non-functional,Data persists when containers are recreated,MOD-015;DAT-013,,TC-197;TC-234;TC-328,
 NFR-011,non-functional,Stack starts from one compose file with one command and a configuration document,MOD-015;API-045,THR-040,TC-198;TC-328,
-NFR-012,non-functional,Times stored in UTC and shown in browser time zone with UTC value available,MOD-016;API-011;API-031;DAT-001;DAT-004;DAT-007;UC-009;UC-010;UC-027;SCR-006;SCR-008;SCR-014,,TC-209;TC-326,
+NFR-012,non-functional,Times stored in UTC and shown in browser time zone with UTC value available,MOD-016;API-011;API-031;DAT-001;DAT-004;DAT-007;UC-009;UC-010;UC-027;SCR-006;SCR-008;SCR-014,,TC-209;TC-326,pass
 NFR-013,non-functional,10000000-byte image uploads in 30 s over 10 Mbit/s,MOD-007;MOD-014;API-018;API-044;UC-019;SCR-010,,TC-148,
-SEC-001,security,Passwords at least 12 characters and up to 64 accepted,MOD-004;API-006,THR-001,TC-006,
-SEC-002,security,New passwords found in a named breached-password list are refused with five fixed sample entries,MOD-004;API-006;ADR-012,THR-001;THR-045,TC-007;TC-008;TC-235,
-SEC-003,security,Passwords stored only as salted hashes with an approved adaptive algorithm at or above stated parameters,MOD-004;DAT-001,THR-022,TC-009,
-SEC-004,security,Account locks for 15 minutes after 5 consecutive failed logins,MOD-004;API-003;API-004;DAT-001,THR-001;THR-003;THR-067,TC-010;TC-011;TC-047;TC-219,
+SEC-001,security,Passwords at least 12 characters and up to 64 accepted,MOD-004;API-006,THR-001,TC-006,pass
+SEC-002,security,New passwords found in a named breached-password list are refused with five fixed sample entries,MOD-004;API-006;ADR-012,THR-001;THR-045,TC-007;TC-008;TC-235,pass
+SEC-003,security,Passwords stored only as salted hashes with an approved adaptive algorithm at or above stated parameters,MOD-004;DAT-001,THR-022,TC-009,pass
+SEC-004,security,Account locks for 15 minutes after 5 consecutive failed logins,MOD-004;API-003;API-004;DAT-001,THR-001;THR-003;THR-067,TC-010;TC-011;TC-047;TC-219,pass
 SEC-005,security,Failed logins throttled per client address,MOD-003;MOD-004;API-003;API-004;API-039;DAT-010;DAT-011,THR-001;THR-003;THR-035,TC-012;TC-047;TC-218;TC-220;TC-327,
-SEC-006,security,Login responses do not reveal whether an account exists or is locked or disabled,MOD-004;API-003;API-004;UC-001;SCR-001;SCR-002,THR-002,TC-014,
-SEC-007,security,TOTP MFA required for Admin accounts,MOD-004;API-004;API-007;DAT-001;DAT-009,THR-004;THR-036,TC-017;TC-324,
-SEC-008,security,Admin without TOTP must enrol at first login after password change and before any other function,MOD-004;API-006;API-007;DAT-001;SCR-003;SCR-004,THR-004,TC-021,
-SEC-009,security,MFA optional for Reporter and Triager,MOD-004;API-007;DAT-001,THR-001,TC-023,
-SEC-010,security,A TOTP code can be used only once and has a defined acceptance window,MOD-004;API-004;API-007;DAT-001,THR-005;THR-006,TC-024;TC-213;TC-325,
-SEC-011,security,10 single-use recovery codes shown once and stored hashed,MOD-004;API-004;API-007;DAT-002;SCR-004,THR-006;THR-032,TC-026,
-SEC-012,security,Admin can reset MFA of any other account in the web app but not own and it is logged,MOD-005;API-027;API-028;API-034;API-047;DAT-001;DAT-002;DAT-007;UC-025;SCR-011;SCR-017;DAT-014,THR-032;THR-073,TC-030;TC-240,
-SEC-013,security,Temporary password is system-generated single-use and expires after 24 hours,MOD-004;MOD-005;MOD-003;API-023;API-027;DAT-001;SCR-013;DAT-014,THR-007;THR-036,TC-036;TC-214;TC-237;TC-293;TC-306;TC-308;TC-309;TC-334,
-SEC-014,security,Changing own password needs the current password,MOD-004;API-006,THR-053,TC-039,
-SEC-015,security,Disabled account cannot log in,MOD-004;API-003;API-025;DAT-001,THR-026,TC-042,
-SEC-016,security,Session ends after 30 minutes idle,MOD-003;API-039;ADR-003;DAT-008,THR-008,TC-063;TC-327,
-SEC-017,security,Session ends 12 hours after login,MOD-003;API-039;ADR-003;DAT-008,THR-008,TC-064;TC-327,
-SEC-018,security,A new session token is generated at login,MOD-003;MOD-004;API-003;API-004;DAT-008;DAT-009,THR-008,TC-065,
-SEC-019,security,Session cookie has Secure HttpOnly and SameSite,MOD-001;MOD-003,THR-008;THR-009;THR-020,TC-067,
-SEC-020,security,All sessions of a user end on password change or reset,MOD-003;API-006;API-027;DAT-008,THR-007;THR-008;THR-053,TC-040,
-SEC-021,security,All sessions of a user end when the account is disabled,MOD-003;API-025;DAT-008,THR-008;THR-026,TC-041,
-SEC-022,security,State-changing requests protected against CSRF,MOD-001;MOD-003;MOD-016;SCR-005;MOD-004,THR-009;THR-055,TC-068;TC-251,
-SEC-023,security,Every request authorised on the server with deny by default,MOD-001;MOD-002;API-001;API-002,THR-010;THR-012,TC-073;TC-316,
-SEC-024,security,Reporter cannot change priority rank status or assignee,MOD-002;MOD-006;API-013;API-014;API-015;API-016;API-017;UC-014;UC-015;UC-016;UC-017;UC-018;SCR-006;SCR-008,THR-010,TC-075;TC-265,
-SEC-025,security,Reporter cannot edit others' items or own item once not New,MOD-002;MOD-006;API-012;UC-011;SCR-008;SCR-009,THR-011,TC-076,
-SEC-026,security,Assignee without Triager or Admin role cannot change priority rank or assignee or edit Completed item,MOD-002;MOD-006;API-012;API-013;UC-011;SCR-008;SCR-009,THR-011,TC-077,
-SEC-027,security,Only Admin reaches user management and the audit log,MOD-002;MOD-005;MOD-009;API-022;API-031;API-032;UC-022;UC-027;SCR-005;SCR-011;SCR-012;SCR-014;SCR-015;SCR-017,THR-012,TC-078,
-SEC-028,security,Item and attachment access checked per object for authentication existence and item link,MOD-002;MOD-007;API-011;API-019;API-020;API-021,THR-013,TC-079;TC-227;TC-286;TC-316;TC-319;TC-347,
-SEC-029,security,Status transitions enforced on the server using the transition table,MOD-002;MOD-006;API-013,THR-010,TC-074;TC-080;TC-315,
-SEC-030,security,Backward moves refused for Reporters and non-privileged assignees,MOD-002;MOD-006;API-013,THR-010,TC-081,
-SEC-031,security,All input validated on the server against allowed values types and lengths,MOD-003;MOD-005;MOD-006;MOD-007;API-003;API-004;API-009;API-010;API-012;DAT-003;DAT-004,THR-010;THR-014;THR-015;THR-056,TC-070;TC-082;TC-210;TC-282;TC-283;TC-291;TC-292;TC-293;TC-310;TC-311;TC-312;TC-313;TC-314;TC-316;TC-345,
-SEC-032,security,User text is output-encoded so it cannot run as script,MOD-001;MOD-006,THR-014,TC-084;TC-282;TC-283,
-SEC-033,security,Database access uses parameterised queries only,MOD-001;MOD-006,THR-015,TC-085,
-SEC-034,security,Responses carry CSP nosniff and Referrer-Policy headers with stated values,MOD-001;MOD-016;MOD-004;MOD-014;API-002;API-019;API-020;SCR-005;SCR-016,THR-014;THR-016;THR-051,TC-086;TC-087;TC-088;TC-233;TC-250;TC-284;TC-287;TC-288;TC-289;TC-290,
-SEC-035,security,Errors shown to users contain no internals,MOD-001;SCR-016,THR-028,TC-090;TC-273;TC-345;TC-347;TC-348,
-SEC-036,security,Upload file type decided by content and only PNG JPEG WebP GIF accepted,MOD-007;MOD-008;API-018;API-044;DAT-005,THR-016;THR-054;THR-075,TC-134,
-SEC-037,security,Upload size and count limits enforced on the server,MOD-007;MOD-014;API-018;DAT-005,THR-017,TC-135;TC-256;TC-287;TC-329;TC-330,
-SEC-038,security,Image metadata removed by re-encoding and unencodable files refused,MOD-008;API-044,THR-016;THR-019,TC-137,
-SEC-039,security,Attachments stored outside web root under generated names,MOD-007;MOD-015;DAT-005,THR-018,TC-138;TC-245;TC-246;TC-332;TC-333,
-SEC-040,security,Attachments served with allowlisted content type nosniff and attachment disposition,MOD-007;API-019;API-020,THR-016,TC-139;TC-290,
-SEC-041,security,Attachments delivered only to authenticated users,MOD-007;API-019;API-020,THR-013;THR-016,TC-140,
+SEC-006,security,Login responses do not reveal whether an account exists or is locked or disabled,MOD-004;API-003;API-004;UC-001;SCR-001;SCR-002,THR-002,TC-014,pass
+SEC-007,security,TOTP MFA required for Admin accounts,MOD-004;API-004;API-007;DAT-001;DAT-009,THR-004;THR-036,TC-017;TC-324,pass
+SEC-008,security,Admin without TOTP must enrol at first login after password change and before any other function,MOD-004;API-006;API-007;DAT-001;SCR-003;SCR-004,THR-004,TC-021,pass
+SEC-009,security,MFA optional for Reporter and Triager,MOD-004;API-007;DAT-001,THR-001,TC-023,pass
+SEC-010,security,A TOTP code can be used only once and has a defined acceptance window,MOD-004;API-004;API-007;DAT-001,THR-005;THR-006,TC-024;TC-213;TC-325,pass
+SEC-011,security,10 single-use recovery codes shown once and stored hashed,MOD-004;API-004;API-007;DAT-002;SCR-004,THR-006;THR-032,TC-026,pass
+SEC-012,security,Admin can reset MFA of any other account in the web app but not own and it is logged,MOD-005;API-027;API-028;API-034;API-047;DAT-001;DAT-002;DAT-007;UC-025;SCR-011;SCR-017;DAT-014,THR-032;THR-073,TC-030;TC-240,pass
+SEC-013,security,Temporary password is system-generated single-use and expires after 24 hours,MOD-004;MOD-005;MOD-003;API-023;API-027;DAT-001;SCR-013;DAT-014,THR-007;THR-036,TC-036;TC-214;TC-237;TC-293;TC-306;TC-308;TC-309;TC-334,pass
+SEC-014,security,Changing own password needs the current password,MOD-004;API-006,THR-053,TC-039,pass
+SEC-015,security,Disabled account cannot log in,MOD-004;API-003;API-025;DAT-001,THR-026,TC-042,pass
+SEC-016,security,Session ends after 30 minutes idle,MOD-003;API-039;ADR-003;DAT-008,THR-008,TC-063;TC-327,pass
+SEC-017,security,Session ends 12 hours after login,MOD-003;API-039;ADR-003;DAT-008,THR-008,TC-064;TC-327,pass
+SEC-018,security,A new session token is generated at login,MOD-003;MOD-004;API-003;API-004;DAT-008;DAT-009,THR-008,TC-065,pass
+SEC-019,security,Session cookie has Secure HttpOnly and SameSite,MOD-001;MOD-003,THR-008;THR-009;THR-020,TC-067,pass
+SEC-020,security,All sessions of a user end on password change or reset,MOD-003;API-006;API-027;DAT-008,THR-007;THR-008;THR-053,TC-040,pass
+SEC-021,security,All sessions of a user end when the account is disabled,MOD-003;API-025;DAT-008,THR-008;THR-026,TC-041,pass
+SEC-022,security,State-changing requests protected against CSRF,MOD-001;MOD-003;MOD-016;SCR-005;MOD-004,THR-009;THR-055,TC-068;TC-251,pass
+SEC-023,security,Every request authorised on the server with deny by default,MOD-001;MOD-002;API-001;API-002,THR-010;THR-012,TC-073;TC-316,pass
+SEC-024,security,Reporter cannot change priority rank status or assignee,MOD-002;MOD-006;API-013;API-014;API-015;API-016;API-017;UC-014;UC-015;UC-016;UC-017;UC-018;SCR-006;SCR-008,THR-010,TC-075;TC-265,pass
+SEC-025,security,Reporter cannot edit others' items or own item once not New,MOD-002;MOD-006;API-012;UC-011;SCR-008;SCR-009,THR-011,TC-076,pass
+SEC-026,security,Assignee without Triager or Admin role cannot change priority rank or assignee or edit Completed item,MOD-002;MOD-006;API-012;API-013;UC-011;SCR-008;SCR-009,THR-011,TC-077,pass
+SEC-027,security,Only Admin reaches user management and the audit log,MOD-002;MOD-005;MOD-009;API-022;API-031;API-032;UC-022;UC-027;SCR-005;SCR-011;SCR-012;SCR-014;SCR-015;SCR-017,THR-012,TC-078,pass
+SEC-028,security,Item and attachment access checked per object for authentication existence and item link,MOD-002;MOD-007;API-011;API-019;API-020;API-021,THR-013,TC-079;TC-227;TC-286;TC-316;TC-319;TC-347,pass
+SEC-029,security,Status transitions enforced on the server using the transition table,MOD-002;MOD-006;API-013,THR-010,TC-074;TC-080;TC-315,pass
+SEC-030,security,Backward moves refused for Reporters and non-privileged assignees,MOD-002;MOD-006;API-013,THR-010,TC-081,pass
+SEC-031,security,All input validated on the server against allowed values types and lengths,MOD-003;MOD-005;MOD-006;MOD-007;API-003;API-004;API-009;API-010;API-012;DAT-003;DAT-004,THR-010;THR-014;THR-015;THR-056,TC-070;TC-082;TC-210;TC-282;TC-283;TC-291;TC-292;TC-293;TC-310;TC-311;TC-312;TC-313;TC-314;TC-316;TC-345,pass
+SEC-032,security,User text is output-encoded so it cannot run as script,MOD-001;MOD-006,THR-014,TC-084;TC-282;TC-283,pass
+SEC-033,security,Database access uses parameterised queries only,MOD-001;MOD-006,THR-015,TC-085,pass
+SEC-034,security,Responses carry CSP nosniff and Referrer-Policy headers with stated values,MOD-001;MOD-016;MOD-004;MOD-014;API-002;API-019;API-020;SCR-005;SCR-016,THR-014;THR-016;THR-051,TC-086;TC-087;TC-088;TC-233;TC-250;TC-284;TC-287;TC-288;TC-289;TC-290,pass
+SEC-035,security,Errors shown to users contain no internals,MOD-001;SCR-016,THR-028,TC-090;TC-273;TC-345;TC-347;TC-348,pass
+SEC-036,security,Upload file type decided by content and only PNG JPEG WebP GIF accepted,MOD-007;MOD-008;API-018;API-044;DAT-005,THR-016;THR-054;THR-075,TC-134,pass
+SEC-037,security,Upload size and count limits enforced on the server,MOD-007;MOD-014;API-018;DAT-005,THR-017,TC-135;TC-256;TC-287;TC-329;TC-330,pass
+SEC-038,security,Image metadata removed by re-encoding and unencodable files refused,MOD-008;API-044,THR-016;THR-019,TC-137,pass
+SEC-039,security,Attachments stored outside web root under generated names,MOD-007;MOD-015;DAT-005,THR-018,TC-138;TC-245;TC-246;TC-332;TC-333,pass
+SEC-040,security,Attachments served with allowlisted content type nosniff and attachment disposition,MOD-007;API-019;API-020,THR-016,TC-139;TC-290,pass
+SEC-041,security,Attachments delivered only to authenticated users,MOD-007;API-019;API-020,THR-013;THR-016,TC-140,pass
 SEC-042,security,All traffic over HTTPS with TLS 1.2 or later and forward-secret AEAD suites only,MOD-014;MOD-015;ADR-008,THR-020;THR-047;THR-068,TC-181;TC-289,
 SEC-043,security,Responses carry HSTS with max-age of at least one year,MOD-001;MOD-014,THR-020,TC-182;TC-183,
 SEC-044,security,MariaDB reachable only from the app inside the Docker network,MOD-015;ADR-011,THR-021;THR-040;THR-060,TC-184;TC-185,
-SEC-045,security,Rate limits of 300 requests per minute per session and 30 uploads per hour per user,MOD-003;MOD-007;API-018;ADR-013;DAT-005;DAT-008;DAT-015,THR-001;THR-017;THR-050;THR-052;THR-067;THR-070,TC-071;TC-072;TC-247;TC-248;TC-259;TC-260;TC-307;TC-308;TC-309;TC-317;TC-318;TC-330;TC-341;TC-342,
-SEC-046,security,Defined security and admin events are recorded in the audit log,MOD-009;ADR-010;DAT-007,THR-025;THR-032;THR-041;THR-052;THR-059;THR-073,TC-152;TC-230;TC-231;TC-319,
-SEC-047,security,Each audit entry has time actor action target and outcome,MOD-009;ADR-010;DAT-007,THR-025;THR-059,TC-153;TC-292,
-SEC-048,security,Secrets and item content are not written to any log and user data in logs is limited to internal ID and allowed client address,MOD-001;MOD-009;MOD-014;DAT-007,THR-027,TC-154,
-SEC-049,security,App can only append to the audit log and only Admin can read it,MOD-009;MOD-015;API-031;ADR-005;DAT-007,THR-025;THR-033,TC-155,
-SEC-050,security,Audit entries older than 365 days removed by a daily retention job,MOD-013;API-038;DAT-007,THR-025;THR-052;THR-057,TC-157,
-SEC-051,security,Application key database credentials and session key supplied at deploy time and not in image repo database or backup set,MOD-015;ADR-007,THR-022;THR-024;THR-048;THR-049;THR-060,TC-188;TC-236,
-SEC-052,security,TOTP secrets stored encrypted,MOD-004;MOD-015;API-037;DAT-001,THR-022;THR-049,TC-189,
-SEC-053,security,App database account has least privilege and no administrative rights,MOD-009;MOD-015;ADR-005;DAT-007;DAT-013,THR-015;THR-021;THR-031,TC-190;TC-236,
+SEC-045,security,Rate limits of 300 requests per minute per session and 30 uploads per hour per user,MOD-003;MOD-007;API-018;ADR-013;DAT-005;DAT-008;DAT-015,THR-001;THR-017;THR-050;THR-052;THR-067;THR-070,TC-071;TC-072;TC-247;TC-248;TC-259;TC-260;TC-307;TC-308;TC-309;TC-317;TC-318;TC-330;TC-341;TC-342,pass
+SEC-046,security,Defined security and admin events are recorded in the audit log,MOD-009;ADR-010;DAT-007,THR-025;THR-032;THR-041;THR-052;THR-059;THR-073,TC-152;TC-230;TC-231;TC-319,pass
+SEC-047,security,Each audit entry has time actor action target and outcome,MOD-009;ADR-010;DAT-007,THR-025;THR-059,TC-153;TC-292,pass
+SEC-048,security,Secrets and item content are not written to any log and user data in logs is limited to internal ID and allowed client address,MOD-001;MOD-009;MOD-014;DAT-007,THR-027,TC-154,pass
+SEC-049,security,App can only append to the audit log and only Admin can read it,MOD-009;MOD-015;API-031;ADR-005;DAT-007,THR-025;THR-033,TC-155,pass
+SEC-050,security,Audit entries older than 365 days removed by a daily retention job,MOD-013;API-038;DAT-007,THR-025;THR-052;THR-057,TC-157,pass
+SEC-051,security,Application key database credentials and session key supplied at deploy time and not in image repo database or backup set,MOD-015;ADR-007,THR-022;THR-024;THR-048;THR-049;THR-060,TC-188;TC-236,pass
+SEC-052,security,TOTP secrets stored encrypted,MOD-004;MOD-015;API-037;DAT-001,THR-022;THR-049,TC-189,pass
+SEC-053,security,App database account has least privilege and no administrative rights,MOD-009;MOD-015;ADR-005;DAT-007;DAT-013,THR-015;THR-021;THR-031,TC-190;TC-236,pass
 SEC-054,security,App process in container does not run as root,MOD-015;ADR-011,THR-030;THR-031;THR-046;THR-054,TC-185;TC-186;TC-234,
 SEC-055,security,Nightly encrypted backup of database and attachments to a separate location on the same NAS,MOD-012;API-042;ADR-009,THR-023;THR-038;THR-066,TC-173,
 SEC-056,security,Backup encryption key stored apart from backups,MOD-012;MOD-015;ADR-009,THR-023;THR-048;THR-065;THR-076,TC-174,
 SEC-057,security,Restore tested before go-live with a dated record,MOD-011;MOD-012;API-046,THR-038;THR-042;THR-065;THR-066,TC-176,
 SEC-058,security,Anonymisations recorded under SEC-081 are re-applied after a restore before the app opens,MOD-010;MOD-011;API-036;DAT-001;DAT-012,THR-029;THR-042;THR-058,TC-167;TC-176,
-SEC-059,security,Only the listed personal fields are stored,MOD-004;MOD-005;DAT-001,THR-029,TC-165,
-SEC-060,security,Anonymisation replaces names with a placeholder deletes credential data and keeps role and disabled state,MOD-010;API-030;DAT-001;DAT-002,THR-029;THR-044,TC-164,
-SEC-061,security,Anonymisation request and action written to the audit log by internal ID,MOD-009;MOD-010;API-030;DAT-007,THR-029,TC-163,
-SEC-062,security,Items and attachments are never deleted automatically,MOD-007;MOD-013;API-040;DAT-004;DAT-005;DAT-006,THR-057,TC-150;TC-246,
-SEC-063,security,No known high or critical vulnerability in dependencies and base image at release,MOD-015;API-045,THR-030;THR-046;THR-054;THR-068;THR-072,TC-193,
-SEC-064,security,Last Admin MFA reset only by operator command in the container with no web path and audit-logged,MOD-011;API-034;DAT-007,THR-032;THR-041,TC-032,
-SEC-065,security,Every account re-enable is audit-logged,MOD-005;MOD-009;API-026;DAT-007,THR-033,TC-051,
-SEC-066,security,Backups kept for 30 days (proposed to confirm at G1) and older ones removed,MOD-012;API-042,THR-038;THR-057;THR-069,TC-175,
+SEC-059,security,Only the listed personal fields are stored,MOD-004;MOD-005;DAT-001,THR-029,TC-165,pass
+SEC-060,security,Anonymisation replaces names with a placeholder deletes credential data and keeps role and disabled state,MOD-010;API-030;DAT-001;DAT-002,THR-029;THR-044,TC-164,pass
+SEC-061,security,Anonymisation request and action written to the audit log by internal ID,MOD-009;MOD-010;API-030;DAT-007,THR-029,TC-163,pass
+SEC-062,security,Items and attachments are never deleted automatically,MOD-007;MOD-013;API-040;DAT-004;DAT-005;DAT-006,THR-057,TC-150;TC-246,pass
+SEC-063,security,No known high or critical vulnerability in dependencies and base image at release,MOD-015;API-045,THR-030;THR-046;THR-054;THR-068;THR-072,TC-193,pass
+SEC-064,security,Last Admin MFA reset only by operator command in the container with no web path and audit-logged,MOD-011;API-034;DAT-007,THR-032;THR-041,TC-032,pass
+SEC-065,security,Every account re-enable is audit-logged,MOD-005;MOD-009;API-026;DAT-007,THR-033,TC-051,pass
+SEC-066,security,Backups kept for 30 days (proposed to confirm at G1) and older ones removed,MOD-012;API-042,THR-038;THR-057;THR-069,TC-175,pass
 SEC-067,security,Client address taken only from the trusted proxy header and client-supplied values ignored,MOD-003;MOD-014;ADR-013;DAT-010;DAT-011,THR-001;THR-003;THR-035;THR-055;THR-061,TC-013;TC-212;TC-218,
-SEC-068,security,Attachment upload and removal refused for users without the rights in the attachment table,MOD-002;MOD-007;API-018;API-021;SCR-010,THR-011,TC-147;TC-285;TC-286;TC-331;TC-346,
-SEC-069,security,Audit retention job runs under an identity the app cannot use,MOD-013;API-038;MOD-015;DAT-007,THR-025;THR-057,TC-156,
-SEC-070,security,Wrong TOTP or recovery codes count toward lockout and per-address throttle,MOD-004;API-004;DAT-001;DAT-002;DAT-009;DAT-010;DAT-011,THR-006,TC-028;TC-219,
-SEC-071,security,Access logs with client addresses kept at most 30 days,MOD-013;MOD-014;API-041,THR-027,TC-196,
-SEC-072,security,Image decoding limited by pixels frames and time,MOD-008;API-044,THR-017;THR-054,TC-141;TC-221;TC-222;TC-317;TC-318;TC-330,
-SEC-073,security,Authenticated responses carry Cache-Control no-store,MOD-001,THR-007;THR-034,TC-091;TC-250,
-SEC-074,security,Request fields not on the endpoint allowlist are ignored and never stored,MOD-005;MOD-006,THR-010,TC-083,
-SEC-075,security,Login does equal hashing work for unknown locked and disabled accounts,MOD-004;API-003,THR-002,TC-015,
-SEC-076,security,A session token is invalid after logout,MOD-003;API-005;DAT-008;UC-007;SCR-005,THR-008,TC-004,
-SEC-077,security,Session tokens have at least 128 bits of randomness,MOD-003;DAT-008,THR-008,TC-066,
-SEC-078,security,No default account or fixed password in image repository or migrations,MOD-011;MOD-015;API-033;DAT-001;DAT-003,THR-024;THR-036,TC-061,
-SEC-079,security,Operator creation of the first Admin is audit-logged,MOD-009;MOD-011;API-033;DAT-007,THR-036;THR-041,TC-062,
-SEC-080,security,All sessions of an account end when its MFA is reset,MOD-003;API-028;API-034;DAT-002;DAT-008,THR-008;THR-037,TC-031,
-SEC-081,security,Anonymisation record of internal ID and date kept in a store a restore does not overwrite and for at least the backup retention,MOD-010,THR-029;THR-058,TC-166,
+SEC-068,security,Attachment upload and removal refused for users without the rights in the attachment table,MOD-002;MOD-007;API-018;API-021;SCR-010,THR-011,TC-147;TC-285;TC-286;TC-331;TC-346,pass
+SEC-069,security,Audit retention job runs under an identity the app cannot use,MOD-013;API-038;MOD-015;DAT-007,THR-025;THR-057,TC-156,pass
+SEC-070,security,Wrong TOTP or recovery codes count toward lockout and per-address throttle,MOD-004;API-004;DAT-001;DAT-002;DAT-009;DAT-010;DAT-011,THR-006,TC-028;TC-219,pass
+SEC-071,security,Access logs with client addresses kept at most 30 days,MOD-013;MOD-014;API-041,THR-027,TC-196,pass
+SEC-072,security,Image decoding limited by pixels frames and time,MOD-008;API-044,THR-017;THR-054,TC-141;TC-221;TC-222;TC-317;TC-318;TC-330,pass
+SEC-073,security,Authenticated responses carry Cache-Control no-store,MOD-001,THR-007;THR-034,TC-091;TC-250,pass
+SEC-074,security,Request fields not on the endpoint allowlist are ignored and never stored,MOD-005;MOD-006,THR-010,TC-083,pass
+SEC-075,security,Login does equal hashing work for unknown locked and disabled accounts,MOD-004;API-003,THR-002,TC-015,pass
+SEC-076,security,A session token is invalid after logout,MOD-003;API-005;DAT-008;UC-007;SCR-005,THR-008,TC-004,pass
+SEC-077,security,Session tokens have at least 128 bits of randomness,MOD-003;DAT-008,THR-008,TC-066,pass
+SEC-078,security,No default account or fixed password in image repository or migrations,MOD-011;MOD-015;API-033;DAT-001;DAT-003,THR-024;THR-036,TC-061,pass
+SEC-079,security,Operator creation of the first Admin is audit-logged,MOD-009;MOD-011;API-033;DAT-007,THR-036;THR-041,TC-062,pass
+SEC-080,security,All sessions of an account end when its MFA is reset,MOD-003;API-028;API-034;DAT-002;DAT-008,THR-008;THR-037,TC-031,pass
+SEC-081,security,Anonymisation record of internal ID and date kept in a store a restore does not overwrite and for at least the backup retention,MOD-010,THR-029;THR-058,TC-166,pass
 SEC-082,security,Only ports 80 and 443 are reachable from the internet and DSM SSH database and app ports are not,MOD-014;MOD-015;API-043,THR-040,TC-184,
 SEC-083,security,Secret files are readable only by root and the services that need them and are not shared,MOD-015;ADR-007,THR-048;THR-060,TC-191,
-SEC-084,security,Requests with a Host header other than the public name are refused,MOD-001,THR-055,TC-092,
+SEC-084,security,Requests with a Host header other than the public name are refused,MOD-001,THR-055,TC-092,pass
 SEC-085,security,After a restore sessions are invalid and only rights-removing events recorded after the backup time are re-applied after operator confirmation before the app opens,MOD-001;MOD-011;API-035;API-036;ADR-009;DAT-006;DAT-007;DAT-012,THR-042;THR-074,TC-169;TC-170;TC-171;TC-176;TC-271;TC-273;TC-294;TC-295;TC-296;TC-297;TC-298;TC-299;TC-300;TC-301;TC-302;TC-303;TC-305;TC-323;TC-343;TC-344,
 SEC-086,security,Only the app and proxy containers have a route to the internet,MOD-015;ADR-011,THR-046,TC-185;TC-187;TC-234,
 SEC-087,security,Image decoding runs in a container with no network no secrets and no writable volume and its replies are treated as untrusted,MOD-007;MOD-008;MOD-015;API-044;ADR-015,THR-016;THR-054;THR-075,TC-142;TC-143;TC-234;TC-249;TC-258,
-SEC-088,security,At most 2 password hash verifications run at once and overflow is refused,MOD-004;API-003;API-006;API-027,THR-067,TC-016,
-SEC-089,security,Checking a recovery code costs one hash whatever the number of codes,MOD-004;API-004,THR-006;THR-067,TC-027;TC-325,
-SEC-090,security,Backup sets are signed and a restore refuses unsigned or altered sets,MOD-012;API-046,THR-066,TC-179,
+SEC-088,security,At most 2 password hash verifications run at once and overflow is refused,MOD-004;API-003;API-006;API-027,THR-067,TC-016,pass
+SEC-089,security,Checking a recovery code costs one hash whatever the number of codes,MOD-004;API-004,THR-006;THR-067,TC-027;TC-325,pass
+SEC-090,security,Backup sets are signed and a restore refuses unsigned or altered sets,MOD-012;API-046,THR-066,TC-179,pass
 SEC-091,security,No decrypted backup data or private key remains on the NAS after a restore,MOD-011;API-046,THR-065,TC-177,
-SEC-092,security,Total attachment quota of 12 GB and free-space checks before upload and before backup against the 50 GB backup quota,MOD-007;MOD-012;API-018;API-042;DAT-005;DAT-006,THR-017;THR-069,TC-149;TC-223;TC-224;TC-225;TC-226;TC-257;TC-320;TC-321,
-SEC-093,security,Anonymisation ledger lines are written after commit and after a restore applied only after operator confirmation from a printed list,MOD-010;MOD-011;API-036;DAT-012,THR-058;THR-074,TC-168;TC-171;TC-294;TC-297;TC-304;TC-323,
+SEC-092,security,Total attachment quota of 12 GB and free-space checks before upload and before backup against the 50 GB backup quota,MOD-007;MOD-012;API-018;API-042;DAT-005;DAT-006,THR-017;THR-069,TC-149;TC-223;TC-224;TC-225;TC-226;TC-257;TC-320;TC-321,pass
+SEC-093,security,Anonymisation ledger lines are written after commit and after a restore applied only after operator confirmation from a printed list,MOD-010;MOD-011;API-036;DAT-012,THR-058;THR-074,TC-168;TC-171;TC-294;TC-297;TC-304;TC-323,pass
 SEC-094,security,Every container runs non-root with all capabilities dropped and a read-only root file system,MOD-015;ADR-011,THR-031;THR-062;THR-068,TC-185;TC-186;TC-234,
-SEC-095,security,Maintenance job has no rights on the tracker schema and no application secrets,MOD-001;MOD-013;API-040;API-041;DAT-006,THR-057,TC-151,
+SEC-095,security,Maintenance job has no rights on the tracker schema and no application secrets,MOD-001;MOD-013;API-040;API-041;DAT-006,THR-057,TC-151,pass
 SEC-096,security,Image digests are checked after load and vendored JavaScript is scanned,MOD-015;MOD-016;API-045,THR-030;THR-072,TC-089;TC-194;TC-195,
 SEC-097,security,DSM hardening: admin two-step verification auto-update and restricted Docker rights,MOD-015,THR-060;THR-061;THR-062;THR-063;THR-076,TC-192,
 SEC-098,security,Restore keys and NAS SSH key are protected on the operator workstation and the minisign public key fingerprint is checked before each restore,MOD-015;API-046,THR-076,TC-180,
-SEC-099,security,Item creation and every change to item fields are audited with actor time item and changed field names and kept 365 days (design-derived SD-01),MOD-006;MOD-009;MOD-013;API-010;API-012;API-013;API-014;API-015;API-016;API-017;API-038;DAT-007,,TC-158;TC-159;TC-160;TC-161;TC-319,
-SEC-100,security,Admin screen refuses a password reset for the Admin's own account (design-derived SD-02 extends SEC-012),MOD-005;API-027;API-047;DAT-007;UC-024;SCR-011;SCR-017;DAT-014,,TC-162,
+SEC-099,security,Item creation and every change to item fields are audited with actor time item and changed field names and kept 365 days (design-derived SD-01),MOD-006;MOD-009;MOD-013;API-010;API-012;API-013;API-014;API-015;API-016;API-017;API-038;DAT-007,,TC-158;TC-159;TC-160;TC-161;TC-319,pass
+SEC-100,security,Admin screen refuses a password reset for the Admin's own account (design-derived SD-02 extends SEC-012),MOD-005;API-027;API-047;DAT-007;UC-024;SCR-011;SCR-017;DAT-014,,TC-162,pass
