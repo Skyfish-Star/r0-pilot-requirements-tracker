@@ -11,9 +11,7 @@ from typing import Any
 
 import pytest
 from axe_playwright_python.sync_playwright import Axe
-from e2e_support import open_screens
-
-import stack_support as stack
+from e2e_support import account, open_screens
 
 pytestmark = pytest.mark.e2e
 
@@ -48,7 +46,7 @@ def test_axe_finds_no_violation_on_any_screen(open_page: Any) -> None:
     anonymous = open_page(None)
     anonymous.goto("/login")
     anonymous.get_by_label("Login name").fill("nobody")
-    anonymous.get_by_label("Password", exact=True).fill(stack.user("rep")["password"] + "x")
+    anonymous.get_by_label("Password", exact=True).fill(account("rep")["password"] + "x")
     anonymous.get_by_role("button", name="Log in").click()
     anonymous.wait_for_selector("#notice-area .alert")
     found["SCR-001 login failed"] = violations_of(anonymous)

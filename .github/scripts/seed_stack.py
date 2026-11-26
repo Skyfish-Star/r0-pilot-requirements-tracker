@@ -53,6 +53,12 @@ for key, role, extra in (
     ("rep2", "Reporter", {}),
     ("dis", "Reporter", {"enabled": False}),
     ("lock", "Reporter", {"locked": True}),
+    # The browser tests have their own accounts: the stack tests change the ones above (a
+    # password change, failed logins, locks), and nothing else touches these four.
+    ("adm_e2e", "Admin", {"totp_enabled": True}),
+    ("tri_e2e", "Triager", {}),
+    ("rep_e2e", "Reporter", {}),
+    ("rep2_e2e", "Reporter", {}),
 ):
     objects[key], users[key] = make_user(key, role, **extra)
 

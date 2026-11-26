@@ -142,9 +142,22 @@ def ui_login(page: Page, login: str, password: str, secret: str | None = None) -
     wait_for(page, "h1:has-text('Items')", "the login")
 
 
+def account(key: str) -> dict[str, Any]:
+    """The browser tests' own seeded account for a role key (``adm``, ``tri``, ``rep``, ``rep2``):
+    the stack tests change the plain ones, so these are never shared with them."""
+    found: dict[str, Any] = stack.user(f"{key}_e2e")
+    return found
+
+
 def user_login(page: Page, key: str) -> None:
-    account = stack.user(key)
-    ui_login(page, account["login"], account["password"], account["totp"])
+    """Log in as the seeded account of a role key; a failure names the key, never a secret."""
+    who = account(key)
+    try:
+        ui_login(page, who["login"], who["password"], who["totp"])
+    except AssertionError as error:
+        raise AssertionError(
+            f"the login of the seeded browser-test account {key + '_e2e'!r} failed: {error}"
+        ) from None
 
 
 def log_out(page: Page) -> None:
@@ -250,7 +263,7 @@ def open_screens(open_page: Callable[..., Page]) -> Iterator[tuple[str, Page]]:
     """
     seed = stack.seed()
     items, attachment = seed["items"], seed["attachment"]
-    adm = stack.user("adm")
+    adm = account("adm")
 
     anonymous = open_page(None)
     anonymous.goto("/login")
