@@ -1,0 +1,6 @@
+# gitleaks findings accepted by fingerprint (ADR-007, CD-16). Each line ignores exactly one finding
+# in one commit; the same value anywhere else is still reported.
+#
+# A fixed fake password for a test's fake MariaDB client, added in e667689 (the D-04 fix) and
+# replaced by a per-run generated value in 9fce234. Never a real credential. Validation defect D-05.
+e66768946a3ee2ea9ac43dae0bcae4ddb9adcdb3:tests/test_backup_counts.py:generic-api-key:14
