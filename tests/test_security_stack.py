@@ -65,6 +65,57 @@ def fixed_headers(response: Any, csp: str = CONTENT_SECURITY_POLICY) -> None:
     assert response.all("Content-Security-Policy") == [csp]
 
 
+SECRET_ENV = re.compile(r"(?i)password|secret|token|_key")
+# The one variable of the images' environment that matches and is not a secret: the python base
+# image sets GPG_KEY to the 40-hex fingerprint of the public key that signs the Python source
+# release (it verifies the tarball at image build time). A public fingerprint is not a credential.
+# The exclusion holds only while the value is such a fingerprint, so a real key put in a variable
+# of that name would still be found.
+PUBLIC_BASE_IMAGE_ENV = {"GPG_KEY": re.compile(r"[0-9A-F]{40}")}
+
+
+def secret_like_env(environment: list[str]) -> list[str]:
+    """The names of the environment entries that look like a secret, minus the public one."""
+    found = []
+    for entry in environment:
+        if not SECRET_ENV.search(entry):
+            continue
+        name, _, value = entry.partition("=")
+        public = PUBLIC_BASE_IMAGE_ENV.get(name)
+        if public is not None and public.fullmatch(value):
+            continue
+        found.append(name)
+    return found
+
+
+def upload_diagnostics() -> str:
+    """What a person needs to see why the app could not use the worker (no secret is printed)."""
+    parts = []
+    for label, command in (
+        ("worker log", ["logs", "--no-color", "--tail", "60", "imgworker"]),
+        ("app log", ["logs", "--no-color", "--tail", "40", "app"]),
+        (
+            "/imgsock in the app",
+            ["exec", "-T", "app", "ls", "-lnd", "/imgsock", "/imgsock/imgworker.sock"],
+        ),
+        (
+            "/imgsock in the worker",
+            ["exec", "-T", "imgworker", "ls", "-lnd", "/imgsock", "/imgsock/imgworker.sock"],
+        ),
+        ("id in the app", ["exec", "-T", "app", "id"]),
+    ):
+        done = stack.compose(*command, check=False)
+        parts.append(f"--- {label} ---\n{str(done.stdout)[-1500:]}{str(done.stderr)[-500:]}")
+    probe = (
+        "import socket\ns = socket.socket(socket.AF_UNIX)\ns.settimeout(3)\n"
+        "try:\n    s.connect('/imgsock/imgworker.sock')\n    print('connect ok')\n"
+        "except OSError as error:\n    print('connect failed', repr(error))\n"
+    )
+    done = stack.compose("exec", "-T", "app", "python", "-c", probe, check=False)
+    parts.append(f"--- connect from the app ---\n{done.stdout}{done.stderr}")
+    return "\n".join(parts)
+
+
 def failed(response: Any) -> bool:
     return bool(
         response.status == 200 and html.unescape(LOGIN_FAILED) in html.unescape(response.text)
@@ -173,7 +224,8 @@ def test_every_response_carries_the_fixed_security_headers() -> None:
         409,
     )
     base = f"/items/{attachment['item']}/attachments/{attachment['id']}"
-    add("attachment download", rep.request("GET", f"{base}/download"), 200)
+    # Both attachment routes carry the sandbox policy of the design (API-019, API-020).
+    add("attachment download", rep.request("GET", f"{base}/download"), 200, SANDBOX)
     add("attachment inline", rep.request("GET", f"{base}/inline"), 200, SANDBOX)
     visitor = stack.client()
     for number in range(10):  # ten failed logins from this address, then the 11th is 429
@@ -239,7 +291,10 @@ def test_a_25_megapixel_png_decodes_inside_the_worker_memory_limit() -> None:
 
     token = tri.csrf_token(f"/items/{item}/")
     big = tri.upload(path, "big.png", png((5000, 5000), "RGBA"), "image/png", token=token)
-    assert big.status == 302, big.text[:300]
+    if big.status != 302:
+        pytest.fail(
+            f"the 25 MP upload answered {big.status}\n{big.text[-600:]}\n{upload_diagnostics()}"
+        )
     worker = stack.inspect("imgworker")
     assert worker["State"]["OOMKilled"] is False
     assert worker["State"]["Running"] is True
@@ -265,7 +320,7 @@ def test_the_worker_container_is_sealed() -> None:
     assert info["HostConfig"]["CapDrop"] == ["ALL"] and info["HostConfig"]["ReadonlyRootfs"] is True
     mounts = {mount["Destination"] for mount in info["Mounts"]}
     assert mounts == {"/imgsock"}, mounts  # the socket volume only: no secret, no data
-    assert not [e for e in info["Config"]["Env"] if re.search(r"(?i)password|secret|token|_key", e)]
+    assert secret_like_env(info["Config"]["Env"]) == []
 
 
 @pytest.mark.tc("TC-186")
@@ -277,7 +332,8 @@ def test_no_container_runs_as_root_or_privileged() -> None:
         assert host["CapDrop"] == ["ALL"] and host["ReadonlyRootfs"] is True, service
         assert not [m for m in info["Mounts"] if "docker.sock" in m["Source"]], service
         if service == "volinit":  # the one-shot job that sets the owner of the volumes
-            assert sorted(host["CapAdd"]) == ["CHOWN", "FOWNER"]
+            # Docker reports capabilities with the CAP_ prefix.
+            assert sorted(c.removeprefix("CAP_") for c in host["CapAdd"]) == ["CHOWN", "FOWNER"]
             continue
         assert info["Config"]["User"].split(":")[0] not in {"", "0", "root"}, service
         assert not host["CapAdd"], service
@@ -361,7 +417,7 @@ def test_the_migrate_secret_and_the_tls_key_volume_are_mounted_only_where_adr_00
     }
     assert secrets_of["proxy"] == []
     proxy_env = stack.inspect("proxy")["Config"]["Env"]
-    assert not [e for e in proxy_env if re.search(r"(?i)password|secret|token|_key", e)]
+    assert secret_like_env(proxy_env) == []
 
 
 # --- TC-155, TC-156 and TC-190: the database accounts ------------------------------------------
@@ -452,9 +508,10 @@ def test_no_secret_is_in_an_image_the_dump_or_a_backup_set(tmp_path: Path) -> No
                 "-c",
                 "grep -rlaF -f /stackpat --exclude=stackpat --exclude-dir=proc --exclude-dir=sys "
                 "--exclude-dir=dev / 2>/dev/null; true",
-            ]
+            ],
+            binary=True,
         ).stdout.strip()
-        assert found == "", (image, found)
+        assert found == b"", (image, found)
     dump = stack.compose(
         "exec",
         "-T",
@@ -464,18 +521,19 @@ def test_no_secret_is_in_an_image_the_dump_or_a_backup_set(tmp_path: Path) -> No
         'mariadb-dump -uroot -p"$(cat /run/secrets/db_root_password)" '
         "--databases tracker tracker_ops tracker_audit",
         timeout=300,
+        binary=True,
     ).stdout
     assert len(dump) > 1000
-    assert not [value for value in values if value in dump]
+    assert not [v for v in values if v.encode() in dump]  # raw bytes, nothing decoded
     backup = Path(os.environ["TRACKER_BACKUP_DIR"])
     deadline = time.monotonic() + 180
-    while not stack.run(["sudo", "find", str(backup), "-type", "f"]).stdout.strip():
+    while not stack.run(["sudo", "find", str(backup), "-type", "f"], binary=True).stdout.strip():
         assert time.monotonic() < deadline, "the backup job wrote no set"
         time.sleep(5)
     hits = stack.run(
-        ["sudo", "grep", "-rlaF", "-f", str(patterns), str(backup)], check=False
+        ["sudo", "grep", "-rlaF", "-f", str(patterns), str(backup)], check=False, binary=True
     ).stdout.strip()
-    assert hits == "", hits
+    assert hits == b"", hits
 
 
 # --- TC-154 ------------------------------------------------------------------------------------
@@ -520,16 +578,24 @@ def test_no_secret_or_personal_value_is_in_any_log() -> None:
         rep_account["display"],
         adm_account["totp"],
     ]
-    logs = stack.compose("logs", "--no-color", timeout=300).stdout
+    logs = stack.compose("logs", "--no-color", timeout=300, binary=True).stdout
     access = stack.compose(
-        "exec", "-T", "proxy", "sh", "-c", "cat /var/log/caddy/access.log*", check=False
+        "exec",
+        "-T",
+        "proxy",
+        "sh",
+        "-c",
+        "cat /var/log/caddy/access.log*",
+        check=False,
+        binary=True,
     ).stdout
-    audit_rows = stack.root_sql("SELECT * FROM tracker_audit.audit_log")
+    audit_rows = stack.root_sql_bytes("SELECT * FROM tracker_audit.audit_log")
     everything = logs + access + audit_rows
     assert len(access) > 0 and len(audit_rows) > 0
     for value in markers:
-        assert value not in everything, value[:12]
-    assert not re.search(r'"uri":"[^"]*\?', access)  # the access log holds no query string
+        assert value.encode() not in everything, value[:12]  # raw bytes, nothing decoded
+    # The access log holds no query string.
+    assert not re.search(b'"uri":"[^"]*' + re.escape(b"?"), access)
     actions = ",".join(f"'{action}'" for action in sorted(ADDRESS_ACTIONS))
     stray = stack.root_sql(
         "SELECT COUNT(*) FROM tracker_audit.audit_log WHERE actor_address IS NOT NULL "  # noqa: S608

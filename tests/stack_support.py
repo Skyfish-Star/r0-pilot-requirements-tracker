@@ -40,12 +40,15 @@ def run(
     input_text: str | None = None,
     check: bool = True,
     timeout: float = 300,
-) -> subprocess.CompletedProcess[str]:
+    binary: bool = False,
+) -> subprocess.CompletedProcess[Any]:
+    """Run a command. ``binary=True`` returns bytes: a search for a secret must read every byte,
+    so it never decodes (an image, a dump or a log may hold bytes that are not UTF-8)."""
     result = subprocess.run(  # noqa: S603 - argument lists built by the tests, no shell
         command,
         input=input_text,
         capture_output=True,
-        text=True,
+        text=not binary,
         timeout=timeout,
         cwd=ROOT,
         check=False,
@@ -53,12 +56,12 @@ def run(
     if check and result.returncode != 0:
         raise AssertionError(
             f"{' '.join(command[:6])} failed ({result.returncode}):\n"
-            f"{result.stdout[-2000:]}\n{result.stderr[-3000:]}"
+            f"{result.stdout[-2000:]!r}\n{result.stderr[-3000:]!r}"
         )
     return result
 
 
-def compose(*args: str, **kwargs: Any) -> subprocess.CompletedProcess[str]:
+def compose(*args: str, **kwargs: Any) -> subprocess.CompletedProcess[Any]:
     return run(
         ["docker", "compose", "--file", "compose.yaml", "--file", str(OVERRIDE), *args], **kwargs
     )
@@ -69,13 +72,19 @@ def in_app(script: str, *, service: str = "app") -> str:
     return compose("exec", "-T", service, "python", "manage.py", "shell", input_text=script).stdout
 
 
+ROOT_SQL = (
+    'mariadb -uroot -p"$(cat /run/secrets/db_root_password)" --batch --skip-column-names -e "$0"'
+)
+
+
 def root_sql(sql: str) -> str:
     """Run SQL as root inside the db container (test set-up and reading only); tab separated."""
-    command = (
-        'mariadb -uroot -p"$(cat /run/secrets/db_root_password)" '
-        '--batch --skip-column-names -e "$0"'
-    )
-    return compose("exec", "-T", "db", "sh", "-c", command, sql).stdout
+    return str(compose("exec", "-T", "db", "sh", "-c", ROOT_SQL, sql).stdout)
+
+
+def root_sql_bytes(sql: str) -> bytes:
+    """The same, as raw bytes (a table may hold binary columns)."""
+    return bytes(compose("exec", "-T", "db", "sh", "-c", ROOT_SQL, sql, binary=True).stdout)
 
 
 def seed() -> dict[str, Any]:
