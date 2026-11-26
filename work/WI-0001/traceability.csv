@@ -70,23 +70,23 @@ REQ-068,functional,First Admin created by operator command with generated tempor
 REQ-069,functional,First-Admin command refused when an enabled Admin exists,MOD-011;API-033;DAT-001;UC-029,THR-036,TC-060,pass
 REQ-070,functional,Failed or missed nightly backup is recorded and shown to an Admin,MOD-011;MOD-012;API-032;API-042;UC-028;SCR-005;SCR-015,THR-038;THR-039;THR-069,TC-172;TC-226,pass
 REQ-071,functional,User can end all their own other sessions in one action,MOD-003;API-008;DAT-008;UC-007;SCR-005,THR-008,TC-005;TC-274,pass
-NFR-001,non-functional,List loads in 2 s p95 with 2000 items,MOD-006;API-009;DAT-004;UC-009;SCR-006,,TC-199,
-NFR-002,non-functional,Non-upload API requests answer in 500 ms p95 with 20 concurrent users,MOD-003;MOD-006;MOD-015;ADR-014,THR-050,TC-200,
-NFR-003,non-functional,With 50 accounts 20 concurrent sessions 10000 items and 5 GB attachments NFR-001 and NFR-002 hold and a scripted run has zero failures,MOD-006;MOD-015;ADR-014;DAT-004;DAT-005,THR-069,TC-201,
-NFR-004,non-functional,Availability at least 99 percent per month with defined maintenance allowance,MOD-015;API-001;API-043;ADR-014,THR-047;THR-050,TC-202;TC-203,
-NFR-005,non-functional,Recovery point objective of 24 hours,MOD-012;API-042,THR-038;THR-039,TC-178,
-NFR-006,non-functional,Recovery time objective of 4 hours,MOD-011;MOD-012;API-035;API-036;API-046;DAT-012,THR-038;THR-042,TC-176,
+NFR-001,non-functional,List loads in 2 s p95 with 2000 items,MOD-006;API-009;DAT-004;UC-009;SCR-006,,TC-199,deployment
+NFR-002,non-functional,Non-upload API requests answer in 500 ms p95 with 20 concurrent users,MOD-003;MOD-006;MOD-015;ADR-014,THR-050,TC-200,deployment
+NFR-003,non-functional,With 50 accounts 20 concurrent sessions 10000 items and 5 GB attachments NFR-001 and NFR-002 hold and a scripted run has zero failures,MOD-006;MOD-015;ADR-014;DAT-004;DAT-005,THR-069,TC-201,deployment
+NFR-004,non-functional,Availability at least 99 percent per month with defined maintenance allowance,MOD-015;API-001;API-043;ADR-014,THR-047;THR-050,TC-202;TC-203,deployment
+NFR-005,non-functional,Recovery point objective of 24 hours,MOD-012;API-042,THR-038;THR-039,TC-178,deployment
+NFR-006,non-functional,Recovery time objective of 4 hours,MOD-011;MOD-012;API-035;API-036;API-046;DAT-012,THR-038;THR-042,TC-176,deployment
 NFR-007,non-functional,Works in current and previous major Chrome Firefox Edge and Safari on desktop,SCR-001;SCR-002;SCR-003;SCR-004;SCR-005;SCR-006;SCR-007;SCR-008;SCR-009;SCR-010;SCR-011;SCR-012;SCR-013;SCR-014;SCR-015;SCR-016;SCR-017,,TC-204,accepted-risk
 NFR-008,non-functional,Main pages meet WCAG 2.1 level AA with defined keyboard pass,MOD-016;SCR-001;SCR-002;SCR-003;SCR-004;SCR-005;SCR-006;SCR-007;SCR-008;SCR-009;SCR-010;SCR-011;SCR-012;SCR-013;SCR-014;SCR-015;SCR-016;SCR-017,,TC-205;TC-206;TC-207;TC-208;TC-233;TC-284,
-NFR-010,non-functional,Data persists when containers are recreated,MOD-015;DAT-013,,TC-197;TC-234;TC-328,
-NFR-011,non-functional,Stack starts from one compose file with one command and a configuration document,MOD-015;API-045,THR-040,TC-198;TC-328,
+NFR-010,non-functional,Data persists when containers are recreated,MOD-015;DAT-013,,TC-197;TC-234;TC-328,deployment
+NFR-011,non-functional,Stack starts from one compose file with one command and a configuration document,MOD-015;API-045,THR-040,TC-198;TC-328,deployment
 NFR-012,non-functional,Times stored in UTC and shown in browser time zone with UTC value available,MOD-016;API-011;API-031;DAT-001;DAT-004;DAT-007;UC-009;UC-010;UC-027;SCR-006;SCR-008;SCR-014,,TC-209;TC-326,pass
-NFR-013,non-functional,10000000-byte image uploads in 30 s over 10 Mbit/s,MOD-007;MOD-014;API-018;API-044;UC-019;SCR-010,,TC-148,
+NFR-013,non-functional,10000000-byte image uploads in 30 s over 10 Mbit/s,MOD-007;MOD-014;API-018;API-044;UC-019;SCR-010,,TC-148,deployment
 SEC-001,security,Passwords at least 12 characters and up to 64 accepted,MOD-004;API-006,THR-001,TC-006,pass
 SEC-002,security,New passwords found in a named breached-password list are refused with five fixed sample entries,MOD-004;API-006;ADR-012,THR-001;THR-045,TC-007;TC-008;TC-235,pass
 SEC-003,security,Passwords stored only as salted hashes with an approved adaptive algorithm at or above stated parameters,MOD-004;DAT-001,THR-022,TC-009,pass
 SEC-004,security,Account locks for 15 minutes after 5 consecutive failed logins,MOD-004;API-003;API-004;DAT-001,THR-001;THR-003;THR-067,TC-010;TC-011;TC-047;TC-219,pass
-SEC-005,security,Failed logins throttled per client address,MOD-003;MOD-004;API-003;API-004;API-039;DAT-010;DAT-011,THR-001;THR-003;THR-035,TC-012;TC-047;TC-218;TC-220;TC-327,
+SEC-005,security,Failed logins throttled per client address,MOD-003;MOD-004;API-003;API-004;API-039;DAT-010;DAT-011,THR-001;THR-003;THR-035,TC-012;TC-047;TC-218;TC-220;TC-327,deployment
 SEC-006,security,Login responses do not reveal whether an account exists or is locked or disabled,MOD-004;API-003;API-004;UC-001;SCR-001;SCR-002,THR-002,TC-014,pass
 SEC-007,security,TOTP MFA required for Admin accounts,MOD-004;API-004;API-007;DAT-001;DAT-009,THR-004;THR-036,TC-017;TC-324,pass
 SEC-008,security,Admin without TOTP must enrol at first login after password change and before any other function,MOD-004;API-006;API-007;DAT-001;SCR-003;SCR-004,THR-004,TC-021,pass
@@ -123,9 +123,9 @@ SEC-038,security,Image metadata removed by re-encoding and unencodable files ref
 SEC-039,security,Attachments stored outside web root under generated names,MOD-007;MOD-015;DAT-005,THR-018,TC-138;TC-245;TC-246;TC-332;TC-333,pass
 SEC-040,security,Attachments served with allowlisted content type nosniff and attachment disposition,MOD-007;API-019;API-020,THR-016,TC-139;TC-290,pass
 SEC-041,security,Attachments delivered only to authenticated users,MOD-007;API-019;API-020,THR-013;THR-016,TC-140,pass
-SEC-042,security,All traffic over HTTPS with TLS 1.2 or later and forward-secret AEAD suites only,MOD-014;MOD-015;ADR-008,THR-020;THR-047;THR-068,TC-181;TC-289,
-SEC-043,security,Responses carry HSTS with max-age of at least one year,MOD-001;MOD-014,THR-020,TC-182;TC-183,
-SEC-044,security,MariaDB reachable only from the app inside the Docker network,MOD-015;ADR-011,THR-021;THR-040;THR-060,TC-184;TC-185,
+SEC-042,security,All traffic over HTTPS with TLS 1.2 or later and forward-secret AEAD suites only,MOD-014;MOD-015;ADR-008,THR-020;THR-047;THR-068,TC-181;TC-289,deployment
+SEC-043,security,Responses carry HSTS with max-age of at least one year,MOD-001;MOD-014,THR-020,TC-182;TC-183,deployment
+SEC-044,security,MariaDB reachable only from the app inside the Docker network,MOD-015;ADR-011,THR-021;THR-040;THR-060,TC-184;TC-185,deployment
 SEC-045,security,Rate limits of 300 requests per minute per session and 30 uploads per hour per user,MOD-003;MOD-007;API-018;ADR-013;DAT-005;DAT-008;DAT-015,THR-001;THR-017;THR-050;THR-052;THR-067;THR-070,TC-071;TC-072;TC-247;TC-248;TC-259;TC-260;TC-307;TC-308;TC-309;TC-317;TC-318;TC-330;TC-341;TC-342,pass
 SEC-046,security,Defined security and admin events are recorded in the audit log,MOD-009;ADR-010;DAT-007,THR-025;THR-032;THR-041;THR-052;THR-059;THR-073,TC-152;TC-230;TC-231;TC-319,pass
 SEC-047,security,Each audit entry has time actor action target and outcome,MOD-009;ADR-010;DAT-007,THR-025;THR-059,TC-153;TC-292,pass
@@ -135,11 +135,11 @@ SEC-050,security,Audit entries older than 365 days removed by a daily retention 
 SEC-051,security,Application key database credentials and session key supplied at deploy time and not in image repo database or backup set,MOD-015;ADR-007,THR-022;THR-024;THR-048;THR-049;THR-060,TC-188;TC-236,pass
 SEC-052,security,TOTP secrets stored encrypted,MOD-004;MOD-015;API-037;DAT-001,THR-022;THR-049,TC-189,pass
 SEC-053,security,App database account has least privilege and no administrative rights,MOD-009;MOD-015;ADR-005;DAT-007;DAT-013,THR-015;THR-021;THR-031,TC-190;TC-236,pass
-SEC-054,security,App process in container does not run as root,MOD-015;ADR-011,THR-030;THR-031;THR-046;THR-054,TC-185;TC-186;TC-234,
-SEC-055,security,Nightly encrypted backup of database and attachments to a separate location on the same NAS,MOD-012;API-042;ADR-009,THR-023;THR-038;THR-066,TC-173,
-SEC-056,security,Backup encryption key stored apart from backups,MOD-012;MOD-015;ADR-009,THR-023;THR-048;THR-065;THR-076,TC-174,
-SEC-057,security,Restore tested before go-live with a dated record,MOD-011;MOD-012;API-046,THR-038;THR-042;THR-065;THR-066,TC-176,
-SEC-058,security,Anonymisations recorded under SEC-081 are re-applied after a restore before the app opens,MOD-010;MOD-011;API-036;DAT-001;DAT-012,THR-029;THR-042;THR-058,TC-167;TC-176,
+SEC-054,security,App process in container does not run as root,MOD-015;ADR-011,THR-030;THR-031;THR-046;THR-054,TC-185;TC-186;TC-234,deployment
+SEC-055,security,Nightly encrypted backup of database and attachments to a separate location on the same NAS,MOD-012;API-042;ADR-009,THR-023;THR-038;THR-066,TC-173,deployment
+SEC-056,security,Backup encryption key stored apart from backups,MOD-012;MOD-015;ADR-009,THR-023;THR-048;THR-065;THR-076,TC-174,deployment
+SEC-057,security,Restore tested before go-live with a dated record,MOD-011;MOD-012;API-046,THR-038;THR-042;THR-065;THR-066,TC-176,deployment
+SEC-058,security,Anonymisations recorded under SEC-081 are re-applied after a restore before the app opens,MOD-010;MOD-011;API-036;DAT-001;DAT-012,THR-029;THR-042;THR-058,TC-167;TC-176,deployment
 SEC-059,security,Only the listed personal fields are stored,MOD-004;MOD-005;DAT-001,THR-029,TC-165,pass
 SEC-060,security,Anonymisation replaces names with a placeholder deletes credential data and keeps role and disabled state,MOD-010;API-030;DAT-001;DAT-002,THR-029;THR-044,TC-164,pass
 SEC-061,security,Anonymisation request and action written to the audit log by internal ID,MOD-009;MOD-010;API-030;DAT-007,THR-029,TC-163,pass
@@ -148,7 +148,7 @@ SEC-063,security,No known high or critical vulnerability in dependencies and bas
 SEC-064,security,Last Admin MFA reset only by operator command in the container with no web path and audit-logged,MOD-011;API-034;DAT-007,THR-032;THR-041,TC-032,pass
 SEC-065,security,Every account re-enable is audit-logged,MOD-005;MOD-009;API-026;DAT-007,THR-033,TC-051,pass
 SEC-066,security,Backups kept for 30 days (proposed to confirm at G1) and older ones removed,MOD-012;API-042,THR-038;THR-057;THR-069,TC-175,pass
-SEC-067,security,Client address taken only from the trusted proxy header and client-supplied values ignored,MOD-003;MOD-014;ADR-013;DAT-010;DAT-011,THR-001;THR-003;THR-035;THR-055;THR-061,TC-013;TC-212;TC-218,
+SEC-067,security,Client address taken only from the trusted proxy header and client-supplied values ignored,MOD-003;MOD-014;ADR-013;DAT-010;DAT-011,THR-001;THR-003;THR-035;THR-055;THR-061,TC-013;TC-212;TC-218,deployment
 SEC-068,security,Attachment upload and removal refused for users without the rights in the attachment table,MOD-002;MOD-007;API-018;API-021;SCR-010,THR-011,TC-147;TC-285;TC-286;TC-331;TC-346,pass
 SEC-069,security,Audit retention job runs under an identity the app cannot use,MOD-013;API-038;MOD-015;DAT-007,THR-025;THR-057,TC-156,pass
 SEC-070,security,Wrong TOTP or recovery codes count toward lockout and per-address throttle,MOD-004;API-004;DAT-001;DAT-002;DAT-009;DAT-010;DAT-011,THR-006,TC-028;TC-219,pass
@@ -163,22 +163,22 @@ SEC-078,security,No default account or fixed password in image repository or mig
 SEC-079,security,Operator creation of the first Admin is audit-logged,MOD-009;MOD-011;API-033;DAT-007,THR-036;THR-041,TC-062,pass
 SEC-080,security,All sessions of an account end when its MFA is reset,MOD-003;API-028;API-034;DAT-002;DAT-008,THR-008;THR-037,TC-031,pass
 SEC-081,security,Anonymisation record of internal ID and date kept in a store a restore does not overwrite and for at least the backup retention,MOD-010,THR-029;THR-058,TC-166,pass
-SEC-082,security,Only ports 80 and 443 are reachable from the internet and DSM SSH database and app ports are not,MOD-014;MOD-015;API-043,THR-040,TC-184,
-SEC-083,security,Secret files are readable only by root and the services that need them and are not shared,MOD-015;ADR-007,THR-048;THR-060,TC-191,
+SEC-082,security,Only ports 80 and 443 are reachable from the internet and DSM SSH database and app ports are not,MOD-014;MOD-015;API-043,THR-040,TC-184,deployment
+SEC-083,security,Secret files are readable only by root and the services that need them and are not shared,MOD-015;ADR-007,THR-048;THR-060,TC-191,deployment
 SEC-084,security,Requests with a Host header other than the public name are refused,MOD-001,THR-055,TC-092,pass
-SEC-085,security,After a restore sessions are invalid and only rights-removing events recorded after the backup time are re-applied after operator confirmation before the app opens,MOD-001;MOD-011;API-035;API-036;ADR-009;DAT-006;DAT-007;DAT-012,THR-042;THR-074,TC-169;TC-170;TC-171;TC-176;TC-271;TC-273;TC-294;TC-295;TC-296;TC-297;TC-298;TC-299;TC-300;TC-301;TC-302;TC-303;TC-305;TC-323;TC-343;TC-344,
-SEC-086,security,Only the app and proxy containers have a route to the internet,MOD-015;ADR-011,THR-046,TC-185;TC-187;TC-234,
-SEC-087,security,Image decoding runs in a container with no network no secrets and no writable volume and its replies are treated as untrusted,MOD-007;MOD-008;MOD-015;API-044;ADR-015,THR-016;THR-054;THR-075,TC-142;TC-143;TC-234;TC-249;TC-258,
+SEC-085,security,After a restore sessions are invalid and only rights-removing events recorded after the backup time are re-applied after operator confirmation before the app opens,MOD-001;MOD-011;API-035;API-036;ADR-009;DAT-006;DAT-007;DAT-012,THR-042;THR-074,TC-169;TC-170;TC-171;TC-176;TC-271;TC-273;TC-294;TC-295;TC-296;TC-297;TC-298;TC-299;TC-300;TC-301;TC-302;TC-303;TC-305;TC-323;TC-343;TC-344,deployment
+SEC-086,security,Only the app and proxy containers have a route to the internet,MOD-015;ADR-011,THR-046,TC-185;TC-187;TC-234,deployment
+SEC-087,security,Image decoding runs in a container with no network no secrets and no writable volume and its replies are treated as untrusted,MOD-007;MOD-008;MOD-015;API-044;ADR-015,THR-016;THR-054;THR-075,TC-142;TC-143;TC-234;TC-249;TC-258,deployment
 SEC-088,security,At most 2 password hash verifications run at once and overflow is refused,MOD-004;API-003;API-006;API-027,THR-067,TC-016,pass
 SEC-089,security,Checking a recovery code costs one hash whatever the number of codes,MOD-004;API-004,THR-006;THR-067,TC-027;TC-325,pass
 SEC-090,security,Backup sets are signed and a restore refuses unsigned or altered sets,MOD-012;API-046,THR-066,TC-179,pass
-SEC-091,security,No decrypted backup data or private key remains on the NAS after a restore,MOD-011;API-046,THR-065,TC-177,
+SEC-091,security,No decrypted backup data or private key remains on the NAS after a restore,MOD-011;API-046,THR-065,TC-177,deployment
 SEC-092,security,Total attachment quota of 12 GB and free-space checks before upload and before backup against the 50 GB backup quota,MOD-007;MOD-012;API-018;API-042;DAT-005;DAT-006,THR-017;THR-069,TC-149;TC-223;TC-224;TC-225;TC-226;TC-257;TC-320;TC-321,pass
 SEC-093,security,Anonymisation ledger lines are written after commit and after a restore applied only after operator confirmation from a printed list,MOD-010;MOD-011;API-036;DAT-012,THR-058;THR-074,TC-168;TC-171;TC-294;TC-297;TC-304;TC-323,pass
-SEC-094,security,Every container runs non-root with all capabilities dropped and a read-only root file system,MOD-015;ADR-011,THR-031;THR-062;THR-068,TC-185;TC-186;TC-234,
+SEC-094,security,Every container runs non-root with all capabilities dropped and a read-only root file system,MOD-015;ADR-011,THR-031;THR-062;THR-068,TC-185;TC-186;TC-234,deployment
 SEC-095,security,Maintenance job has no rights on the tracker schema and no application secrets,MOD-001;MOD-013;API-040;API-041;DAT-006,THR-057,TC-151,pass
-SEC-096,security,Image digests are checked after load and vendored JavaScript is scanned,MOD-015;MOD-016;API-045,THR-030;THR-072,TC-089;TC-194;TC-195,
-SEC-097,security,DSM hardening: admin two-step verification auto-update and restricted Docker rights,MOD-015,THR-060;THR-061;THR-062;THR-063;THR-076,TC-192,
-SEC-098,security,Restore keys and NAS SSH key are protected on the operator workstation and the minisign public key fingerprint is checked before each restore,MOD-015;API-046,THR-076,TC-180,
+SEC-096,security,Image digests are checked after load and vendored JavaScript is scanned,MOD-015;MOD-016;API-045,THR-030;THR-072,TC-089;TC-194;TC-195,deployment
+SEC-097,security,DSM hardening: admin two-step verification auto-update and restricted Docker rights,MOD-015,THR-060;THR-061;THR-062;THR-063;THR-076,TC-192,deployment
+SEC-098,security,Restore keys and NAS SSH key are protected on the operator workstation and the minisign public key fingerprint is checked before each restore,MOD-015;API-046,THR-076,TC-180,deployment
 SEC-099,security,Item creation and every change to item fields are audited with actor time item and changed field names and kept 365 days (design-derived SD-01),MOD-006;MOD-009;MOD-013;API-010;API-012;API-013;API-014;API-015;API-016;API-017;API-038;DAT-007,,TC-158;TC-159;TC-160;TC-161;TC-319,pass
 SEC-100,security,Admin screen refuses a password reset for the Admin's own account (design-derived SD-02 extends SEC-012),MOD-005;API-027;API-047;DAT-007;UC-024;SCR-011;SCR-017;DAT-014,,TC-162,pass
