@@ -458,3 +458,31 @@ def test_a_failed_status_request_shows_the_request_failed_notice(open_page: Any)
             "502 page": (expected, True),
             "network offline": (expected, True),
         }, "\n".join(seen.values())
+
+
+# D-12: the request can end before the guard's deferred task runs (offline: htmx:afterRequest
+# within about 1 ms of the submit). The order is forced here: submit, afterRequest, then the task.
+SUBMIT_THEN_AFTER_REQUEST = """() => new Promise((resolve) => {
+    const form = document.createElement('form');  // not processed by HTMX: no request is made
+    form.innerHTML = '<button type="submit" name="go" value="1">Go</button>';
+    form.addEventListener('submit', (event) => event.preventDefault());
+    document.body.appendChild(form);
+    const button = form.querySelector('button');
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    document.dispatchEvent(new CustomEvent('htmx:afterRequest', { detail: { successful: false } }));
+    setTimeout(() => setTimeout(() => resolve({
+        disabled: button.disabled,
+        marked: button.classList.contains('is-submitting'),
+        submitting: form.hasAttribute('data-submitting'),
+    }), 20), 0);
+})"""
+
+
+@pytest.mark.tc("TC-272")
+def test_a_request_that_ends_before_the_deferred_disable_leaves_the_buttons_enabled(
+    open_page: Any,
+) -> None:
+    page = open_page("tri")
+    page.goto("/items/")
+    state = page.evaluate(SUBMIT_THEN_AFTER_REQUEST)
+    assert state == {"disabled": False, "marked": False, "submitting": False}

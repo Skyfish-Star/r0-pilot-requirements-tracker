@@ -59,6 +59,9 @@
 
   // Double-submit guard: a convenience only; single-use tokens and the item version are the
   // real protection. Buttons are disabled in a deferred task so name and value are still sent.
+  // The task runs only while the form is still marked: with the network offline the request can
+  // end (htmx:afterRequest, releaseForms) before the task runs, and a released form must stay
+  // enabled (D-12, TC-272).
   document.addEventListener("submit", function (event) {
     var form = event.target;
     if (form.hasAttribute("data-submitting")) {
@@ -67,6 +70,7 @@
     }
     form.setAttribute("data-submitting", "");
     setTimeout(function () {
+      if (!form.hasAttribute("data-submitting")) { return; }
       form.querySelectorAll("button[type=submit], input[type=submit]").forEach(function (b) {
         b.disabled = true;
         b.classList.add("is-submitting");
