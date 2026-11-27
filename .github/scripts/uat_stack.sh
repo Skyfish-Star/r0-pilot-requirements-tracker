@@ -152,19 +152,34 @@ check_forwarder_form() {
         rm -rf "$work"
         return 1
     fi
+    # The forwarder rewrites the browser's Origin to https://localhost:8443 (VD-14); the UAT proxy
+    # maps exactly that origin back, so the login post must be answered, not refused.
     code=$(curl --silent --insecure --output /dev/null --write-out '%{http_code}' \
-        --header "Host: localhost:8443" --header "Origin: https://$TRACKER_PUBLIC_HOST" \
+        --header "Host: localhost:8443" --header "Origin: https://localhost:8443" \
+        --header "Referer: https://localhost:8443/login" \
+        --cookie "$work/jar" --cookie-jar "$work/jar" \
+        --data-urlencode "login_name=uat-host-check" --data-urlencode "password=$(openssl rand -hex 16)" \
+        --data-urlencode "csrfmiddlewaretoken=$token" "https://localhost:8443/login" || true)
+    if [ "$code" = 403 ] || [ "$code" = 400 ]; then
+        printf 'a form post through localhost:8443 with the forwarder'"'"'s Origin was refused (%s)\n' "$code" >&2
+        rm -rf "$work"
+        return 1
+    fi
+    local accepted=$code
+    # Any other Origin passes the proxy unchanged, so a cross-site post must still be refused.
+    code=$(curl --silent --insecure --output /dev/null --write-out '%{http_code}' \
+        --header "Host: localhost:8443" --header "Origin: https://uat-check.invalid" \
         --cookie "$work/jar" --cookie-jar "$work/jar" \
         --data-urlencode "login_name=uat-host-check" --data-urlencode "password=$(openssl rand -hex 16)" \
         --data-urlencode "csrfmiddlewaretoken=$token" "https://localhost:8443/login" || true)
     rm -rf "$work"
-    if [ "$code" = 403 ] || [ "$code" = 400 ]; then
-        printf 'a form post through localhost:8443 with Origin https://%s was refused (%s)\n' \
-            "$TRACKER_PUBLIC_HOST" "$code" >&2
+    if [ "$code" != 403 ]; then
+        printf 'a form post with a foreign Origin answered %s, not 403: the CSRF origin check is not working\n' \
+            "$code" >&2
         return 1
     fi
-    printf 'forwarder check: Host localhost:8443 reaches the app as %s (login page 200, form post %s)\n' \
-        "$TRACKER_PUBLIC_HOST" "$code"
+    printf 'forwarder check: Host localhost:8443 reaches the app as %s (login page 200, form post %s, foreign Origin 403)\n' \
+        "$TRACKER_PUBLIC_HOST" "$accepted"
 }
 
 # Checks that the public name is accepted with the public name as the Host, as the app sees every

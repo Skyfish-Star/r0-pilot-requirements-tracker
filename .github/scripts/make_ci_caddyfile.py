@@ -33,6 +33,10 @@ HTTPS_PORT = re.compile(r"^(?P<indent>[ \t]*)https_port 8443$", re.M)
 STRICT_SNI = re.compile(r"^(?P<indent>[ \t]*)strict_sni_host on$", re.M)
 FORWARDED_PROTO = re.compile(r"^(?P<indent>[ \t]*)header_up X-Forwarded-Proto https$", re.M)
 REVERSE_PROXIES = 2  # the upload handle and the default handle of the HTTPS site
+# GitHub's forwarder rewrites the browser's Origin and Referer to https://localhost:8443 (VD-14).
+# Only exactly that origin is mapped back to the public name; any other Origin passes unchanged.
+FORWARDER_ORIGIN = "header_up Origin ^https://localhost:8443$ https://{$TRACKER_PUBLIC_HOST}"
+FORWARDER_REFERER = "header_up Referer ^https://localhost:8443/ https://{$TRACKER_PUBLIC_HOST}/"
 
 
 def _replace_once(
@@ -57,7 +61,10 @@ def make_uat(text: str) -> str:
     accepts only ``on`` or ``insecure_off``), because the SNI and the Host header differ by design
     there. (d) GitHub's forwarder also sends ``Host: localhost:8443`` to the Codespace (VD-13),
     so both reverse proxies send the public name to the app as the Host: the app, its
-    ALLOWED_HOSTS and its CSRF origin check stay exactly as in production. Each change needs
+    ALLOWED_HOSTS and its CSRF origin check stay exactly as in production. The forwarder also
+    rewrites the browser's Origin and Referer to ``https://localhost:8443`` (VD-14); exactly that
+    origin is mapped back to the public name, and any other Origin passes unchanged, so a
+    cross-site post is still refused. Each change needs
     exactly its anchors in the file.
     """
     copy = make(text)
@@ -82,7 +89,14 @@ def make_uat(text: str) -> str:
     return _replace_once(
         FORWARDED_PROTO,
         copy,
-        lambda m: m.group(0) + "\n" + m.group("indent") + "header_up Host {$TRACKER_PUBLIC_HOST}",
+        lambda m: "\n".join(
+            [
+                m.group(0),
+                m.group("indent") + "header_up Host {$TRACKER_PUBLIC_HOST}",
+                m.group("indent") + FORWARDER_ORIGIN,
+                m.group("indent") + FORWARDER_REFERER,
+            ]
+        ),
         "'header_up X-Forwarded-Proto https' lines (one per reverse_proxy)",
         count=REVERSE_PROXIES,
     )

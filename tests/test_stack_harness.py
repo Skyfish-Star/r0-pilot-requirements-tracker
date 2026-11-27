@@ -510,12 +510,16 @@ def test_the_uat_copy_differs_from_the_ci_copy_in_exactly_the_four_changes() -> 
             "\t\tstrict_sni_host insecure_off",
             "\t\t\theader_up Host {$TRACKER_PUBLIC_HOST}",  # VD-13, in both reverse proxies
             "\t\t\theader_up Host {$TRACKER_PUBLIC_HOST}",
+            "\t\t\t" + maker.FORWARDER_ORIGIN,  # VD-14, in both reverse proxies
+            "\t\t\t" + maker.FORWARDER_ORIGIN,
+            "\t\t\t" + maker.FORWARDER_REFERER,
+            "\t\t\t" + maker.FORWARDER_REFERER,
         ]
     )
-    # Against the real file: the issuer block, and nothing but the same four changes.
+    # Against the real file: the issuer block, and nothing but the same changes.
     real_removed, real_added = changed_lines(real, uat_copy)
     assert len(real_removed) == len(changed_lines(real, ci_copy)[0]) + 2
-    assert len(real_added) == len(changed_lines(real, ci_copy)[1]) + 5
+    assert len(real_added) == len(changed_lines(real, ci_copy)[1]) + 9
     assert "issuer acme" not in uat_copy and uat_copy.count("issuer internal") == 1
     assert ci_copy == maker.make(real)  # the CI mode is what it was
 
@@ -536,6 +540,15 @@ def test_each_uat_change_needs_exactly_one_anchor() -> None:
             maker.make_uat(missing)
         with pytest.raises(ValueError):
             maker.make_uat(real.replace(line, line + line))  # the anchor twice
+
+
+def test_the_origin_map_touches_only_the_forwarders_localhost_origin() -> None:
+    maker = load_maker()
+    for rule in (maker.FORWARDER_ORIGIN, maker.FORWARDER_REFERER):
+        field, find, replace = rule.split()[1:]
+        assert find.startswith("^https://localhost:8443")  # anchored: one exact origin only
+        assert replace.startswith("https://{$TRACKER_PUBLIC_HOST}")
+    assert maker.FORWARDER_ORIGIN.endswith("$ https://{$TRACKER_PUBLIC_HOST}")  # whole value
 
 
 def test_the_host_change_needs_exactly_one_anchor_per_reverse_proxy() -> None:
@@ -588,6 +601,9 @@ def test_the_uat_script_has_a_reload_mode_that_restarts_the_proxy_alone() -> Non
     assert 'https://localhost:8443/login"' in text and 'https://127.0.0.1:8443/login"' in text
     # VD-13: the forwarder's Host is localhost:8443, and the check sends exactly that.
     assert '--header "Host: localhost:8443"' in text
+    # VD-14: the forwarder's Origin is sent, and a foreign Origin must still be refused.
+    assert '--header "Origin: https://localhost:8443"' in text
+    assert '--header "Origin: https://uat-check.invalid"' in text
     assert '--header "Host: $TRACKER_PUBLIC_HOST" "https://localhost:8443' not in text
     assert text.count(r"echo \"https://\${CODESPACE_NAME}-8443.") >= 3  # the tip in every banner
     # The environment is derived before any mode runs, so a plain terminal needs nothing set.
