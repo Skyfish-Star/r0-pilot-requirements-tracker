@@ -1,8 +1,8 @@
 {
 	"@programName": "ZAP",
 	"@version": "2.17.0",
-	"@generated": "Thu, 26 Nov 2026 19:50:34",
-	"created": "2026-11-26T19:50:34.930298146Z",
+	"@generated": "Fri, 27 Nov 2026 18:00:33",
+	"created": "2026-11-27T18:00:33.906686730Z",
 	"insights":[
 		{
 			"level": "Low",
@@ -126,13 +126,13 @@
 							"param": "login_name",
 							"attack": "",
 							"evidence": "password",
-							"otherinfo": "userParam=login_name\nuserValue=ZAP\npasswordParam=password\nreferer=https://tracker.localhost:8443/login\ncsrfToken=csrfmiddlewaretoken"
+							"otherinfo": "userParam=login_name\nuserValue=ZAP\npasswordParam=password\nreferer=https://tracker.localhost:8443/login?reason=session_expired\ncsrfToken=csrfmiddlewaretoken"
 						}
 					],
 					"count": "1",
 					"systemic": false,
 					"solution": "<p>This is an informational alert rather than a vulnerability and so there is nothing to fix.</p>",
-					"otherinfo": "<p>userParam=login_name</p><p>userValue=ZAP</p><p>passwordParam=password</p><p>referer=https://tracker.localhost:8443/login</p><p>csrfToken=csrfmiddlewaretoken</p>",
+					"otherinfo": "<p>userParam=login_name</p><p>userValue=ZAP</p><p>passwordParam=password</p><p>referer=https://tracker.localhost:8443/login?reason=session_expired</p><p>csrfToken=csrfmiddlewaretoken</p>",
 					"reference": "<p>https://www.zaproxy.org/docs/desktop/addons/authentication-helper/auth-req-id/</p>",
 					"cweid": "-1",
 					"wascid": "-1",
@@ -176,7 +176,7 @@
 					"reference": "",
 					"cweid": "615",
 					"wascid": "13",
-					"sourceid": "21"
+					"sourceid": "22"
 				},
 				{
 					"pluginid": "10015",
@@ -199,7 +199,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "3",
+							"id": "2",
 							"uri": "https://tracker.localhost:8443/login",
 							"nodeName": "https:\/\/tracker.localhost:8443\/login",
 							"method": "GET",
@@ -209,7 +209,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2",
+							"id": "3",
 							"uri": "https://tracker.localhost:8443/login?reason=session_expired",
 							"nodeName": "https:\/\/tracker.localhost:8443\/login (reason)",
 							"method": "GET",
@@ -249,7 +249,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "5",
+							"id": "4",
 							"uri": "https://tracker.localhost:8443/login",
 							"nodeName": "https:\/\/tracker.localhost:8443\/login",
 							"method": "GET",
@@ -259,7 +259,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "4",
+							"id": "5",
 							"uri": "https://tracker.localhost:8443/login?reason=session_expired",
 							"nodeName": "https:\/\/tracker.localhost:8443\/login (reason)",
 							"method": "GET",

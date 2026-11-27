@@ -1,5 +1,5 @@
 Using the Automation Framework
-Total of 99 URLs
+Total of 101 URLs
 PASS: Vulnerable JS Library (Powered by Retire.js) [10003]
 PASS: In Page Banner Information Leak [10009]
 PASS: Cookie No HttpOnly Flag [10010]
@@ -66,10 +66,10 @@ WARN-NEW: Information Disclosure - Suspicious Comments [10027] x 2
 	https://tracker.localhost:8443/static/js/app.js (200 OK)
 	https://tracker.localhost:8443/static/js/app.js (200 OK)
 WARN-NEW: User Controllable HTML Element Attribute (Potential XSS) [10031] x 2 
-	https://tracker.localhost:8443/login?next=%2Fitems%2Fnew&reason=session_expired (200 OK)
+	https://tracker.localhost:8443/login?next=%2Fitems%2F%3Fstatus%3DNew%26type%3Drequirement&reason=session_expired (200 OK)
 	https://tracker.localhost:8443/login (200 OK)
 WARN-NEW: Authentication Request Identified [10111] x 1 
-	https://tracker.localhost:8443/login (429 Too Many Requests)
+	https://tracker.localhost:8443/login (403 Forbidden)
 WARN-NEW: Session Management Response Identified [10112] x 10 
 	https://tracker.localhost:8443/ (200 OK)
 	https://tracker.localhost:8443/account/mfa/enrol (200 OK)

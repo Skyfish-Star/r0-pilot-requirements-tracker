@@ -218,7 +218,7 @@ td {
 	</h2>
 
 	<h3>
-		Generated on Thu, 26 Nov 2026 19:51:59
+		Generated on Fri, 27 Nov 2026 18:01:48
 	</h3>
 
 	<h3>
@@ -308,7 +308,7 @@ td {
 					<div>ZAP errors logged - see the zap.log file for details</div>
 				</td>
 				<td align="center">
-					<div>78   </div>
+					<div>75   </div>
 				</td>
 				</tr>
 			
@@ -326,7 +326,7 @@ td {
 					<div>Percentage of network failures</div>
 				</td>
 				<td align="center">
-					<div>50 %</div>
+					<div>48 %</div>
 				</td>
 				</tr>
 			
@@ -362,7 +362,7 @@ td {
 					<div>Percentage of responses with status code 3xx</div>
 				</td>
 				<td align="center">
-					<div>15 %</div>
+					<div>16 %</div>
 				</td>
 				</tr>
 			
@@ -470,7 +470,7 @@ td {
 					<div>Percentage of endpoints with method POST</div>
 				</td>
 				<td align="center">
-					<div>10 %</div>
+					<div>9 %</div>
 				</td>
 				</tr>
 			
@@ -488,7 +488,7 @@ td {
 					<div>Count of total endpoints</div>
 				</td>
 				<td align="center">
-					<div>60   </div>
+					<div>61   </div>
 				</td>
 				</tr>
 			
@@ -506,7 +506,7 @@ td {
 					<div>Percentage of slow responses</div>
 				</td>
 				<td align="center">
-					<div>3 %</div>
+					<div>2 %</div>
 				</td>
 				</tr>
 			
@@ -645,7 +645,7 @@ td {
 							<div>passwordParam=password</div>
 							<br />
 						
-							<div>referer=https://tracker.localhost:8443/login?next=%2Faccount%2Fpassword&amp;reason=session_expired</div>
+							<div>referer=https://tracker.localhost:8443/login?next=%2Faccount%2Fmfa%2Fenrol&amp;reason=session_expired</div>
 							<br />
 						
 							<div>csrfToken=csrfmiddlewaretoken</div>
@@ -1282,12 +1282,12 @@ td {
 					<tr>
 						<td width="20%"
 							class="indent1">URL</td>
-						<td width="80%"><a href="https://tracker.localhost:8443/items/6/">https://tracker.localhost:8443/items/6/</a></td>
+						<td width="80%"><a href="https://tracker.localhost:8443/items/26/">https://tracker.localhost:8443/items/26/</a></td>
 					</tr>
 					<tr>
 						<td width="20%"
 							class="indent2">Node Name</td>
-						<td width="80%">https://tracker.localhost:8443/items/6/</td>
+						<td width="80%">https://tracker.localhost:8443/items/26/</td>
 					</tr>
 					<tr>
 						<td width="20%"
@@ -1493,7 +1493,7 @@ td {
 					<tr>
 						<td width="20%"
 							class="indent1">URL</td>
-						<td width="80%"><a href="https://tracker.localhost:8443/login?next=%2Fitems%2Fnew&amp;reason=session_expired">https://tracker.localhost:8443/login?next=%2Fitems%2Fnew&amp;reason=session_expired</a></td>
+						<td width="80%"><a href="https://tracker.localhost:8443/login?next=%2Fitems%2F%3Fstatus%3DNew%26type%3Drequirement&amp;reason=session_expired">https://tracker.localhost:8443/login?next=%2Fitems%2F%3Fstatus%3DNew%26type%3Drequirement&amp;reason=session_expired</a></td>
 					</tr>
 					<tr>
 						<td width="20%"
@@ -1527,7 +1527,7 @@ td {
 							<div>User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:</div>
 							<br />
 						
-							<div>https://tracker.localhost:8443/login?next=%2Fitems%2Fnew&amp;reason=session_expired</div>
+							<div>https://tracker.localhost:8443/login?next=%2Fitems%2F%3Fstatus%3DNew%26type%3Drequirement&amp;reason=session_expired</div>
 							<br />
 						
 							<div>appears to include user input in:</div>
@@ -1539,13 +1539,13 @@ td {
 							<div>The user input found was:</div>
 							<br />
 						
-							<div>next=/items/new</div>
+							<div>next=/items/?status=New&amp;type=requirement</div>
 							<br />
 						
 							<div>The user-controlled value was:</div>
 							<br />
 						
-							<div>/items/new</div>
+							<div>/items/?status=new&amp;type=requirement</div>
 							
 						</td>
 					</tr>
@@ -1599,13 +1599,13 @@ td {
 							<div>The user input found was:</div>
 							<br />
 						
-							<div>next=/items/new</div>
+							<div>next=/items/1/attachments/1/download</div>
 							<br />
 						
 							<div>The user-controlled value was:</div>
 							<br />
 						
-							<div>/items/new</div>
+							<div>/items/1/attachments/1/download</div>
 							
 						</td>
 					</tr>

@@ -1,8 +1,8 @@
 {
 	"@programName": "ZAP",
 	"@version": "2.17.0",
-	"@generated": "Thu, 26 Nov 2026 19:51:59",
-	"created": "2026-11-26T19:51:59.605582762Z",
+	"@generated": "Fri, 27 Nov 2026 18:01:49",
+	"created": "2026-11-27T18:01:49.034424435Z",
 	"insights":[
 		{
 			"level": "Low",
@@ -10,7 +10,7 @@
 			"site": "",
 			"key": "insight.log.error",
 			"description": "ZAP errors logged - see the zap.log file for details",
-			"statistic": "78"
+			"statistic": "75"
 		},
 		{
 			"level": "Info",
@@ -18,7 +18,7 @@
 			"site": "",
 			"key": "insight.network.failure",
 			"description": "Percentage of network failures",
-			"statistic": "50"
+			"statistic": "48"
 		},
 		{
 			"level": "Info",
@@ -34,7 +34,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.code.3xx",
 			"description": "Percentage of responses with status code 3xx",
-			"statistic": "15"
+			"statistic": "16"
 		},
 		{
 			"level": "Info",
@@ -82,7 +82,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.method.POST",
 			"description": "Percentage of endpoints with method POST",
-			"statistic": "10"
+			"statistic": "9"
 		},
 		{
 			"level": "Info",
@@ -90,7 +90,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.total",
 			"description": "Count of total endpoints",
-			"statistic": "60"
+			"statistic": "61"
 		},
 		{
 			"level": "Info",
@@ -98,7 +98,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.response.slow",
 			"description": "Percentage of slow responses",
-			"statistic": "3"
+			"statistic": "2"
 		}
 	],
 	"site":[ 
@@ -119,24 +119,24 @@
 					"desc": "<p>The given request has been identified as an authentication request. The 'Other Info' field contains a set of key=value lines which identify any relevant fields. If the request is in a context which has an Authentication Method set to \"Auto-Detect\" then this rule will change the authentication to match the request identified.</p>",
 					"instances":[ 
 						{
-							"id": "35",
+							"id": "34",
 							"uri": "https://tracker.localhost:8443/login",
 							"nodeName": "https:\/\/tracker.localhost:8443\/login ()(csrfmiddlewaretoken,login_name,next,password)",
 							"method": "POST",
 							"param": "login_name",
 							"attack": "",
 							"evidence": "password",
-							"otherinfo": "userParam=login_name\nuserValue=ZAP\npasswordParam=password\nreferer=https://tracker.localhost:8443/login?next=%2Faccount%2Fpassword&reason=session_expired\ncsrfToken=csrfmiddlewaretoken"
+							"otherinfo": "userParam=login_name\nuserValue=ZAP\npasswordParam=password\nreferer=https://tracker.localhost:8443/login?next=%2Faccount%2Fmfa%2Fenrol&reason=session_expired\ncsrfToken=csrfmiddlewaretoken"
 						}
 					],
 					"count": "1",
 					"systemic": false,
 					"solution": "<p>This is an informational alert rather than a vulnerability and so there is nothing to fix.</p>",
-					"otherinfo": "<p>userParam=login_name</p><p>userValue=ZAP</p><p>passwordParam=password</p><p>referer=https://tracker.localhost:8443/login?next=%2Faccount%2Fpassword&reason=session_expired</p><p>csrfToken=csrfmiddlewaretoken</p>",
+					"otherinfo": "<p>userParam=login_name</p><p>userValue=ZAP</p><p>passwordParam=password</p><p>referer=https://tracker.localhost:8443/login?next=%2Faccount%2Fmfa%2Fenrol&reason=session_expired</p><p>csrfToken=csrfmiddlewaretoken</p>",
 					"reference": "<p>https://www.zaproxy.org/docs/desktop/addons/authentication-helper/auth-req-id/</p>",
 					"cweid": "-1",
 					"wascid": "-1",
-					"sourceid": "191"
+					"sourceid": "190"
 				},
 				{
 					"pluginid": "10027",
@@ -149,7 +149,7 @@
 					"desc": "<p>The response appears to contain suspicious comments which may help an attacker.</p>",
 					"instances":[ 
 						{
-							"id": "18",
+							"id": "24",
 							"uri": "https://tracker.localhost:8443/static/js/app.js",
 							"nodeName": "https:\/\/tracker.localhost:8443\/static\/js\/app.js",
 							"method": "GET",
@@ -159,7 +159,7 @@
 							"otherinfo": "The following pattern was used: \\bFROM\\b and was detected in likely comment: \"// and its position is worked out from the settled rows. Pointer only: the handle is a button,\", see evidence field for the suspicious comment/snippet."
 						},
 						{
-							"id": "17",
+							"id": "23",
 							"uri": "https://tracker.localhost:8443/static/js/app.js",
 							"nodeName": "https:\/\/tracker.localhost:8443\/static\/js\/app.js",
 							"method": "GET",
@@ -176,7 +176,7 @@
 					"reference": "",
 					"cweid": "615",
 					"wascid": "13",
-					"sourceid": "70"
+					"sourceid": "75"
 				},
 				{
 					"pluginid": "10015",
@@ -219,7 +219,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "11",
+							"id": "10",
 							"uri": "https://tracker.localhost:8443/items/new",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/new",
 							"method": "GET",
@@ -259,7 +259,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "16",
+							"id": "15",
 							"uri": "https://tracker.localhost:8443/account/mfa/enrol",
 							"nodeName": "https:\/\/tracker.localhost:8443\/account\/mfa\/enrol",
 							"method": "GET",
@@ -269,7 +269,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "14",
+							"id": "17",
 							"uri": "https://tracker.localhost:8443/account/password",
 							"nodeName": "https:\/\/tracker.localhost:8443\/account\/password",
 							"method": "GET",
@@ -279,7 +279,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "7",
+							"id": "9",
 							"uri": "https://tracker.localhost:8443/items",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items",
 							"method": "GET",
@@ -289,7 +289,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "4",
+							"id": "3",
 							"uri": "https://tracker.localhost:8443/items/",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/",
 							"method": "GET",
@@ -299,7 +299,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "23",
+							"id": "19",
 							"uri": "https://tracker.localhost:8443/items/20/",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/20\/",
 							"method": "GET",
@@ -310,8 +310,8 @@
 						},
 						{
 							"id": "21",
-							"uri": "https://tracker.localhost:8443/items/6/",
-							"nodeName": "https:\/\/tracker.localhost:8443\/items\/6\/",
+							"uri": "https://tracker.localhost:8443/items/26/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/26\/",
 							"method": "GET",
 							"param": "__Host-sessionid",
 							"attack": "",
@@ -319,7 +319,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "12",
+							"id": "11",
 							"uri": "https://tracker.localhost:8443/items/new",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/new",
 							"method": "GET",
@@ -370,33 +370,33 @@
 					"instances":[ 
 						{
 							"id": "26",
-							"uri": "https://tracker.localhost:8443/login?next=%2Fitems%2Fnew&reason=session_expired",
+							"uri": "https://tracker.localhost:8443/login?next=%2Fitems%2F%3Fstatus%3DNew%26type%3Drequirement&reason=session_expired",
 							"nodeName": "https:\/\/tracker.localhost:8443\/login (next,reason)",
 							"method": "GET",
 							"param": "next",
 							"attack": "",
 							"evidence": "",
-							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttps://tracker.localhost:8443/login?next=%2Fitems%2Fnew&reason=session_expired\n\nappears to include user input in:\na(n) [input] tag [value] attribute\n\nThe user input found was:\nnext=/items/new\n\nThe user-controlled value was:\n/items/new"
+							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttps://tracker.localhost:8443/login?next=%2Fitems%2F%3Fstatus%3DNew%26type%3Drequirement&reason=session_expired\n\nappears to include user input in:\na(n) [input] tag [value] attribute\n\nThe user input found was:\nnext=/items/?status=New&type=requirement\n\nThe user-controlled value was:\n/items/?status=new&type=requirement"
 						},
 						{
-							"id": "43",
+							"id": "42",
 							"uri": "https://tracker.localhost:8443/login",
 							"nodeName": "https:\/\/tracker.localhost:8443\/login ()(csrfmiddlewaretoken,login_name,next,password)",
 							"method": "POST",
 							"param": "next",
 							"attack": "",
 							"evidence": "",
-							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttps://tracker.localhost:8443/login\n\nappears to include user input in:\na(n) [input] tag [value] attribute\n\nThe user input found was:\nnext=/items/new\n\nThe user-controlled value was:\n/items/new"
+							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttps://tracker.localhost:8443/login\n\nappears to include user input in:\na(n) [input] tag [value] attribute\n\nThe user input found was:\nnext=/items/1/attachments/1/download\n\nThe user-controlled value was:\n/items/1/attachments/1/download"
 						}
 					],
 					"count": "2",
 					"systemic": false,
 					"solution": "<p>Validate all input and sanitize output it before writing to any HTML attributes.</p>",
-					"otherinfo": "<p>User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:</p><p></p><p>https://tracker.localhost:8443/login?next=%2Fitems%2Fnew&reason=session_expired</p><p></p><p>appears to include user input in:</p><p>a(n) [input] tag [value] attribute</p><p></p><p>The user input found was:</p><p>next=/items/new</p><p></p><p>The user-controlled value was:</p><p>/items/new</p>",
+					"otherinfo": "<p>User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:</p><p></p><p>https://tracker.localhost:8443/login?next=%2Fitems%2F%3Fstatus%3DNew%26type%3Drequirement&reason=session_expired</p><p></p><p>appears to include user input in:</p><p>a(n) [input] tag [value] attribute</p><p></p><p>The user input found was:</p><p>next=/items/?status=New&type=requirement</p><p></p><p>The user-controlled value was:</p><p>/items/?status=new&type=requirement</p>",
 					"reference": "<p>https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html</p>",
 					"cweid": "20",
 					"wascid": "20",
-					"sourceid": "172"
+					"sourceid": "174"
 				}
 			]
 		}

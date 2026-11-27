@@ -1,6 +1,6 @@
 # Check: sast-semgrep
 # Command: semgrep scan --config p/python --config p/django --error
-# Where: GitHub Actions CI (CD-01), run 45884917690 on commit 4f16944, job 'checks', 2026-11-26
+# Where: GitHub Actions CI (CD-01), run 46044642729 on commit fb34e76, job 'checks', 2026-11-27
 # Result of the run: success
 
 ##[group]Run "$RUNNER_TEMP/semgrep-venv/bin/semgrep" scan --config p/python --config p/django --error
@@ -24,12 +24,12 @@ env:
 ┌─────────────┐
 │ Scan Status │
 └─────────────┘
-  Scanning 298 files tracked by git with 152 Code rules:
+  Scanning 320 files tracked by git with 152 Code rules:
                                                                                                                         
   Language      Rules   Files          Origin      Rules                                                                
  ─────────────────────────────        ───────────────────                                                               
   python          151     153          Community     152                                                                
-  <multilang>       1      27                                                                                           
+  <multilang>       1      30                                                                                           
                                                                                                                         
                 
                 
@@ -39,13 +39,13 @@ env:
 ✅ Scan completed successfully.
  • Findings: 0 (0 blocking)
  • Rules run: 152
- • Targets scanned: 180
+ • Targets scanned: 183
  • Parsed lines: ~100.0%
  • Scan skipped: 
    ◦ Files matching .semgrepignore patterns: 91
  • Scan was limited to files tracked by git
  • For a detailed list of skipped files and lines, run semgrep with the --verbose flag
-Ran 152 rules on 180 files: 0 findings.
+Ran 152 rules on 183 files: 0 findings.
 (need more rules? `semgrep login` for additional free Semgrep Registry rules)
 
 If Semgrep missed a finding, please send us feedback to let us know!

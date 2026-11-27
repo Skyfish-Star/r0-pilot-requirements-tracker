@@ -1,6 +1,6 @@
 # Check: regression_unit_tests
 # Command: pytest --cov=src --cov-report=term-missing (unit_tests; the regression run: unit, integration, security and network tests)
-# Where: GitHub Actions CI (CD-01), run 45884917690 on commit 4f16944, job 'checks', 2026-11-26
+# Where: GitHub Actions CI (CD-01), run 46044642729 on commit fb34e76, job 'checks', 2026-11-27
 # Result of the run: success
 
 ##[group]Run pytest --cov=src --cov-report=term-missing
@@ -27,8 +27,8 @@ django: version: 5.2.19, settings: tracker.settings_test (from ini)
 rootdir: /home/runner/work/r0-pilot-requirements-tracker/r0-pilot-requirements-tracker
 configfile: pyproject.toml
 testpaths: tests
-plugins: base-url-2.1.0, platformdirs-4.14.8, cov-7.1.0, django-4.14.0, playwright-0.10.0
-collected 1329 items
+plugins: django-4.14.0, platformdirs-4.14.8, playwright-0.10.0, cov-7.1.0, base-url-2.1.0
+collected 1339 items
 
 tests/test_accounts_schema.py ..............                             [  1%]
 tests/test_attachments_schema.py ............                            [  1%]
@@ -42,7 +42,7 @@ tests/test_accounts_mfa.py ....................................          [  9%]
 tests/test_accounts_password.py .......................                  [ 11%]
 tests/test_attachments_serve.py .................................        [ 13%]
 tests/test_attachments_upload.py ....................................... [ 16%]
-....                                                                     [ 17%]
+....                                                                     [ 16%]
 tests/test_audit_viewer.py ....................                          [ 18%]
 tests/test_items.py .................................................... [ 22%]
 .........                                                                [ 23%]
@@ -53,60 +53,60 @@ tests/test_maintenance_jobs.py ..............                            [ 32%]
 tests/test_migrations_roundtrip.py .                                     [ 32%]
 tests/test_operator_commands.py .....................                    [ 34%]
 tests/test_ops_state_sql.py .....                                        [ 34%]
-tests/test_restore_gate.py ..............................                [ 37%]
-tests/test_security_access.py ..............                             [ 38%]
+tests/test_restore_gate.py ..............................                [ 36%]
+tests/test_security_access.py ..............                             [ 37%]
 tests/test_security_audit.py ...........                                 [ 38%]
 tests/test_security_auth.py ....................                         [ 40%]
-tests/test_security_items.py ........                                    [ 41%]
-tests/test_security_network.py ..                                        [ 41%]
+tests/test_security_items.py ........                                    [ 40%]
+tests/test_security_network.py ..                                        [ 40%]
 tests/test_security_ops.py .......                                       [ 41%]
 tests/test_security_static.py .                                          [ 41%]
 tests/test_security_uploads.py ............                              [ 42%]
 tests/test_session_store_ended.py ...                                    [ 42%]
-tests/test_sessions_tokens_audit_db.py ..                                [ 43%]
-tests/test_usermgmt.py ........................................          [ 46%]
+tests/test_sessions_tokens_audit_db.py ..                                [ 42%]
+tests/test_usermgmt.py ........................................          [ 45%]
 tests/test_usermgmt_actions.py .....................................     [ 48%]
 tests/e2e/test_e2e_a11y.py s                                             [ 48%]
 tests/e2e/test_e2e_journeys.py s                                         [ 48%]
-tests/e2e/test_e2e_ui.py ssssssss                                        [ 49%]
-tests/test_audit_viewer_units.py .........                               [ 50%]
+tests/e2e/test_e2e_ui.py sssssssss                                       [ 49%]
+tests/test_audit_viewer_units.py .........                               [ 49%]
 tests/test_accounts_mfa_units.py ....................                    [ 51%]
 tests/test_accounts_units.py ..........................                  [ 53%]
-tests/test_attachments_units.py ....................                     [ 55%]
+tests/test_attachments_units.py ....................                     [ 54%]
 tests/test_audit_viewer_units.py .......................                 [ 56%]
-tests/test_backup_counts.py ...                                          [ 57%]
+tests/test_backup_counts.py ...                                          [ 56%]
 tests/test_backup_job.py ..................                              [ 58%]
 tests/test_compose_stack.py ssss                                         [ 58%]
 tests/test_dbguard.py ........                                           [ 59%]
-tests/test_deploy_files.py ...................................           [ 62%]
+tests/test_deploy_files.py ...................................           [ 61%]
 tests/test_deploy_helpers.py ......                                      [ 62%]
 tests/test_errors_and_headers.py ..............                          [ 63%]
 tests/test_imgclient.py ..................                               [ 64%]
 tests/test_imgworker_jobs.py ..................................          [ 67%]
-tests/test_imgworker_server.py ..........                                [ 68%]
+tests/test_imgworker_server.py ..........                                [ 67%]
 tests/test_imgworker_sockperm.py ...                                     [ 68%]
 tests/test_items_forms.py .............................................. [ 71%]
-....................                                                     [ 73%]
+....................                                                     [ 72%]
 tests/test_items_rank_units.py ......................................... [ 76%]
 ......                                                                   [ 76%]
 tests/test_jsonlog_and_secretfile.py .........                           [ 77%]
 tests/test_maintenance_connections.py .                                  [ 77%]
-tests/test_maintenance_units.py .................                        [ 79%]
-tests/test_no_unsafe_markup.py ...                                       [ 79%]
+tests/test_maintenance_units.py .................                        [ 78%]
+tests/test_no_unsafe_markup.py ...                                       [ 78%]
 tests/test_notice_templates.py ..................................        [ 81%]
-tests/test_ops_units.py ..............................................   [ 85%]
+tests/test_ops_units.py ..............................................   [ 84%]
 tests/test_opsmgmt_units.py .....                                        [ 85%]
-tests/test_policy_declarations_and_timeout.py ...........                [ 86%]
-tests/test_policy_matrix.py ........                                     [ 87%]
-tests/test_privacy_ledger.py .............                               [ 88%]
-tests/test_restore_verify.py .............                               [ 89%]
-tests/test_safe_next_and_address.py .............................        [ 91%]
+tests/test_policy_declarations_and_timeout.py ...........                [ 85%]
+tests/test_policy_matrix.py ........                                     [ 86%]
+tests/test_privacy_ledger.py .............                               [ 87%]
+tests/test_restore_verify.py .............                               [ 88%]
+tests/test_safe_next_and_address.py .............................        [ 90%]
 tests/test_security_stack.py sssssssssssssssssss                         [ 92%]
 tests/test_security_static.py ..............                             [ 93%]
 tests/test_session_store_ended.py ..                                     [ 93%]
-tests/test_settings_migrate.py ...                                       [ 94%]
-tests/test_settings_smoke.py ...............                             [ 95%]
-tests/test_stack_harness.py ...............                              [ 96%]
+tests/test_settings_migrate.py ...                                       [ 93%]
+tests/test_settings_smoke.py ...............                             [ 94%]
+tests/test_stack_harness.py ........................                     [ 96%]
 tests/test_usermgmt_forms.py ...........................                 [ 98%]
 tests/test_verify_release.py ........                                    [ 98%]
 tests/test_wcag_contrast.py ..............                               [100%]
@@ -278,6 +278,7 @@ SKIPPED [1] tests/e2e/test_e2e_ui.py:231: needs the CI stack and a browser; set 
 SKIPPED [1] tests/e2e/test_e2e_ui.py:304: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
 SKIPPED [1] tests/e2e/test_e2e_ui.py:358: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
 SKIPPED [1] tests/e2e/test_e2e_ui.py:409: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
+SKIPPED [1] tests/e2e/test_e2e_ui.py:481: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
 SKIPPED [1] tests/test_compose_stack.py:187: needs the compose stack; set TRACKER_COMPOSE_TESTS=1 (CD-04)
 SKIPPED [1] tests/test_compose_stack.py:210: needs the compose stack; set TRACKER_COMPOSE_TESTS=1 (CD-04)
 SKIPPED [2] tests/test_compose_stack.py: needs the compose stack; set TRACKER_COMPOSE_TESTS=1 (CD-04)
@@ -300,4 +301,4 @@ SKIPPED [1] tests/test_security_stack.py:631: needs the CI stack; set TRACKER_ST
 SKIPPED [1] tests/test_security_stack.py:639: needs the CI stack; set TRACKER_STACK_TESTS=1
 SKIPPED [1] tests/test_security_stack.py:657: needs the CI stack; set TRACKER_STACK_TESTS=1
 SKIPPED [1] tests/test_security_stack.py:713: needs the CI stack; set TRACKER_STACK_TESTS=1
-================= 1296 passed, 33 skipped in 240.05s (0:04:00) =================
+================= 1305 passed, 34 skipped in 194.25s (0:03:14) =================

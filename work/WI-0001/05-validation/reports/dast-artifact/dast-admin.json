@@ -1,8 +1,8 @@
 {
 	"@programName": "ZAP",
 	"@version": "2.17.0",
-	"@generated": "Thu, 26 Nov 2026 19:58:56",
-	"created": "2026-11-26T19:58:56.815618847Z",
+	"@generated": "Fri, 27 Nov 2026 18:08:30",
+	"created": "2026-11-27T18:08:30.095093318Z",
 	"insights":[
 		{
 			"level": "Low",
@@ -50,7 +50,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.ctype.text/css",
 			"description": "Percentage of endpoints with content type text/css",
-			"statistic": "3"
+			"statistic": "2"
 		},
 		{
 			"level": "Info",
@@ -66,7 +66,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.ctype.text/javascript",
 			"description": "Percentage of endpoints with content type text/javascript",
-			"statistic": "3"
+			"statistic": "2"
 		},
 		{
 			"level": "Info",
@@ -90,7 +90,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.total",
 			"description": "Count of total endpoints",
-			"statistic": "403"
+			"statistic": "409"
 		},
 		{
 			"level": "Info",
@@ -136,7 +136,7 @@
 					"reference": "<p>https://datatracker.ietf.org/doc/html/rfc1918</p>",
 					"cweid": "497",
 					"wascid": "13",
-					"sourceid": "132"
+					"sourceid": "133"
 				},
 				{
 					"pluginid": "10111",
@@ -166,7 +166,7 @@
 					"reference": "<p>https://www.zaproxy.org/docs/desktop/addons/authentication-helper/auth-req-id/</p>",
 					"cweid": "-1",
 					"wascid": "-1",
-					"sourceid": "1369"
+					"sourceid": "1385"
 				},
 				{
 					"pluginid": "10027",
@@ -206,7 +206,7 @@
 					"reference": "",
 					"cweid": "615",
 					"wascid": "13",
-					"sourceid": "64"
+					"sourceid": "47"
 				},
 				{
 					"pluginid": "10015",
@@ -219,7 +219,7 @@
 					"desc": "<p>The cache-control header has not been set properly or is missing, allowing the browser and proxies to cache content. For static assets like css, js, or image files this might be intended, however, the resources should be reviewed to ensure that no sensitive content will be cached.</p>",
 					"instances":[ 
 						{
-							"id": "1",
+							"id": "6",
 							"uri": "https://tracker.localhost:8443/",
 							"nodeName": "https:\/\/tracker.localhost:8443\/",
 							"method": "GET",
@@ -249,16 +249,6 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "17",
-							"uri": "https://tracker.localhost:8443/manage/audit",
-							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/audit",
-							"method": "GET",
-							"param": "cache-control",
-							"attack": "",
-							"evidence": "no-store",
-							"otherinfo": ""
-						},
-						{
 							"id": "0",
 							"uri": "https://tracker.localhost:8443/manage/users/",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/users\/",
@@ -269,14 +259,14 @@
 							"otherinfo": ""
 						}
 					],
-					"count": "5",
+					"count": "4",
 					"systemic": true,
 					"solution": "<p>For secure content, ensure the cache-control HTTP header is set with \"no-cache, no-store, must-revalidate\". If an asset should be cached consider setting the directives \"public, max-age, immutable\".</p>",
 					"otherinfo": "",
 					"reference": "<p>https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#web-content-caching</p><p>https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control</p><p>https://grayduck.mn/2021/09/13/cache-control-recommendations/</p>",
 					"cweid": "525",
 					"wascid": "13",
-					"sourceid": "5"
+					"sourceid": "14"
 				},
 				{
 					"pluginid": "10112",
@@ -289,9 +279,19 @@
 					"desc": "<p>The given response has been identified as containing a session management token. The 'Other Info' field contains a set of header tokens that can be used in the Header Based Session Management Method. If the request is in a context which has a Session Management Method set to \"Auto-Detect\" then this rule will change the session management to use the tokens identified.</p>",
 					"instances":[ 
 						{
-							"id": "3",
+							"id": "2",
 							"uri": "https://tracker.localhost:8443/",
 							"nodeName": "https:\/\/tracker.localhost:8443\/",
+							"method": "GET",
+							"param": "__Host-sessionid",
+							"attack": "",
+							"evidence": "__Host-sessionid",
+							"otherinfo": "cookie:__Host-sessionid"
+						},
+						{
+							"id": "23",
+							"uri": "https://tracker.localhost:8443/account/password",
+							"nodeName": "https:\/\/tracker.localhost:8443\/account\/password",
 							"method": "GET",
 							"param": "__Host-sessionid",
 							"attack": "",
@@ -329,16 +329,6 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "22",
-							"uri": "https://tracker.localhost:8443/manage/audit",
-							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/audit",
-							"method": "GET",
-							"param": "__Host-sessionid",
-							"attack": "",
-							"evidence": "__Host-sessionid",
-							"otherinfo": "cookie:__Host-sessionid"
-						},
-						{
 							"id": "21",
 							"uri": "https://tracker.localhost:8443/manage/status",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/status",
@@ -349,7 +339,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "7",
+							"id": "8",
 							"uri": "https://tracker.localhost:8443/manage/users",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/users",
 							"method": "GET",
@@ -359,7 +349,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "2",
+							"id": "3",
 							"uri": "https://tracker.localhost:8443/manage/users/",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/users\/",
 							"method": "GET",
@@ -369,7 +359,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "4",
+							"id": "7",
 							"uri": "https://tracker.localhost:8443/robots.txt",
 							"nodeName": "https:\/\/tracker.localhost:8443\/robots.txt",
 							"method": "GET",
@@ -379,7 +369,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "6",
+							"id": "4",
 							"uri": "https://tracker.localhost:8443/sitemap.xml",
 							"nodeName": "https:\/\/tracker.localhost:8443\/sitemap.xml",
 							"method": "GET",
@@ -426,7 +416,7 @@
 					"reference": "<p>https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html</p>",
 					"cweid": "20",
 					"wascid": "20",
-					"sourceid": "1091"
+					"sourceid": "1109"
 				}
 			]
 		}
