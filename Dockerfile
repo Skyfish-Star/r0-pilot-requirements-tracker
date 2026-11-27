@@ -16,11 +16,24 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     TZ=UTC
 
+# Security upgrade of linux-pam (CVE-2025-6020, HIGH, directory traversal; D-13; user decision VD-12;
+# Debian advisory DLA-4941-1). The pinned base digest carries 1.5.2-6+deb12u2, an incomplete fix, and
+# no newer python:3.13 image has deb12u3. All four packages are pinned to the exact fixed version from
+# bookworm-security, so DL3008 does not apply. Remove this RUN when the pinned base digest carries
+# deb12u3 or later.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        libpam0g=1.5.2-6+deb12u3 \
+        libpam-modules=1.5.2-6+deb12u3 \
+        libpam-modules-bin=1.5.2-6+deb12u3 \
+        libpam-runtime=1.5.2-6+deb12u3 \
+    && rm -rf /var/lib/apt/lists/*
+
 # ---------------------------------------------------------------------------------------------
 # Compiler stage: builds mysqlclient (source archive only) so no compiler reaches the final images.
 FROM python-base AS build-app
-# DL3008 is ignored on the three apt-get lines of this file: Debian and Ubuntu package versions are
-# not pinned, because the base image digest fixes the package index of the release and the monthly
+# DL3008 is ignored on the three unpinned apt-get lines of this file (the pinned pam upgrade in
+# python-base needs no ignore): Debian and Ubuntu package versions are not pinned, because the base image digest fixes the package index of the release and the monthly
 # rebuild (SEC-063) takes the fixes the distribution ships. A pinned version would break the build
 # as soon as the archive drops it, and would keep a known-vulnerable package.
 # hadolint ignore=DL3008
