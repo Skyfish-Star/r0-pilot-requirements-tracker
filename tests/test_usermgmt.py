@@ -621,3 +621,40 @@ def test_the_new_account_can_sign_in_with_the_temporary_password_and_must_change
     assert signed.status_code == 302
     follow = fresh.get("/")
     assert follow.status_code == 302 and follow["Location"] == "/account/password"
+
+
+def test_a_reloaded_temporary_password_page_shows_the_used_form_message_not_the_name_error() -> (
+    None
+):
+    """D-14 (UAT step 12, TC-216, SCR-013, API-023): the resent POST meets a used token first.
+
+    Before the fix the form checks ran first and the name that now exists answered "Login name
+    already in use." The token check is read-only, so DC-016 holds (next test).
+    """
+    client = admin_client(make_admin())
+    token = form_token(client)
+    first = create(client, token, login_name="ada.sample", display_name="Ada Sample")
+    assert first.status_code == 200
+    password = shown_password(first)
+    users, entries = User.objects.count(), audit_count()
+    resend = create(client, token, login_name="ada.sample", display_name="Ada Sample")
+    body = resend.content.decode()
+    assert resend.status_code == 409
+    assert conflict_messages["already_submitted"] in body
+    assert "Login name already in use." not in body
+    assert 'id="temp-password"' not in body and password not in body
+    assert (User.objects.count(), audit_count()) == (users, entries)
+    assert User.objects.filter(login_name="ada.sample").count() == 1
+
+
+def test_a_validation_error_still_leaves_a_valid_form_token_unused() -> None:
+    """D-14 and DC-016: the read-only token check must not use the token up."""
+    admin = make_admin()
+    client = admin_client(admin)
+    token = form_token(client)
+    refused = create(client, token, login_name="ab")  # too short: a 200 re-render
+    assert refused.status_code == 200 and f'name="form_token" value="{token}"' in (
+        refused.content.decode()
+    )
+    assert token_rows(admin) == 1
+    assert create(client, token, login_name="ada.fixed").status_code == 200

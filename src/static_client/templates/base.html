@@ -18,10 +18,13 @@
     <div class="container">
       {% block brand %}<a class="navbar-brand" href="/">Requirements Tracker</a>{% endblock %}
       {% block nav %}{% endblock %}
-      {% if account.items_url %}<a class="nav-link" href="{{ account.items_url }}">Items</a><a class="nav-link" href="{{ account.capture_url }}">Capture item</a>{% endif %}
-      {% if account.users_url %}<a class="nav-link" href="{{ account.users_url }}">Users</a>{% endif %}
-      {% if account.audit_url %}<a class="nav-link" href="{{ account.audit_url }}">Audit log</a>{% endif %}
-      {% if account.status_url %}<a class="nav-link" href="{{ account.status_url }}">Status</a>{% endif %}
+      {# D-15 (UAT step 8, SCR-005, TC-216): Bootstrap pads .nav-link only inside .navbar-nav. #}
+      <ul class="navbar-nav">
+        {% if account.items_url %}<li class="nav-item"><a class="nav-link" href="{{ account.items_url }}">Items</a></li><li class="nav-item"><a class="nav-link" href="{{ account.capture_url }}">Capture item</a></li>{% endif %}
+        {% if account.users_url %}<li class="nav-item"><a class="nav-link" href="{{ account.users_url }}">Users</a></li>{% endif %}
+        {% if account.audit_url %}<li class="nav-item"><a class="nav-link" href="{{ account.audit_url }}">Audit log</a></li>{% endif %}
+        {% if account.status_url %}<li class="nav-item"><a class="nav-link" href="{{ account.status_url }}">Status</a></li>{% endif %}
+      </ul>
       {% if account %}
       <details class="account-menu ms-auto">
         <summary>{{ account.display_name }}</summary>

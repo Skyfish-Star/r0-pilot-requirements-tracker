@@ -28,8 +28,13 @@ from accounts.passwords import generate_temp_password, hash_password
 from accounts.slots import SlotsBusy
 from audit.codes import ROLE_DETAILS
 from policy.decorators import policy
-from sessions_app.tokens import consume_token, issue_token
-from tracker.errors import handler404, render_error
+from sessions_app.tokens import (
+    PURPOSE_CONFLICT_CODES,
+    consume_token,
+    issue_token,
+    token_is_live,
+)
+from tracker.errors import ConflictError, handler404, render_error
 from tracker.messages import text_for
 from usermgmt.common import UPDATED_REDIRECT, echo_token, wrong_method
 from usermgmt.forms import ROLE_CHOICES, RoleForm, UserCreateForm
@@ -128,6 +133,11 @@ def user_create(request: HttpRequest) -> HttpResponse:
         return _create_page(request, token=issue_token(admin, "new_user"))
 
     token = request.POST.get("form_token")
+    # D-14 (UAT step 12, TC-216, SCR-013): a reloaded result page resends a used token. Answer it
+    # with the 409 text before the form checks, or the now-taken name hides it. Read-only, so a
+    # valid token is not used up by a validation error (DC-016).
+    if not token_is_live(admin, "new_user", None, token):
+        raise ConflictError(PURPOSE_CONFLICT_CODES["new_user"])
     echoed = echo_token(token)
     form = UserCreateForm(request.POST)
     values = {

@@ -41,6 +41,13 @@ _CONSUME_SQL: Final = (
     "AND expires_at > CURRENT_TIMESTAMP(6)"
 )
 
+# Read-only twin of _CONSUME_SQL (D-14): the same match, so "live" means "consume would succeed".
+_LIVE_SQL: Final = (
+    "SELECT 1 FROM `tracker_ops`.`action_token` "
+    "WHERE token_hash = %s AND user_id = %s AND purpose = %s AND target_id <=> %s "
+    "AND expires_at > CURRENT_TIMESTAMP(6)"
+)
+
 
 def _hash(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
@@ -100,3 +107,18 @@ def consume_token(user: Any, purpose: str, target: int | None, value: object) ->
         deleted = cursor.rowcount
     if deleted != 1:
         raise ConflictError(code)
+
+
+def token_is_live(user: Any, purpose: str, target: int | None, value: object) -> bool:
+    """True if ``consume_token`` would find the token now; deletes nothing (D-14, DC-016).
+
+    It lets an endpoint answer a used, expired or unknown token with the conflict message before it
+    looks at the form, without using up a valid token. It is only a pre-check: the consume stays
+    the one decision, so a race between the two is still settled by the DELETE.
+    """
+    _check_purpose(purpose, target)
+    if not isinstance(value, str) or not value:
+        return False
+    with connection.cursor() as cursor:
+        cursor.execute(_LIVE_SQL, [_hash(value), user.pk, purpose, target])
+        return cursor.fetchone() is not None

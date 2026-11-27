@@ -38,6 +38,11 @@
       "onAutoForward": "notify"
     }
   },
+  // Every other port the stack opens (the proxy's plain-HTTP 8080, for example) is not offered:
+  // the UAT reaches the app only through 8443.
+  "otherPortsAttributes": {
+    "onAutoForward": "ignore"
+  },
 
   // The first start builds and starts everything and prints the first Admin's one-time password
   // in the creation log; later starts only bring the same stack back.

@@ -4,7 +4,7 @@
 {% block content %}
   <h1 class="h3">New user</h1>
   {% if errors %}<div class="alert alert-danger" role="alert" tabindex="-1"><ul class="mb-0">{% for text in errors.values %}<li>{{ text }}</li>{% endfor %}</ul></div>{% endif %}
-  <form method="post" action="/manage/users/new" class="col-md-6 px-0">{% csrf_token %}<input type="hidden" name="form_token" value="{{ token }}">{# nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token #}
+  <form method="post" action="/manage/users/new" class="col-md-6 px-0" novalidate>{# D-16 (SCR-012): the server shows the designed field messages #}{% csrf_token %}<input type="hidden" name="form_token" value="{{ token }}">{# nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token #}
     <div class="mb-3">
       <label class="form-label" for="id_login_name">Login name</label>
       <input class="form-control" type="text" name="login_name" id="id_login_name" maxlength="64" value="{{ values.login_name }}" autocomplete="off" aria-describedby="login-hint" required>

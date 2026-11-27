@@ -4,7 +4,7 @@
 {% block content %}
   <h1 class="h3">{% if mode == "capture" %}Capture item{% else %}Edit item{% endif %}</h1>
   {% if summary %}<div class="alert alert-danger" role="alert" tabindex="-1"><ul class="mb-0">{% for entry in summary %}<li><a href="#{{ entry.anchor }}">{{ entry.text }}</a></li>{% endfor %}</ul></div>{% endif %}
-  <form method="post" action="{{ action }}" class="col-lg-8 px-0">{% csrf_token %}{% if mode == "edit" %}<input type="hidden" name="version" value="{{ version }}">{% endif %}{# nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token #}
+  <form method="post" action="{{ action }}" class="col-lg-8 px-0" novalidate>{# D-16 (UAT step 30, SCR-007, SCR-009, TC-215): the server shows the error summary #}{% csrf_token %}{% if mode == "edit" %}<input type="hidden" name="version" value="{{ version }}">{% endif %}{# nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token #}
     {% include "items/_field.html" with f=fields.title %}
     {% include "items/_field.html" with f=fields.description %}
     {% if fields.type.editable %}

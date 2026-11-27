@@ -486,3 +486,37 @@ def test_a_request_that_ends_before_the_deferred_disable_leaves_the_buttons_enab
     page.goto("/items/")
     state = page.evaluate(SUBMIT_THEN_AFTER_REQUEST)
     assert state == {"disabled": False, "marked": False, "submitting": False}
+
+
+# --- D-15 and D-16 (UAT steps 8 and 30; TC-215, TC-216) -------------------------------------
+
+
+def test_the_admin_menu_links_do_not_touch(open_page: Any) -> None:
+    """D-15 (SCR-005): at a desktop width each menu link ends at least 8 px before the next."""
+    page = open_page("adm", viewport={"width": 1280, "height": 800})
+    page.goto("/items/")
+    names = ["Items", "Capture item", "Users", "Audit log", "Status"]
+    boxes = []
+    for name in names:
+        box = page.locator(
+            "header.navbar a.nav-link", has_text=re.compile(f"^{name}$")
+        ).bounding_box()
+        assert box is not None, name
+        boxes.append(box)
+    for left, right, name in zip(boxes, boxes[1:], names[1:], strict=False):
+        gap = right["x"] - (left["x"] + left["width"])
+        assert gap >= 8, f"{name} starts {gap:.1f}px after the link before it"
+
+
+def test_the_empty_capture_form_shows_the_error_summary_and_the_field_message(
+    open_page: Any,
+) -> None:
+    """D-16 (SCR-007): a real click on an empty form reaches the server-side validation."""
+    page = open_page("tri")
+    page.goto("/items/new")
+    page.get_by_role("button", name="Capture item").click()
+    page.wait_for_selector("div.alert-danger[role=alert]")
+    summary = page.locator("div.alert-danger[role=alert]")
+    assert "Title is required." in summary.inner_text()
+    assert page.locator("#err_title").inner_text().strip() == "Title is required."
+    assert page.url.endswith("/items/new")
