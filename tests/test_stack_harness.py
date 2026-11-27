@@ -507,7 +507,7 @@ def test_the_uat_copy_differs_from_the_ci_copy_in_exactly_three_places() -> None
         [
             "{$TRACKER_PUBLIC_HOST}:8443, localhost:8443 {",
             "\tdefault_sni {$TRACKER_PUBLIC_HOST}",
-            "\t\tstrict_sni_host off",
+            "\t\tstrict_sni_host insecure_off",
         ]
     )
     # Against the real file: the issuer block, and nothing but the same three changes.
@@ -547,7 +547,8 @@ def test_the_uat_maker_writes_outside_src_and_refuses_the_inside(tmp_path: Path)
     )
     assert done.returncode == 0, done.stderr
     text = target.read_text("utf-8")
-    assert "localhost:8443" in text and "strict_sni_host off" in text and "default_sni" in text
+    assert "localhost:8443" in text and "default_sni" in text
+    assert "strict_sni_host insecure_off" in text
     ci_target = tmp_path / "ci" / "Caddyfile.ci"
     subprocess.run(  # noqa: S603 - fixed argv, no shell
         [sys.executable, str(script), str(CADDYFILE), str(ci_target)], check=True

@@ -6,8 +6,9 @@
   "name": "Tracker UAT stack",
 
   // A small Debian base image, pinned by digest (read from the Microsoft registry, tag
-  // "bookworm", on 2026-11-26).
-  "image": "mcr.microsoft.com/devcontainers/base:bookworm@sha256:06701e75787b0b948709e803f95b42cabf37607b1c308c57471d6f0252149d87",
+  // "bookworm", on 2026-11-26). The tag is left out of the reference: the devcontainer CLI cannot
+  // parse name:tag@digest, and the digest alone names the same image.
+  "image": "mcr.microsoft.com/devcontainers/base@sha256:06701e75787b0b948709e803f95b42cabf37607b1c308c57471d6f0252149d87",
 
   "features": {
     // Docker inside the Codespace. Pinned to the exact version 2.17.0 of the feature (the newest

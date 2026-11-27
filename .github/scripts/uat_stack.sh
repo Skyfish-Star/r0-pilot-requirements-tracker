@@ -68,6 +68,17 @@ service_health() {
     docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$id"
 }
 
+restart_count() {
+    local id
+    id=$(compose ps -q "$1" 2>/dev/null || true)
+    if [ -z "$id" ]; then
+        printf '0
+'
+        return 0
+    fi
+    docker inspect --format '{{.RestartCount}}' "$id"
+}
+
 wait_until_healthy() {
     local deadline=$((SECONDS + 600)) service all
     while true; do
@@ -80,6 +91,17 @@ wait_until_healthy() {
         if [ "$all" = yes ]; then
             return 0
         fi
+        # A service in a restart loop never gets healthy: stop at once and show why, instead of
+        # waiting out the deadline (the proxy's exit 1 on the first UAT Caddyfile hid this way).
+        for service in db app imgworker proxy maintenance backup; do
+            if [ "$(restart_count "$service")" -ge 3 ]; then
+                printf '%s keeps restarting; its last log lines:
+' "$service" >&2
+                compose logs --no-color --tail 20 "$service" >&2 || true
+                compose ps -a >&2 || true
+                return 1
+            fi
+        done
         if [ "$SECONDS" -ge "$deadline" ]; then
             printf 'the stack is not healthy after 600 s\n' >&2
             compose ps -a >&2 || true

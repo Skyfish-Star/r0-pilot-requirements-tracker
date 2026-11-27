@@ -47,8 +47,9 @@ def make_uat(text: str) -> str:
     GitHub's port forwarder connects to localhost:8443 over TLS, with the SNI ``localhost`` or
     none, and sends the forwarded name as the Host header. So (a) the HTTPS site also serves
     ``localhost:8443`` (the internal CA issues for both), (b) ``default_sni`` is the public name
-    for a client that sends no SNI, and (c) ``strict_sni_host`` is off, because the SNI and the
-    Host header differ by design there. Each change needs exactly one anchor in the file.
+    for a client that sends no SNI, and (c) ``strict_sni_host`` is ``insecure_off`` (Caddy 2.11
+    accepts only ``on`` or ``insecure_off``), because the SNI and the Host header differ by design
+    there. Each change needs exactly one anchor in the file.
     """
     copy = make(text)
     copy = _replace_once(
@@ -66,7 +67,7 @@ def make_uat(text: str) -> str:
     return _replace_once(
         STRICT_SNI,
         copy,
-        lambda m: m.group("indent") + "strict_sni_host off",
+        lambda m: m.group("indent") + "strict_sni_host insecure_off",
         "'strict_sni_host on' line",
     )
 
