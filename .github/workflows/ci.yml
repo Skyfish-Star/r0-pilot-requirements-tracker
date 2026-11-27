@@ -65,6 +65,19 @@ jobs:
           shellcheck --version
           shellcheck src/deploy/*.sh src/deploy/db/init/*.sh .github/scripts/*.sh
 
+      - name: Caddy loads the CI and UAT copies of the Caddyfile (VD-02, VD-11)
+        run: |
+          set -euo pipefail
+          # The stack job runs the CI copy; the UAT copy (Codespace only) runs nowhere else, so
+          # caddy validate (adapt and provision, no listeners) proves it loads before a UAT.
+          caddy_image=caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
+          python3 .github/scripts/make_ci_caddyfile.py src/deploy/Caddyfile "$RUNNER_TEMP/Caddyfile.ci"
+          python3 .github/scripts/make_ci_caddyfile.py --uat src/deploy/Caddyfile "$RUNNER_TEMP/Caddyfile.uat"
+          for copy in ci uat; do
+            echo "== caddy validate: the $copy copy"
+            docker run --rm -e TRACKER_PUBLIC_HOST=uat-check-8443.app.github.dev               -v "$RUNNER_TEMP/Caddyfile.$copy:/etc/caddy/Caddyfile:ro" "$caddy_image"               caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          done
+
       - name: Unit and integration tests with coverage
         env:
           # Allows tests/conftest.py to drop and create the fixed schemas on this throw-away service.
