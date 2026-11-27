@@ -31,13 +31,19 @@ def make(text: str) -> str:
 SITE_ADDRESS = re.compile(r"^\{\$TRACKER_PUBLIC_HOST\}:8443 \{$", re.M)
 HTTPS_PORT = re.compile(r"^(?P<indent>[ \t]*)https_port 8443$", re.M)
 STRICT_SNI = re.compile(r"^(?P<indent>[ \t]*)strict_sni_host on$", re.M)
+FORWARDED_PROTO = re.compile(r"^(?P<indent>[ \t]*)header_up X-Forwarded-Proto https$", re.M)
+REVERSE_PROXIES = 2  # the upload handle and the default handle of the HTTPS site
 
 
 def _replace_once(
-    pattern: re.Pattern[str], text: str, replacement: Callable[[re.Match[str]], str], what: str
+    pattern: re.Pattern[str],
+    text: str,
+    replacement: Callable[[re.Match[str]], str],
+    what: str,
+    count: int = 1,
 ) -> str:
-    if len(pattern.findall(text)) != 1:
-        raise ValueError(f"the Caddyfile must hold exactly one {what}")
+    if len(pattern.findall(text)) != count:
+        raise ValueError(f"the Caddyfile must hold exactly {count} {what}")
     return pattern.sub(replacement, text)
 
 
@@ -49,7 +55,10 @@ def make_uat(text: str) -> str:
     ``localhost:8443`` (the internal CA issues for both), (b) ``default_sni`` is the public name
     for a client that sends no SNI, and (c) ``strict_sni_host`` is ``insecure_off`` (Caddy 2.11
     accepts only ``on`` or ``insecure_off``), because the SNI and the Host header differ by design
-    there. Each change needs exactly one anchor in the file.
+    there. (d) GitHub's forwarder also sends ``Host: localhost:8443`` to the Codespace (VD-13),
+    so both reverse proxies send the public name to the app as the Host: the app, its
+    ALLOWED_HOSTS and its CSRF origin check stay exactly as in production. Each change needs
+    exactly its anchors in the file.
     """
     copy = make(text)
     copy = _replace_once(
@@ -64,11 +73,18 @@ def make_uat(text: str) -> str:
         lambda m: m.group(0) + "\n" + m.group("indent") + "default_sni {$TRACKER_PUBLIC_HOST}",
         "'https_port 8443' line in the global options",
     )
-    return _replace_once(
+    copy = _replace_once(
         STRICT_SNI,
         copy,
         lambda m: m.group("indent") + "strict_sni_host insecure_off",
         "'strict_sni_host on' line",
+    )
+    return _replace_once(
+        FORWARDED_PROTO,
+        copy,
+        lambda m: m.group(0) + "\n" + m.group("indent") + "header_up Host {$TRACKER_PUBLIC_HOST}",
+        "'header_up X-Forwarded-Proto https' lines (one per reverse_proxy)",
+        count=REVERSE_PROXIES,
     )
 
 

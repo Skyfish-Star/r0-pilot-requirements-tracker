@@ -111,7 +111,7 @@ wait_until_healthy() {
     done
 }
 
-# The UAT copy of the Caddyfile (VD-11): the CI copy plus three changes for GitHub's forwarder.
+# The UAT copy of the Caddyfile (VD-11, VD-13): the CI copy plus four changes for GitHub's forwarder.
 # It is made inside the app image, so that the Codespace needs no Python of its own, and written
 # outside the repository. The whole repository is mounted read-only at /repo, so the script finds
 # its own layout (<repo>/.github/scripts) and its guard against writing into src/ works as in CI.
@@ -121,30 +121,54 @@ make_caddyfile() {
         /repo/.github/scripts/make_ci_caddyfile.py --uat /repo/src/deploy/Caddyfile /out/Caddyfile.ci
 }
 
-# The forwarder of GitHub connects to localhost:8443 over TLS, with the SNI "localhost" or none,
-# and sends the forwarded name as the Host header. Both forms are tried, as it does; a failure
-# here is the 502 that the browser would show.
 check_forwarder_form() {
-    local code
+    # What GitHub's forwarder really sends (VD-13, seen in the app log of a Codespace): TLS to
+    # localhost:8443, with the SNI "localhost" or none, and "Host: localhost:8443". The browser's
+    # Origin stays https://<public name>. The UAT copy of the Caddyfile turns that Host into the
+    # public name for the app, so the login page must answer 200 and a form post must not be
+    # refused (403). A failure here is the 400, 403 or 502 that the browser would show.
+    local work code token
+    work=$(mktemp -d)
     code=$(curl --silent --insecure --output /dev/null --write-out '%{http_code}' \
-        --header "Host: $TRACKER_PUBLIC_HOST" "https://localhost:8443/login" || true)
+        --header "Host: localhost:8443" --cookie-jar "$work/jar" "https://localhost:8443/login" || true)
     if [ "$code" != 200 ]; then
-        printf 'https://localhost:8443/login with Host %s answered %s: GitHub'"'"'s forwarder would get a 502\n' \
-            "$TRACKER_PUBLIC_HOST" "$code" >&2
+        printf 'https://localhost:8443/login with Host localhost:8443 answered %s, not 200: the forwarded page would fail\n' \
+            "$code" >&2
+        rm -rf "$work"
         return 1
     fi
     code=$(curl --silent --insecure --output /dev/null --write-out '%{http_code}' \
-        --header "Host: $TRACKER_PUBLIC_HOST" "https://127.0.0.1:8443/login" || true)
+        --header "Host: localhost:8443" "https://127.0.0.1:8443/login" || true)
     if [ "$code" != 200 ]; then
-        printf 'https://127.0.0.1:8443/login (no SNI) with Host %s answered %s: GitHub'"'"'s forwarder would get a 502\n' \
+        printf 'https://127.0.0.1:8443/login (no SNI) with Host localhost:8443 answered %s, not 200\n' "$code" >&2
+        rm -rf "$work"
+        return 1
+    fi
+    token=$(curl --silent --insecure --header "Host: localhost:8443" --cookie "$work/jar" \
+        --cookie-jar "$work/jar" "https://localhost:8443/login" \
+        | sed -n 's/.*name="csrf-token" content="\([^"]*\)".*/\1/p' | head -n 1)
+    if [ -z "$token" ]; then
+        printf 'the login page through localhost:8443 carries no CSRF token\n' >&2
+        rm -rf "$work"
+        return 1
+    fi
+    code=$(curl --silent --insecure --output /dev/null --write-out '%{http_code}' \
+        --header "Host: localhost:8443" --header "Origin: https://$TRACKER_PUBLIC_HOST" \
+        --cookie "$work/jar" --cookie-jar "$work/jar" \
+        --data-urlencode "login_name=uat-host-check" --data-urlencode "password=$(openssl rand -hex 16)" \
+        --data-urlencode "csrfmiddlewaretoken=$token" "https://localhost:8443/login" || true)
+    rm -rf "$work"
+    if [ "$code" = 403 ] || [ "$code" = 400 ]; then
+        printf 'a form post through localhost:8443 with Origin https://%s was refused (%s)\n' \
             "$TRACKER_PUBLIC_HOST" "$code" >&2
         return 1
     fi
-    printf 'forwarder form check: localhost and no-SNI connections with the forwarded Host answer 200\n'
+    printf 'forwarder check: Host localhost:8443 reaches the app as %s (login page 200, form post %s)\n' \
+        "$TRACKER_PUBLIC_HOST" "$code"
 }
 
-# Checks that the forwarded host name is accepted, as the browser will send it: the Host header is
-# the bare name (GitHub's proxy sends no port) and the Origin of a form post is https://<name>.
+# Checks that the public name is accepted with the public name as the Host, as the app sees every
+# request after the UAT proxy (VD-13), and that a form post from https://<name> is not refused.
 check_host_name() {
     local work code token
     work=$(mktemp -d)
