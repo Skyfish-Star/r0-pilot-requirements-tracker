@@ -491,21 +491,39 @@ def test_a_request_that_ends_before_the_deferred_disable_leaves_the_buttons_enab
 # --- D-15 and D-16 (UAT steps 8 and 30; TC-215, TC-216) -------------------------------------
 
 
+MENU_TEXT_BOXES = """() => Array.from(document.querySelectorAll('header .nav-link')).map((a) => {
+    const range = document.createRange();
+    range.selectNodeContents(a);
+    const text = range.getBoundingClientRect();
+    const style = getComputedStyle(a);
+    return {name: a.textContent.trim(), left: text.left, right: text.right,
+        padLeft: parseFloat(style.paddingLeft), padRight: parseFloat(style.paddingRight)};
+})"""
+
+
 def test_the_admin_menu_links_do_not_touch(open_page: Any) -> None:
-    """D-15 (SCR-005): at a desktop width each menu link ends at least 8 px before the next."""
+    """D-15 (SCR-005): at a desktop width the menu texts are at least 8 px apart.
+
+    Bootstrap puts the spacing inside each link as padding, so the link boxes touch by design;
+    what the person saw was the rendered text, measured here with a Range over each link. The old
+    markup (links outside ``.navbar-nav``) had padding 0 and no whitespace between the anchors,
+    so both assertions fail on it.
+    """
     page = open_page("adm", viewport={"width": 1280, "height": 800})
     page.goto("/items/")
-    names = ["Items", "Capture item", "Users", "Audit log", "Status"]
-    boxes = []
-    for name in names:
-        box = page.locator(
-            "header.navbar a.nav-link", has_text=re.compile(f"^{name}$")
-        ).bounding_box()
-        assert box is not None, name
-        boxes.append(box)
-    for left, right, name in zip(boxes, boxes[1:], names[1:], strict=False):
-        gap = right["x"] - (left["x"] + left["width"])
-        assert gap >= 8, f"{name} starts {gap:.1f}px after the link before it"
+    links = page.evaluate(MENU_TEXT_BOXES)
+    assert [link["name"] for link in links] == [
+        "Items",
+        "Capture item",
+        "Users",
+        "Audit log",
+        "Status",
+    ]
+    for link in links:
+        assert link["padLeft"] > 0 and link["padRight"] > 0, link["name"]
+    for left, right in zip(links, links[1:], strict=False):
+        gap = right["left"] - left["right"]
+        assert gap >= 8, f"{right['name']} text starts {gap:.1f}px after {left['name']}"
 
 
 def test_the_empty_capture_form_shows_the_error_summary_and_the_field_message(
