@@ -1,6 +1,6 @@
 # Check: dast
 # Command: zap-baseline.py, three passive runs (profile dast, VD-05)
-# Where: GitHub Actions CI (CD-01), run 46151211951 on commit 6384788, job 'stack', 2026-11-28
+# Where: GitHub Actions CI (CD-01), run 46162763455 on commit a37fbe1, job 'stack', 2026-11-28
 # Result of the run: success
 # Source: the job log from the API, timestamps and colour codes removed; nothing else changed
 
@@ -104,22 +104,22 @@ WARN-NEW: Session Management Response Identified [10112] x 3
 	https://tracker.localhost:8443/login (200 OK)
 	https://tracker.localhost:8443/login (200 OK)
 FAIL-NEW: 0	FAIL-INPROG: 0	WARN-NEW: 4	WARN-INPROG: 0	INFO: 0	IGNORE: 0	PASS: 58
-404 GET /robots.txt t=14:01:59
-302 GET / t=14:01:59
-404 GET /sitemap.xml t=14:01:59
-200 GET /static/css/app.css t=14:01:59
-200 GET /login t=14:01:59
-200 GET /static/css/bootstrap.min.css t=14:01:59
-200 GET /static/js/htmx.min.js t=14:01:59
-200 GET /static/js/app.js t=14:01:59
-200 POST /login t=14:01:59
+302 GET / t=16:16:34
+404 GET /robots.txt t=16:16:34
+404 GET /sitemap.xml t=16:16:34
+200 GET /static/css/bootstrap.min.css t=16:16:34
+200 GET /login t=16:16:34
+200 GET /static/css/app.css t=16:16:34
+200 GET /static/js/htmx.min.js t=16:16:34
+200 GET /static/js/app.js t=16:16:34
+200 POST /login t=16:16:34
 requests: 11 by status: {200: 7, 302: 2, 404: 2}
 most requests in one clock minute: 11 (the app allows 300 a session, SEC-045)
 GET requests answered 302: 2
 ##[warning]ZAP dast-unauthenticated: WARN rules fired; triage them in the validation report
 == dast-reporter: https://tracker.localhost:8443/items/
 Using the Automation Framework
-Total of 111 URLs
+Total of 119 URLs
 PASS: Vulnerable JS Library (Powered by Retire.js) [10003]
 PASS: In Page Banner Information Leak [10009]
 PASS: Cookie No HttpOnly Flag [10010]
@@ -178,11 +178,10 @@ PASS: Charset Mismatch [90011]
 PASS: Application Error Disclosure [90022]
 PASS: WSDL File Detection [90030]
 PASS: Loosely Scoped Cookie [90033]
-WARN-NEW: Re-examine Cache-control Directives [10015] x 5 
+WARN-NEW: Re-examine Cache-control Directives [10015] x 4 
 	https://tracker.localhost:8443/ (200 OK)
 	https://tracker.localhost:8443/items/ (200 OK)
-	https://tracker.localhost:8443/items/12/ (200 OK)
-	https://tracker.localhost:8443/items/6/ (200 OK)
+	https://tracker.localhost:8443/items/8/ (200 OK)
 	https://tracker.localhost:8443/items/new (200 OK)
 WARN-NEW: Information Disclosure - Suspicious Comments [10027] x 2 
 	https://tracker.localhost:8443/static/js/app.js (200 OK)
@@ -194,28 +193,28 @@ WARN-NEW: Session Management Response Identified [10112] x 10
 	https://tracker.localhost:8443/ (200 OK)
 	https://tracker.localhost:8443/items (301 Moved Permanently)
 	https://tracker.localhost:8443/items/ (200 OK)
-	https://tracker.localhost:8443/items/12/ (200 OK)
-	https://tracker.localhost:8443/items/22/ (200 OK)
+	https://tracker.localhost:8443/items/14/ (200 OK)
+	https://tracker.localhost:8443/items/24/ (200 OK)
 FAIL-NEW: 0	FAIL-INPROG: 0	WARN-NEW: 4	WARN-INPROG: 0	INFO: 0	IGNORE: 0	PASS: 58
-200 GET /items/2/attachments/2/inline t=14:03:02
-200 GET /items/2/attachments/2/download t=14:03:03
-200 GET /items/3/attachments/5/inline t=14:03:03
-200 GET /items/37/ t=14:03:03
-200 GET /items/37/ t=14:03:04
-404 GET /script t=14:03:04
-200 GET /items/37/edit t=14:03:04
-302 POST /items/37/edit t=14:03:05
-200 GET /items/37/ t=14:03:05
-requests: 69 by status: {200: 62, 301: 1, 302: 3, 404: 3}
-most requests in one clock minute: 52 (the app allows 300 a session, SEC-045)
+200 GET /items/6/attachments/4/download t=16:17:36
+200 GET /items/2/attachments/2/inline t=16:17:36
+200 GET /items/2/attachments/2/download t=16:17:37
+200 GET /items/39/ t=16:17:37
+404 GET /script t=16:17:37
+200 GET /items/6/attachments/4/inline t=16:17:38
+200 GET /items/39/edit t=16:17:38
+200 GET /items/39/ t=16:17:38
+302 POST /items/39/edit t=16:17:39
+requests: 72 by status: {200: 65, 301: 1, 302: 3, 404: 3}
+most requests in one clock minute: 69 (the app allows 300 a session, SEC-045)
 GET requests answered 302: 0
-throttle check dast-reporter: 0 of 69 requests answered 429 (limit 3 percent)
+throttle check dast-reporter: 0 of 72 requests answered 429 (limit 3 percent)
 exclusion check dast-reporter: 0 requests to an excluded route (must be 0)
 ##[warning]ZAP dast-reporter: WARN rules fired; triage them in the validation report
 session check of dast_user: GET /items/ answered 200
 == dast-admin: https://tracker.localhost:8443/manage/users/
 Using the Automation Framework
-Total of 289 URLs
+Total of 301 URLs
 PASS: Vulnerable JS Library (Powered by Retire.js) [10003]
 PASS: In Page Banner Information Leak [10009]
 PASS: Cookie No HttpOnly Flag [10010]
@@ -298,33 +297,33 @@ WARN-NEW: Private IP Disclosure [2] x 2
 	https://tracker.localhost:8443/manage/audit (200 OK)
 	https://tracker.localhost:8443/manage/audit?page=2 (200 OK)
 FAIL-NEW: 0	FAIL-INPROG: 0	WARN-NEW: 5	WARN-INPROG: 0	INFO: 0	IGNORE: 0	PASS: 57
-200 GET /items/34/ t=14:05:18
-200 GET /items/29/ t=14:05:18
-302 POST /items/38/edit t=14:05:18
-200 GET /items/38/ t=14:05:19
-200 GET /manage/audit t=14:05:19
-200 POST /items/9/edit t=14:05:19
-200 POST /items/22/edit t=14:05:20
-200 POST /items/6/edit t=14:05:20
-200 POST /items/25/edit t=14:05:20
-requests: 251 by status: {200: 211, 301: 1, 302: 35, 404: 4}
-most requests in one clock minute: 180 (the app allows 300 a session, SEC-045)
+200 POST /items/27/edit t=16:19:52
+200 POST /items/24/edit t=16:19:53
+200 GET /manage/audit t=16:19:53
+200 GET /items/34/ t=16:19:53
+200 POST /items/8/edit t=16:19:54
+302 POST /items/40/edit t=16:19:54
+200 GET /items/40/ t=16:19:54
+200 POST /items/27/edit t=16:19:55
+200 POST /items/11/edit t=16:19:55
+requests: 266 by status: {200: 222, 301: 1, 302: 39, 404: 4}
+most requests in one clock minute: 167 (the app allows 300 a session, SEC-045)
 GET requests answered 302: 0
-throttle check dast-admin: 0 of 251 requests answered 429 (limit 3 percent)
+throttle check dast-admin: 0 of 266 requests answered 429 (limit 3 percent)
 exclusion check dast-admin: 0 requests to an excluded route (must be 0)
 ##[warning]ZAP dast-admin: WARN rules fired; triage them in the validation report
 session check of dast_admin: GET /manage/users/ answered 200
-total 240
--rw-r--r-- 1 runner runner  9738 Nov 28 14:06 dast-admin-requests.txt
--rw-r--r-- 1 runner runner 59136 Nov 28 14:06 dast-admin.html
--rw-r--r-- 1 runner runner 18975 Nov 28 14:06 dast-admin.json
--rw-r--r-- 1 runner runner  4279 Nov 28 14:06 dast-admin.txt
--rw-r--r-- 1 runner runner  2442 Nov 28 14:03 dast-reporter-requests.txt
--rw-r--r-- 1 runner runner 49748 Nov 28 14:03 dast-reporter.html
--rw-r--r-- 1 runner runner 14877 Nov 28 14:03 dast-reporter.json
--rw-r--r-- 1 runner runner  3832 Nov 28 14:03 dast-reporter.txt
--rw-r--r-- 1 runner runner   507 Nov 28 14:02 dast-unauthenticated-requests.txt
--rw-r--r-- 1 packer packer 38039 Nov 28 14:02 dast-unauthenticated.html
--rw-r--r-- 1 packer packer 10513 Nov 28 14:02 dast-unauthenticated.json
--rw-r--r-- 1 runner runner  3454 Nov 28 14:02 dast-unauthenticated.txt
--rw-r--r-- 1 packer packer   926 Nov 28 14:03 zap.yaml
+total 236
+-rw-r--r-- 1 runner runner 10240 Nov 28 16:20 dast-admin-requests.txt
+-rw-r--r-- 1 runner runner 58825 Nov 28 16:20 dast-admin.html
+-rw-r--r-- 1 runner runner 18767 Nov 28 16:20 dast-admin.json
+-rw-r--r-- 1 runner runner  4279 Nov 28 16:20 dast-admin.txt
+-rw-r--r-- 1 runner runner  2572 Nov 28 16:18 dast-reporter-requests.txt
+-rw-r--r-- 1 runner runner 48833 Nov 28 16:18 dast-reporter.html
+-rw-r--r-- 1 runner runner 14584 Nov 28 16:18 dast-reporter.json
+-rw-r--r-- 1 runner runner  3781 Nov 28 16:18 dast-reporter.txt
+-rw-r--r-- 1 runner runner   507 Nov 28 16:16 dast-unauthenticated-requests.txt
+-rw-r--r-- 1 packer packer 38039 Nov 28 16:16 dast-unauthenticated.html
+-rw-r--r-- 1 packer packer 10513 Nov 28 16:16 dast-unauthenticated.json
+-rw-r--r-- 1 runner runner  3454 Nov 28 16:16 dast-unauthenticated.txt
+-rw-r--r-- 1 packer packer   926 Nov 28 16:18 zap.yaml

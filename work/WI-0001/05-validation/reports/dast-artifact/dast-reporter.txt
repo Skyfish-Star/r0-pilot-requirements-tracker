@@ -1,5 +1,5 @@
 Using the Automation Framework
-Total of 111 URLs
+Total of 119 URLs
 PASS: Vulnerable JS Library (Powered by Retire.js) [10003]
 PASS: In Page Banner Information Leak [10009]
 PASS: Cookie No HttpOnly Flag [10010]
@@ -58,11 +58,10 @@ PASS: Charset Mismatch [90011]
 PASS: Application Error Disclosure [90022]
 PASS: WSDL File Detection [90030]
 PASS: Loosely Scoped Cookie [90033]
-WARN-NEW: Re-examine Cache-control Directives [10015] x 5 
+WARN-NEW: Re-examine Cache-control Directives [10015] x 4 
 	https://tracker.localhost:8443/ (200 OK)
 	https://tracker.localhost:8443/items/ (200 OK)
-	https://tracker.localhost:8443/items/12/ (200 OK)
-	https://tracker.localhost:8443/items/6/ (200 OK)
+	https://tracker.localhost:8443/items/8/ (200 OK)
 	https://tracker.localhost:8443/items/new (200 OK)
 WARN-NEW: Information Disclosure - Suspicious Comments [10027] x 2 
 	https://tracker.localhost:8443/static/js/app.js (200 OK)
@@ -74,6 +73,6 @@ WARN-NEW: Session Management Response Identified [10112] x 10
 	https://tracker.localhost:8443/ (200 OK)
 	https://tracker.localhost:8443/items (301 Moved Permanently)
 	https://tracker.localhost:8443/items/ (200 OK)
-	https://tracker.localhost:8443/items/12/ (200 OK)
-	https://tracker.localhost:8443/items/22/ (200 OK)
+	https://tracker.localhost:8443/items/14/ (200 OK)
+	https://tracker.localhost:8443/items/24/ (200 OK)
 FAIL-NEW: 0	FAIL-INPROG: 0	WARN-NEW: 4	WARN-INPROG: 0	INFO: 0	IGNORE: 0	PASS: 58

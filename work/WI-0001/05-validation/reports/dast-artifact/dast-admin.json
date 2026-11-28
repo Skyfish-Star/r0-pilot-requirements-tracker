@@ -1,8 +1,8 @@
 {
 	"@programName": "ZAP",
 	"@version": "2.17.0",
-	"@generated": "Sat, 28 Nov 2026 14:06:15",
-	"created": "2026-11-28T14:06:15.372391142Z",
+	"@generated": "Sat, 28 Nov 2026 16:20:48",
+	"created": "2026-11-28T16:20:48.554500064Z",
 	"insights":[
 		{
 			"level": "Low",
@@ -10,7 +10,7 @@
 			"site": "",
 			"key": "insight.log.error",
 			"description": "ZAP errors logged - see the zap.log file for details",
-			"statistic": "233"
+			"statistic": "241"
 		},
 		{
 			"level": "Info",
@@ -26,7 +26,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.code.2xx",
 			"description": "Percentage of responses with status code 2xx",
-			"statistic": "84"
+			"statistic": "83"
 		},
 		{
 			"level": "Info",
@@ -66,7 +66,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.ctype.text/html",
 			"description": "Percentage of endpoints with content type text/html",
-			"statistic": "94"
+			"statistic": "93"
 		},
 		{
 			"level": "Info",
@@ -82,7 +82,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.method.GET",
 			"description": "Percentage of endpoints with method GET",
-			"statistic": "83"
+			"statistic": "82"
 		},
 		{
 			"level": "Info",
@@ -90,7 +90,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.method.POST",
 			"description": "Percentage of endpoints with method POST",
-			"statistic": "16"
+			"statistic": "17"
 		},
 		{
 			"level": "Info",
@@ -98,15 +98,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.total",
 			"description": "Count of total endpoints",
-			"statistic": "237"
-		},
-		{
-			"level": "Info",
-			"reason": "Informational",
-			"site": "https://tracker.localhost:8443",
-			"key": "insight.response.slow",
-			"description": "Percentage of slow responses",
-			"statistic": "1"
+			"statistic": "247"
 		}
 	],
 	"site":[ 
@@ -127,7 +119,7 @@
 					"desc": "<p>A private IP (such as 10.x.x.x, 172.x.x.x, 192.168.x.x) or an Amazon EC2 private hostname (for example, ip-10-0-56-78) has been found in the HTTP response body. This information might be helpful for further attacks targeting internal systems.</p>",
 					"instances":[ 
 						{
-							"id": "16",
+							"id": "17",
 							"uri": "https://tracker.localhost:8443/manage/audit",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/audit",
 							"method": "GET",
@@ -137,7 +129,7 @@
 							"otherinfo": "10.231.10.1\n"
 						},
 						{
-							"id": "30",
+							"id": "104",
 							"uri": "https://tracker.localhost:8443/manage/audit?page=2",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/audit (page)",
 							"method": "GET",
@@ -154,7 +146,7 @@
 					"reference": "<p>https://datatracker.ietf.org/doc/html/rfc1918</p>",
 					"cweid": "497",
 					"wascid": "13",
-					"sourceid": "126"
+					"sourceid": "128"
 				},
 				{
 					"pluginid": "10027",
@@ -167,7 +159,7 @@
 					"desc": "<p>The response appears to contain suspicious comments which may help an attacker.</p>",
 					"instances":[ 
 						{
-							"id": "29",
+							"id": "28",
 							"uri": "https://tracker.localhost:8443/static/js/app.js",
 							"nodeName": "https:\/\/tracker.localhost:8443\/static\/js\/app.js",
 							"method": "GET",
@@ -177,7 +169,7 @@
 							"otherinfo": "The following pattern was used: \\bFROM\\b and was detected in likely comment: \"// and its position is worked out from the settled rows. Pointer only: the handle is a button,\", see evidence field for the suspicious comment/snippet."
 						},
 						{
-							"id": "28",
+							"id": "27",
 							"uri": "https://tracker.localhost:8443/static/js/app.js",
 							"nodeName": "https:\/\/tracker.localhost:8443\/static\/js\/app.js",
 							"method": "GET",
@@ -194,7 +186,7 @@
 					"reference": "",
 					"cweid": "615",
 					"wascid": "13",
-					"sourceid": "258"
+					"sourceid": "272"
 				},
 				{
 					"pluginid": "10015",
@@ -217,7 +209,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "8",
+							"id": "9",
 							"uri": "https://tracker.localhost:8443/items/",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/",
 							"method": "GET",
@@ -227,7 +219,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "15",
+							"id": "16",
 							"uri": "https://tracker.localhost:8443/manage/audit",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/audit",
 							"method": "GET",
@@ -277,7 +269,7 @@
 					"desc": "<p>The given response has been identified as containing a session management token. The 'Other Info' field contains a set of header tokens that can be used in the Header Based Session Management Method. If the request is in a context which has a Session Management Method set to \"Auto-Detect\" then this rule will change the session management to use the tokens identified.</p>",
 					"instances":[ 
 						{
-							"id": "2",
+							"id": "3",
 							"uri": "https://tracker.localhost:8443/",
 							"nodeName": "https:\/\/tracker.localhost:8443\/",
 							"method": "GET",
@@ -287,7 +279,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "11",
+							"id": "12",
 							"uri": "https://tracker.localhost:8443/items/",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/",
 							"method": "GET",
@@ -297,7 +289,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "19",
+							"id": "20",
 							"uri": "https://tracker.localhost:8443/items/new",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/new",
 							"method": "GET",
@@ -317,7 +309,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "21",
+							"id": "19",
 							"uri": "https://tracker.localhost:8443/manage/audit",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/audit",
 							"method": "GET",
@@ -327,7 +319,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "17",
+							"id": "15",
 							"uri": "https://tracker.localhost:8443/manage/status",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/status",
 							"method": "GET",
@@ -337,7 +329,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "12",
+							"id": "14",
 							"uri": "https://tracker.localhost:8443/manage/users",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/users",
 							"method": "GET",
@@ -347,7 +339,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "3",
+							"id": "2",
 							"uri": "https://tracker.localhost:8443/manage/users/",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/users\/",
 							"method": "GET",
@@ -397,7 +389,7 @@
 					"desc": "<p>This check looks at user-supplied input in query string parameters and POST data to identify where certain HTML attribute values might be controlled. This provides hot-spot detection for XSS (cross-site scripting) that will require further review by a security analyst to determine exploitability.</p>",
 					"instances":[ 
 						{
-							"id": "26",
+							"id": "25",
 							"uri": "https://tracker.localhost:8443/items/?status=New&type=requirement",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/ (status,type)",
 							"method": "GET",
@@ -407,7 +399,7 @@
 							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttps://tracker.localhost:8443/items/?status=New&type=requirement\n\nappears to include user input in:\na(n) [option] tag [value] attribute\n\nThe user input found was:\nstatus=New\n\nThe user-controlled value was:\nnew"
 						},
 						{
-							"id": "27",
+							"id": "26",
 							"uri": "https://tracker.localhost:8443/items/?status=New&type=requirement",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/ (status,type)",
 							"method": "GET",
@@ -417,7 +409,7 @@
 							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttps://tracker.localhost:8443/items/?status=New&type=requirement\n\nappears to include user input in:\na(n) [option] tag [value] attribute\n\nThe user input found was:\ntype=requirement\n\nThe user-controlled value was:\nrequirement"
 						},
 						{
-							"id": "35",
+							"id": "33",
 							"uri": "https://tracker.localhost:8443/manage/audit?action=login_success&from=2026-11-28&to=2026-11-28",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/audit (action,from,to)",
 							"method": "GET",
@@ -427,7 +419,7 @@
 							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttps://tracker.localhost:8443/manage/audit?action=login_success&from=2026-11-28&to=2026-11-28\n\nappears to include user input in:\na(n) [option] tag [value] attribute\n\nThe user input found was:\naction=login_success\n\nThe user-controlled value was:\nlogin_success"
 						},
 						{
-							"id": "31",
+							"id": "29",
 							"uri": "https://tracker.localhost:8443/manage/audit?action=login_success&from=2026-11-28&to=2026-11-28",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/audit (action,from,to)",
 							"method": "GET",
@@ -437,7 +429,7 @@
 							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttps://tracker.localhost:8443/manage/audit?action=login_success&from=2026-11-28&to=2026-11-28\n\nappears to include user input in:\na(n) [input] tag [value] attribute\n\nThe user input found was:\nfrom=2026-11-28\n\nThe user-controlled value was:\n2026-11-28"
 						},
 						{
-							"id": "32",
+							"id": "30",
 							"uri": "https://tracker.localhost:8443/manage/audit?action=login_success&from=2026-11-28&to=2026-11-28",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/audit (action,from,to)",
 							"method": "GET",
@@ -454,7 +446,7 @@
 					"reference": "<p>https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html</p>",
 					"cweid": "20",
 					"wascid": "20",
-					"sourceid": "257"
+					"sourceid": "271"
 				}
 			]
 		}

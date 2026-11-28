@@ -1,8 +1,8 @@
 {
 	"@programName": "ZAP",
 	"@version": "2.17.0",
-	"@generated": "Sat, 28 Nov 2026 14:03:25",
-	"created": "2026-11-28T14:03:25.528885310Z",
+	"@generated": "Sat, 28 Nov 2026 16:17:58",
+	"created": "2026-11-28T16:17:58.281369028Z",
 	"insights":[
 		{
 			"level": "Low",
@@ -10,7 +10,7 @@
 			"site": "",
 			"key": "insight.log.error",
 			"description": "ZAP errors logged - see the zap.log file for details",
-			"statistic": "50"
+			"statistic": "49"
 		},
 		{
 			"level": "Info",
@@ -18,7 +18,7 @@
 			"site": "",
 			"key": "insight.network.failure",
 			"description": "Percentage of network failures",
-			"statistic": "43"
+			"statistic": "42"
 		},
 		{
 			"level": "Info",
@@ -26,7 +26,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.code.2xx",
 			"description": "Percentage of responses with status code 2xx",
-			"statistic": "90"
+			"statistic": "91"
 		},
 		{
 			"level": "Info",
@@ -50,7 +50,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.ctype.image/png",
 			"description": "Percentage of endpoints with content type image/png",
-			"statistic": "15"
+			"statistic": "17"
 		},
 		{
 			"level": "Info",
@@ -58,7 +58,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.ctype.text/css",
 			"description": "Percentage of endpoints with content type text/css",
-			"statistic": "3"
+			"statistic": "2"
 		},
 		{
 			"level": "Info",
@@ -66,7 +66,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.ctype.text/html",
 			"description": "Percentage of endpoints with content type text/html",
-			"statistic": "77"
+			"statistic": "76"
 		},
 		{
 			"level": "Info",
@@ -74,7 +74,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.ctype.text/javascript",
 			"description": "Percentage of endpoints with content type text/javascript",
-			"statistic": "3"
+			"statistic": "2"
 		},
 		{
 			"level": "Info",
@@ -82,7 +82,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.method.GET",
 			"description": "Percentage of endpoints with method GET",
-			"statistic": "96"
+			"statistic": "97"
 		},
 		{
 			"level": "Info",
@@ -90,7 +90,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.method.POST",
 			"description": "Percentage of endpoints with method POST",
-			"statistic": "3"
+			"statistic": "2"
 		},
 		{
 			"level": "Info",
@@ -98,7 +98,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.total",
 			"description": "Count of total endpoints",
-			"statistic": "63"
+			"statistic": "67"
 		}
 	],
 	"site":[ 
@@ -119,7 +119,7 @@
 					"desc": "<p>The response appears to contain suspicious comments which may help an attacker.</p>",
 					"instances":[ 
 						{
-							"id": "25",
+							"id": "27",
 							"uri": "https://tracker.localhost:8443/static/js/app.js",
 							"nodeName": "https:\/\/tracker.localhost:8443\/static\/js\/app.js",
 							"method": "GET",
@@ -129,7 +129,7 @@
 							"otherinfo": "The following pattern was used: \\bFROM\\b and was detected in likely comment: \"// and its position is worked out from the settled rows. Pointer only: the handle is a button,\", see evidence field for the suspicious comment/snippet."
 						},
 						{
-							"id": "24",
+							"id": "26",
 							"uri": "https://tracker.localhost:8443/static/js/app.js",
 							"nodeName": "https:\/\/tracker.localhost:8443\/static\/js\/app.js",
 							"method": "GET",
@@ -146,7 +146,7 @@
 					"reference": "",
 					"cweid": "615",
 					"wascid": "13",
-					"sourceid": "145"
+					"sourceid": "155"
 				},
 				{
 					"pluginid": "10015",
@@ -159,7 +159,7 @@
 					"desc": "<p>The cache-control header has not been set properly or is missing, allowing the browser and proxies to cache content. For static assets like css, js, or image files this might be intended, however, the resources should be reviewed to ensure that no sensitive content will be cached.</p>",
 					"instances":[ 
 						{
-							"id": "1",
+							"id": "4",
 							"uri": "https://tracker.localhost:8443/",
 							"nodeName": "https:\/\/tracker.localhost:8443\/",
 							"method": "GET",
@@ -179,19 +179,9 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "14",
-							"uri": "https://tracker.localhost:8443/items/12/",
-							"nodeName": "https:\/\/tracker.localhost:8443\/items\/12\/",
-							"method": "GET",
-							"param": "cache-control",
-							"attack": "",
-							"evidence": "no-store",
-							"otherinfo": ""
-						},
-						{
 							"id": "8",
-							"uri": "https://tracker.localhost:8443/items/6/",
-							"nodeName": "https:\/\/tracker.localhost:8443\/items\/6\/",
+							"uri": "https://tracker.localhost:8443/items/8/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/8\/",
 							"method": "GET",
 							"param": "cache-control",
 							"attack": "",
@@ -199,7 +189,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "10",
+							"id": "11",
 							"uri": "https://tracker.localhost:8443/items/new",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/new",
 							"method": "GET",
@@ -209,14 +199,14 @@
 							"otherinfo": ""
 						}
 					],
-					"count": "5",
+					"count": "4",
 					"systemic": true,
 					"solution": "<p>For secure content, ensure the cache-control HTTP header is set with \"no-cache, no-store, must-revalidate\". If an asset should be cached consider setting the directives \"public, max-age, immutable\".</p>",
 					"otherinfo": "",
 					"reference": "<p>https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#web-content-caching</p><p>https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control</p><p>https://grayduck.mn/2021/09/13/cache-control-recommendations/</p>",
 					"cweid": "525",
 					"wascid": "13",
-					"sourceid": "4"
+					"sourceid": "10"
 				},
 				{
 					"pluginid": "10112",
@@ -229,7 +219,7 @@
 					"desc": "<p>The given response has been identified as containing a session management token. The 'Other Info' field contains a set of header tokens that can be used in the Header Based Session Management Method. If the request is in a context which has a Session Management Method set to \"Auto-Detect\" then this rule will change the session management to use the tokens identified.</p>",
 					"instances":[ 
 						{
-							"id": "3",
+							"id": "2",
 							"uri": "https://tracker.localhost:8443/",
 							"nodeName": "https:\/\/tracker.localhost:8443\/",
 							"method": "GET",
@@ -239,7 +229,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "5",
+							"id": "9",
 							"uri": "https://tracker.localhost:8443/items",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items",
 							"method": "GET",
@@ -249,7 +239,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "2",
+							"id": "3",
 							"uri": "https://tracker.localhost:8443/items/",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/",
 							"method": "GET",
@@ -260,8 +250,8 @@
 						},
 						{
 							"id": "15",
-							"uri": "https://tracker.localhost:8443/items/12/",
-							"nodeName": "https:\/\/tracker.localhost:8443\/items\/12\/",
+							"uri": "https://tracker.localhost:8443/items/14/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/14\/",
 							"method": "GET",
 							"param": "__Host-sessionid",
 							"attack": "",
@@ -269,9 +259,9 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "21",
-							"uri": "https://tracker.localhost:8443/items/22/",
-							"nodeName": "https:\/\/tracker.localhost:8443\/items\/22\/",
+							"id": "20",
+							"uri": "https://tracker.localhost:8443/items/24/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/24\/",
 							"method": "GET",
 							"param": "__Host-sessionid",
 							"attack": "",
@@ -280,8 +270,8 @@
 						},
 						{
 							"id": "19",
-							"uri": "https://tracker.localhost:8443/items/28/",
-							"nodeName": "https:\/\/tracker.localhost:8443\/items\/28\/",
+							"uri": "https://tracker.localhost:8443/items/30/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/30\/",
 							"method": "GET",
 							"param": "__Host-sessionid",
 							"attack": "",
@@ -289,9 +279,9 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "11",
-							"uri": "https://tracker.localhost:8443/items/6/",
-							"nodeName": "https:\/\/tracker.localhost:8443\/items\/6\/",
+							"id": "10",
+							"uri": "https://tracker.localhost:8443/items/8/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/8\/",
 							"method": "GET",
 							"param": "__Host-sessionid",
 							"attack": "",
@@ -309,7 +299,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "6",
+							"id": "5",
 							"uri": "https://tracker.localhost:8443/robots.txt",
 							"nodeName": "https:\/\/tracker.localhost:8443\/robots.txt",
 							"method": "GET",
@@ -319,7 +309,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "9",
+							"id": "6",
 							"uri": "https://tracker.localhost:8443/sitemap.xml",
 							"nodeName": "https:\/\/tracker.localhost:8443\/sitemap.xml",
 							"method": "GET",
@@ -349,7 +339,7 @@
 					"desc": "<p>This check looks at user-supplied input in query string parameters and POST data to identify where certain HTML attribute values might be controlled. This provides hot-spot detection for XSS (cross-site scripting) that will require further review by a security analyst to determine exploitability.</p>",
 					"instances":[ 
 						{
-							"id": "26",
+							"id": "24",
 							"uri": "https://tracker.localhost:8443/items/?status=New&type=requirement",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/ (status,type)",
 							"method": "GET",
@@ -359,7 +349,7 @@
 							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttps://tracker.localhost:8443/items/?status=New&type=requirement\n\nappears to include user input in:\na(n) [option] tag [value] attribute\n\nThe user input found was:\nstatus=New\n\nThe user-controlled value was:\nnew"
 						},
 						{
-							"id": "27",
+							"id": "25",
 							"uri": "https://tracker.localhost:8443/items/?status=New&type=requirement",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/ (status,type)",
 							"method": "GET",
