@@ -672,3 +672,26 @@ def test_the_entrypoint_check_stops_on_a_missing_or_empty_secret_and_an_unwritab
     no_command = _run_entrypoint({})
     assert no_command.returncode == 78
     assert "generated-value" not in ok.stderr + missing.stderr + blank.stderr  # no content shown
+
+
+@pytest.mark.tc("TC-013")
+def test_gunicorn_pins_header_map_so_underscore_headers_never_reach_the_app() -> None:
+    """ST-010, THR-035, SEC-067: Caddy replaces ``X-Forwarded-For`` but passes ``X_Forwarded_For``
+    on unchanged, and a WSGI server may map it to ``HTTP_X_FORWARDED_FOR``, which the app trusts
+    from the proxy's address. gunicorn drops such headers by its default ``header_map``; the
+    setting is pinned to ``"drop"`` in the configuration so that a change of the default cannot
+    reopen address forging. The check reads the assignment from the file, without importing
+    gunicorn."""
+    import ast
+
+    tree = ast.parse((DEPLOY / "gunicorn.conf.py").read_text("utf-8"))
+    values = [
+        node.value
+        for node in tree.body
+        if isinstance(node, ast.Assign)
+        and any(
+            isinstance(target, ast.Name) and target.id == "header_map" for target in node.targets
+        )
+    ]
+    assert len(values) == 1, "gunicorn.conf.py must set header_map exactly once"
+    assert isinstance(values[0], ast.Constant) and values[0].value == "drop", ast.dump(values[0])

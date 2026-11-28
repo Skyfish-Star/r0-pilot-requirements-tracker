@@ -689,6 +689,78 @@ def test_an_11_mb_upload_is_cut_by_the_proxy_with_the_fixed_headers() -> None:
     fixed_headers(answer)
 
 
+@pytest.mark.tc("TC-135")
+def test_a_chunked_upload_without_a_content_length_meets_the_same_limits() -> None:
+    """ST-008, THR-017, TC-135 "with and without a Content-Length header". The body goes through
+    the proxy as ``Transfer-Encoding: chunked`` in 64 KiB blocks and with no Content-Length, so
+    only the proxy's buffer (10.5 MB) and the app's own cap (10,000,000 bytes) can stop it: an
+    11 MB body is cut by the proxy (413, fixed headers, HSTS); a valid PNG padded to 10,000,001
+    bytes gets the app's 413 ``msg.upload_size`` and leaves no row and no file; one of exactly
+    10,000,000 bytes is accepted, which proves that the app read the body."""
+    import io
+
+    from PIL import Image
+
+    tri = stack.logged_in("tri")
+    created = tri.post_form(
+        "/items/new",
+        {
+            "title": f"Chunked-{os.urandom(3).hex()}",
+            "description": "Generated description",
+            "type": "requirement",
+            "priority": "Medium",
+        },
+        token_from="/items/new",
+    )
+    assert created.status == 302
+    item_path = urlsplit(str(created.header("Location") or "")).path
+    assert re.fullmatch(r"/items/\d+/", item_path), item_path
+    item_id = item_path.strip("/").split("/")[-1]
+    attach = f"{item_path}attachments"
+
+    def rows() -> int:
+        count = stack.root_sql(f"SELECT COUNT(*) FROM tracker.attachment WHERE item_id = {item_id}")  # noqa: S608
+        return int(count.strip())
+
+    small = io.BytesIO()
+    Image.new("RGB", (16, 16), (10, 20, 30)).save(small, format="PNG")
+    valid = small.getvalue()
+
+    def padded(size: int) -> bytes:
+        return valid + bytes(size - len(valid))
+
+    rows_before, files_before = rows(), attachment_files()
+
+    # (a) 11 MB, no Content-Length: the proxy's own 413.
+    cut = tri.request(
+        "POST",
+        attach,
+        body=os.urandom(11_000_000),
+        headers={"Content-Type": "application/octet-stream"},
+        chunked=True,
+    )
+    assert cut.status == 413
+    fixed_headers(cut)
+    assert hsts_max_age(cut) >= 31_536_000
+
+    # (b) a valid PNG of 10,000,001 bytes in a multipart body under 10.5 MB: the app's 413.
+    token = tri.csrf_token(item_path)
+    over = tri.upload(
+        attach, "over.png", padded(10_000_001), "image/png", token=token, chunked=True
+    )
+    assert over.status == 413, (over.status, over.text[-300:])
+    assert html.unescape(TEXT["msg.upload_size"]) in html.unescape(over.text)
+    assert rows() == rows_before and attachment_files() == files_before
+
+    # (c) exactly 10,000,000 bytes: accepted, so the body was really read through the chunks.
+    token = tri.csrf_token(item_path)
+    exact = tri.upload(
+        attach, "exact.png", padded(10_000_000), "image/png", token=token, chunked=True
+    )
+    assert exact.status == 302, (exact.status, exact.text[-300:], upload_diagnostics())
+    assert rows() == rows_before + 1 and len(attachment_files() - files_before) == 1
+
+
 @pytest.mark.tc("TC-288")
 def test_healthz_through_the_proxy_is_404_with_the_fixed_headers() -> None:
     answer = stack.client().request("GET", "/healthz")
@@ -839,6 +911,27 @@ def test_a_forged_forwarded_header_is_ignored_through_the_proxy() -> None:
     assert forged_failures == [x_address] * 10, forged_failures
     assert not set(forged_failures) & {*spoofed, "192.0.2.99", victim}
     assert audit_addresses()[base + 10 : base + 10 + 10] == proxied  # X's earlier entries unchanged
+
+    # 5. Two header-smuggling variants that Caddy's header_up does not replace (ST-010, THR-035):
+    # the header name with underscores (X_Forwarded_For is another header to Caddy; gunicorn must
+    # not map it to HTTP_X_FORWARDED_FOR, header_map "drop") and two X-Forwarded-For lines. Five
+    # failed logins of each kind from client X, then the 11th attempt is throttled, and every
+    # audit address is X's real address and none of the claimed ones.
+    stack.reset_limits()
+    seen = len(audit_addresses())
+    claimed_values = [f"192.0.2.{150 + number}" for number in range(10)]
+    for number, claimed in enumerate(claimed_values):
+        if number < 5:
+            headers: dict[str, str | list[str]] = {"X_Forwarded_For": claimed}
+        else:
+            headers = {"X-Forwarded-For": [claimed, victim]}
+        sneaky = stack.client(extra_headers=headers)
+        assert failed(sneaky.login(f"nobody-{number}", "wrong-value")), claimed
+    sneaky = stack.client(extra_headers={"X_Forwarded_For": "192.0.2.199"})
+    assert sneaky.login(rep["login"], rep["password"]).status == 429  # the 11th attempt
+    smuggled = audit_addresses()[seen:]
+    assert smuggled == [x_address] * 10, smuggled
+    assert not set(smuggled) & {*claimed_values, victim, "192.0.2.199"}
 
 
 # --- TC-179 (VA-002): restore_verify with the real minisign and age -----------------------------

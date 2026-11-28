@@ -18,6 +18,7 @@ import re
 import socket
 import ssl
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass
 from urllib.parse import urlencode
 
@@ -67,7 +68,7 @@ class Client:
         connect_to: str | None = None,
         host_header: str | None = None,
         origin: str | None = None,
-        extra_headers: dict[str, str] | None = None,
+        extra_headers: Mapping[str, str | list[str]] | None = None,
         timeout: float = 60.0,
     ) -> None:
         self.host, self.port, self.scheme = host, port, scheme
@@ -107,11 +108,15 @@ class Client:
         method: str,
         path: str,
         *,
-        headers: dict[str, str] | None = None,
+        headers: Mapping[str, str | list[str]] | None = None,
         body: bytes | None = None,
         form: dict[str, str] | None = None,
+        chunked: bool = False,
     ) -> Response:
-        sent = {**self.extra_headers, **(headers or {})}
+        """Send one request. A header value that is a list is sent as one header line per value
+        (two ``X-Forwarded-For`` lines). ``chunked`` sends the body with ``Transfer-Encoding:
+        chunked`` in blocks of 64 KiB and no ``Content-Length`` (the proxy buffers it)."""
+        sent: dict[str, str | list[str]] = {**self.extra_headers, **(headers or {})}
         if self.host_header:
             sent.setdefault("Host", self.host_header)
         if self.cookies:
@@ -125,7 +130,27 @@ class Client:
         try:
             # A server may answer (413) before it has read the whole body.
             with contextlib.suppress(BrokenPipeError, ConnectionResetError):
-                connection.request(method, path, body=body, headers=sent)
+                if chunked:
+                    assert body is not None
+                    sent["Transfer-Encoding"] = "chunked"
+                    blocks = [body[at : at + 65536] for at in range(0, len(body), 65536)]
+                    plain = {k: v for k, v in sent.items() if isinstance(v, str)}
+                    connection.request(
+                        method, path, body=iter(blocks), headers=plain, encode_chunked=True
+                    )
+                elif any(isinstance(value, list) for value in sent.values()):
+                    connection.putrequest(
+                        method, path, skip_host="Host" in sent, skip_accept_encoding=True
+                    )
+                    for name, value in sent.items():
+                        for one in value if isinstance(value, list) else [value]:
+                            connection.putheader(name, one)
+                    if body is not None:
+                        connection.putheader("Content-Length", str(len(body)))
+                    connection.endheaders(body)
+                else:
+                    plain = {k: v for k, v in sent.items() if isinstance(v, str)}
+                    connection.request(method, path, body=body, headers=plain)
             response = connection.getresponse()
             data = response.read()
             received = response.getheaders()
@@ -154,7 +179,14 @@ class Client:
         return self.request("POST", path, form={**form, "csrfmiddlewaretoken": token})
 
     def upload(
-        self, path: str, name: str, data: bytes, content_type: str, *, token: str
+        self,
+        path: str,
+        name: str,
+        data: bytes,
+        content_type: str,
+        *,
+        token: str,
+        chunked: bool = False,
     ) -> Response:
         """POST one file part named ``file`` with the CSRF token as a form field."""
         boundary = uuid.uuid4().hex
@@ -175,4 +207,5 @@ class Client:
             path,
             body=head + data + tail,
             headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+            chunked=chunked,
         )

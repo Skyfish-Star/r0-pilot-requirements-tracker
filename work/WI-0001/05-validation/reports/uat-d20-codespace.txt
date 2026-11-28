@@ -1,0 +1,56 @@
+# Check: uat-d20-codespace
+# Evidence for defect D-20 (UAT step 11, Edge re-run, VD-25), kept because the Codespace and its data are deleted after the UAT.
+# Who read it: the person (Ralf), at the Codespace, on 2026-11-28, who relayed the lines to the agent (manual evidence).
+# Where: private GitHub Codespace (VD-01) on commit 11bc8f9; proxy access log (JSON lines, no query string and no header), app log, session table.
+# Contents: NO session value, cookie, password, TOTP code or key prefix is in this file. The time is UTC.
+# STATUS OF THIS FILE: the raw excerpt below is copied from the person's messages to the agent on 2026-11-28, exactly as the person pasted them, with one change: the 6-character session key prefix of the session row is removed.
+
+## What the person read and saw (as relayed)
+
+1. Proxy access log, 11:17:00 to 11:21:59, first login of a fresh InPrivate window (Admin, user 1):
+   - 11:17:28  POST /login/code  answered 302
+   - then      GET /             answered 302   (the request was answered as signed out)
+   - then      GET /login        answered 200
+2. The same log, second login of the same person: 11:21:19 to 11:21:59, signed in normally (the second login at 11:21:35 worked).
+3. App log, 11:15:17: the check of the Codespace set-up for a foreign Origin, answered 403 (expected, a deliberate test of the UAT proxy copy).
+4. Session table, one row for user 1: expiry 2026-11-28 11:47:28.605869+00:00, that is 30 minutes after 11:17:28, never extended (so the saved session was never used by a later request); the session key prefix is removed.
+5. Reading: the server saved the signed-in session at 11:17:28 and answered the redirect, but the browser's next request carried its old, pre-login cookie. VD-25 closes D-20 as caused by the UAT environment (GitHub's port forwarder dropping the app's Set-Cookie on the first response of a fresh window; a strong inference, not a proof, because the proxy log keeps no headers).
+
+## Raw excerpt
+
+### Proxy access log, every non-static request from 11:14 to 11:22 UTC
+(command: the proxy's access*.log through jq, requests to /static left out)
+
+2026-11-28T11:17:00Z GET /login 200
+2026-11-28T11:17:14Z POST /login 302
+2026-11-28T11:17:14Z GET /login/code 200
+2026-11-28T11:17:28Z POST /login/code 302
+2026-11-28T11:17:28Z GET / 302
+2026-11-28T11:17:28Z GET /login 200
+2026-11-28T11:21:19Z POST /login 302
+2026-11-28T11:21:19Z GET /login/code 200
+2026-11-28T11:21:35Z POST /login/code 302
+2026-11-28T11:21:36Z GET / 200
+2026-11-28T11:21:57Z GET /manage/users/ 200
+2026-11-28T11:21:59Z GET /manage/users/new 200
+
+### Proxy access log, the lines around the second code login (an earlier query of the person)
+
+{"t":"2026-11-28T11:21:19Z","m":"GET","u":"/static/js/htmx.min.js","s":304}
+{"t":"2026-11-28T11:21:19Z","m":"GET","u":"/static/js/app.js","s":304}
+{"t":"2026-11-28T11:21:35Z","m":"POST","u":"/login/code","s":302}
+{"t":"2026-11-28T11:21:36Z","m":"GET","u":"/","s":200}
+{"t":"2026-11-28T11:21:36Z","m":"GET","u":"/static/img/bs-select-arrow.svg","s":200}
+{"t":"2026-11-28T11:21:57Z","m":"GET","u":"/manage/users/","s":200}
+{"t":"2026-11-28T11:21:59Z","m":"GET","u":"/manage/users/new","s":200}
+{"t":"2026-11-28T11:22:28Z","m":"GET","u":"/static/img/bs-radio-dot.svg","s":200}
+{"t":"2026-11-28T11:22:30Z","m":"POST","u":"/manage/users/new","s":200}
+
+### App log, every line above INFO in the last 4 hours
+
+{"time":"2026-11-28T11:15:17.604+00:00","level":"WARNING","logger":"tracker.errors","message":"response 403","error_id":"beb6a83b88f8"}
+{"time":"2026-11-28T11:15:17.607+00:00","level":"WARNING","logger":"django.security.csrf","message":"Forbidden (Origin checking failed - https://uat-check.invalid does not match any trusted origins.): /login"}
+
+### Session table, rows expiring between 11:40 and 12:00 UTC (user id, expiry; key prefix removed)
+
+1 2026-11-28 11:47:28.605869+00:00

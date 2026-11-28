@@ -332,7 +332,11 @@ def test_the_size_limit_at_its_boundary_and_the_sixth_file(
         assert payload.read_bytes < len(body) or size == 10_000_001
         assert Attachment.objects.count() == 1 and len(files_under(volume)) == 1
 
-    # Without a Content-Length header the cap cannot be avoided: nothing over it is stored.
+    # An EMPTY Content-Length (CONTENT_LENGTH="") makes Django read no body at all, so this step
+    # proves only that an empty body stores nothing. It does not test a missing Content-Length
+    # header: a chunked body without one, through the proxy, is tried by the stack test
+    # test_a_chunked_upload_without_a_content_length_meets_the_same_limits in
+    # tests/test_security_stack.py (ST-008).
     body = _multipart(padded(png(), 10_000_001))
     headerless = client.generic(
         "POST",
@@ -341,7 +345,7 @@ def test_the_size_limit_at_its_boundary_and_the_sixth_file(
         content_type=MULTIPART_CONTENT,
         CONTENT_LENGTH="",
     )
-    assert headerless.status_code in {400, 413}
+    assert headerless.status_code in {400, 413}  # an empty body, not a missing header
     assert Attachment.objects.count() == 1 and len(files_under(volume)) == 1
 
     full = make_item(reporter("full"))
