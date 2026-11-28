@@ -7,6 +7,7 @@ a job that sleeps, allocates memory or dies. The modes:
 
 - ``real``: the production job (``imgworker.jobs.run_job``)
 - ``hold``: waits 2 seconds, then answers with a PNG-looking reply
+- ``hold8``: waits 8 seconds, then answers with a PNG-looking reply (TC-221: every decode held 8 s)
 - ``sleep``: waits a minute (the wall-clock limit must kill it)
 - ``memory``: allocates 700 MiB (the address-space limit of 448 MiB must stop it)
 - ``crash``: ends the child at once without a reply
@@ -32,6 +33,11 @@ REPLY = (protocol.FORMAT_PNG, b"\x89PNG\r\n\x1a\n" + b"x" * 32)
 
 def hold(data: bytes) -> tuple[int, bytes]:
     time.sleep(2.0)
+    return REPLY
+
+
+def hold8(data: bytes) -> tuple[int, bytes]:
+    time.sleep(8.0)
     return REPLY
 
 
@@ -74,6 +80,7 @@ def allocate_slowly(data: bytes) -> tuple[int, bytes]:
 JOBS = {
     "real": run_job,
     "hold": hold,
+    "hold8": hold8,
     "sleep": sleep_a_minute,
     "memory": allocate,
     "crash": crash,

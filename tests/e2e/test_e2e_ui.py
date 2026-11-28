@@ -23,7 +23,9 @@ from e2e_support import (
     csp_messages,
     drag_above,
     level_titles,
+    log_out,
     open_screens,
+    user_login,
 )
 from e2e_trace import Tracer, diagnosed
 from playwright.sync_api import Error as PlaywrightError
@@ -555,3 +557,40 @@ def test_a_first_visit_shows_the_login_page_without_the_session_expired_notice(
     assert page.url.split("?")[0].endswith("/login")
     assert "session_expired" not in page.url
     assert TEXT["msg.session_expired"] not in page.locator("body").inner_text()
+
+
+# --- TC-091 (ST-004): the browser's Back button after a logout ---------------------------------
+
+
+@pytest.mark.tc("TC-091")
+def test_back_after_logout_shows_no_item_data_and_the_next_request_lands_on_login(
+    open_page: Any,
+) -> None:
+    """A person on a shared machine logs out and presses Back: the page that comes back must show
+    no item title and no attachment, and the next request goes to the login page (SEC-073,
+    THR-034, ABU-037). The test signs in with its own session, not the stored one, because the
+    logout ends the session and the other tests share the stored state."""
+    page = open_page(None)
+    user_login(page, "rep")
+    attachment = stack.seed()["attachment"]
+    title = f"Back-check {secrets.token_hex(4)}"
+    item = capture_item(page, title)  # ends on the item page, which shows the title
+    assert title in page.locator("body").inner_text()
+    page.goto(f"/items/{attachment['item']}/")  # the last page before the logout: an attachment
+    page.wait_for_selector("#attachments-panel img")
+
+    log_out(page)
+    # Back to the page with the attachment, then back again to the item page with the title.
+    page.go_back()
+    page.wait_for_load_state("load")
+    assert page.locator("#attachments-panel").count() == 0, "Back showed the attachments"
+    assert page.locator("#attachments-panel img").count() == 0
+    assert page.locator("form[action='/login']").count() == 1, "Back did not land on the login"
+    page.go_back()
+    page.wait_for_load_state("load")
+    assert title not in page.locator("body").inner_text(), f"Back showed item {item}"
+    assert page.locator("form[action='/login']").count() == 1
+
+    page.goto("/items/")  # the next request
+    assert page.url.split("?")[0].endswith("/login")
+    assert page.locator("h1:has-text('Log in')").count() == 1

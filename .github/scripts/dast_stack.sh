@@ -17,6 +17,15 @@
 # the workflow log and replaced by [session] in every line and report file that is kept.
 # The internal CA of the CI stack is trusted by ZAP through a truststore that holds only that CA
 # and exists for this run (VD-02); nothing is switched off.
+#
+# The signed-in runs keep their session (ST-001): the spider must not submit the routes that end
+# or change the session it holds (log out, end other sessions, change the password, enrol, and the
+# account actions of the Admin), so ZAP gets a global exclusion for them. The AJAX spider (-j) runs
+# in the two signed-in runs too, because the plain spider cannot follow the hx-get and hx-post of
+# the HTMX pages. After each signed-in run dast_session.py --check opens the role's page with the
+# same cookie: a session that ended during the run fails this script. dast_requests.py writes the
+# requests the proxy saw during each run (method, path, status; no query string, no header) to
+# NAME-requests.txt, so the report can say which URLs were fetched.
 # Reports go to $RUNNER_TEMP/dast. ZAP exit codes: 0 pass, 1 a FAIL rule, 2 only WARN rules,
 # 3 any other failure. A WARN is printed as a workflow warning and triaged in the validation
 # report; a FAIL or a ZAP error fails this script (after all three runs are done).
@@ -36,6 +45,11 @@ dast="$RUNNER_TEMP/dast"
 trust="$RUNNER_TEMP/dast-trust"
 mkdir -p "$dast" "$trust"
 chmod 0777 "$dast" # the scanner runs as another user and writes its reports here
+
+# The routes a signed-in spider must not request (ST-001): they end the session or change what the
+# session belongs to. A Java regular expression on the whole URL, with no space in it.
+excluded_routes='.*/(logout|account/(password|mfa/.*|sessions/.*)|manage/users/[0-9]+/(role|disable|enable|reset-password|reset-mfa|unlock|anonymise)).*'
+export DAST_EXCLUDES="-config globalexcludeurl.url_list.url(0).description=dast-state-changing -config globalexcludeurl.url_list.url(0).enabled=true -config globalexcludeurl.url_list.url(0).regex=$excluded_routes"
 
 # A truststore with the CI root alone, for the JVM of ZAP. Its password is generated and unused by
 # the scanner (a trust store can be read without it).
@@ -67,26 +81,35 @@ scrub_file() {
     if [ -n "$2" ]; then sed -i "s/$2/[session]/g" "$1"; fi
 }
 
+# The access log of the proxy (JSON lines, query strings and headers already removed by the log
+# filters of the Caddyfile). Needs the same environment as the stack steps of the workflow.
+proxy_access_log() {
+    (cd "$root" && docker compose --file compose.yaml --file .github/stack/compose.ci.yaml \
+        exec -T proxy sh -c 'cat /var/log/caddy/access.log*')
+}
+
 # run_zap NAME TARGET [COOKIE]: one baseline run. The cookie, if any, is replaced into every
 # request as the Cookie header through the ZAP replacer; it stays in the DAST_COOKIE variable.
+# With a cookie the run also has the global exclusions and the AJAX spider (ST-001).
 run_zap() {
-    local name=$1 target=$2 cookie=${3:-} code=0 value=""
+    local name=$1 target=$2 cookie=${3:-} code=0 value="" began
     if [ -n "$cookie" ]; then
         value=${cookie#*=}
         printf '::add-mask::%s\n' "$value"
     fi
     export DAST_COOKIE=$cookie
     printf '== %s: %s\n' "$name" "$target"
+    began=$(date +%s)
     # The shell inside the container builds the -z option, so the value is in no docker argument.
     set +e
     # The single quotes keep $0, $1 and $DAST_COOKIE for the shell inside the container.
     # shellcheck disable=SC2016
-    docker run --rm --network host --add-host "$TRACKER_PUBLIC_HOST:127.0.0.1" --env JAVA_TOOL_OPTIONS --env DAST_COOKIE \
+    docker run --rm --network host --add-host "$TRACKER_PUBLIC_HOST:127.0.0.1" --env JAVA_TOOL_OPTIONS --env DAST_COOKIE --env DAST_EXCLUDES \
         --volume "$dast:/zap/wrk:rw" --volume "$trust:/trust:ro" \
         "$zap_image" sh -c '
             if [ -n "$DAST_COOKIE" ]; then
-                zap-baseline.py -t "$0" -r "$1.html" -J "$1.json" -m 3 \
-                    -z "-config replacer.full_list(0).description=session -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Cookie -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=$DAST_COOKIE"
+                zap-baseline.py -t "$0" -r "$1.html" -J "$1.json" -m 3 -j \
+                    -z "$DAST_EXCLUDES -config replacer.full_list(0).description=session -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Cookie -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=$DAST_COOKIE"
             else
                 zap-baseline.py -t "$0" -r "$1.html" -J "$1.json" -m 3
             fi' "$target" "$name" 2>&1 | scrub "$value" | tee "$dast/$name.txt"
@@ -96,6 +119,9 @@ run_zap() {
     for file in "$dast/$name".*; do
         if [ -f "$file" ]; then scrub_file "$file" "$value"; fi
     done
+    # What the proxy saw during this run: method, path and status of each request.
+    proxy_access_log | python3 "$root/.github/scripts/dast_requests.py" "$began" >"$dast/$name-requests.txt" || true
+    tail -n 12 "$dast/$name-requests.txt" || true
     case "$code" in
     0) printf 'ZAP %s: pass\n' "$name" ;;
     2) printf '::warning::ZAP %s: WARN rules fired; triage them in the validation report\n' "$name" ;;
@@ -106,13 +132,23 @@ run_zap() {
     esac
 }
 
+# check_session KEY COOKIE: the session must still open the role's page after the run (ST-001).
+check_session() {
+    if ! DAST_SESSION=$2 python "$root/.github/scripts/dast_session.py" --check "$1"; then
+        printf '::error::the session of %s had ended when its ZAP run was over; the run did not scan signed in to the end\n' "$1"
+        failed=1
+    fi
+}
+
 run_zap dast-unauthenticated "$base/"
 
 cookie=$(python "$root/.github/scripts/dast_session.py" dast_user)
 run_zap dast-reporter "$base/items/" "$cookie"
+check_session dast_user "$cookie"
 
 cookie=$(python "$root/.github/scripts/dast_session.py" dast_admin)
 run_zap dast-admin "$base/manage/users/" "$cookie"
+check_session dast_admin "$cookie"
 cookie=
 
 ls -l "$dast"

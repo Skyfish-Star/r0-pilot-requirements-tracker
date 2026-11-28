@@ -20,9 +20,11 @@ container, test data only) before each test that logs in. Every value is generat
 from __future__ import annotations
 
 import html
+import ipaddress
 import json
 import os
 import re
+import shutil
 import statistics
 import time
 from pathlib import Path
@@ -539,6 +541,39 @@ def test_no_secret_is_in_an_image_the_dump_or_a_backup_set(tmp_path: Path) -> No
 # --- TC-154 ------------------------------------------------------------------------------------
 
 
+def png_with_text(text: str) -> bytes:
+    """A small valid PNG whose text chunk holds ``text`` in clear."""
+    import io
+
+    from PIL import Image, PngImagePlugin
+
+    info = PngImagePlugin.PngInfo()
+    info.add_text("Comment", text)
+    output = io.BytesIO()
+    Image.new("RGB", (8, 8), (10, 20, 30)).save(output, format="PNG", pnginfo=info)
+    return output.getvalue()
+
+
+def access_addresses(access: bytes) -> list[str]:
+    """Every ``remote_ip`` and ``client_ip`` value of the JSON lines of the proxy's access log."""
+    found: list[str] = []
+    for line in access.splitlines():
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        request = entry.get("request") if isinstance(entry, dict) else None
+        if isinstance(request, dict):
+            found += [str(request[key]) for key in ("remote_ip", "client_ip") if key in request]
+    return found
+
+
+def is_masked(address: str) -> bool:
+    """True for a network address cut to /24 (IPv4) or /48 (IPv6): the host bits are zero."""
+    ip = ipaddress.ip_address(address)
+    return int(ip) & (0xFF if ip.version == 4 else (1 << 80) - 1) == 0
+
+
 @pytest.mark.tc("TC-154")
 def test_no_secret_or_personal_value_is_in_any_log() -> None:
     mark = os.urandom(4).hex()
@@ -563,6 +598,19 @@ def test_no_secret_or_personal_value_is_in_any_log() -> None:
         token_from="/items/new",
     )
     assert created.status == 302
+    # The upload of the case (VA-006): a marker in the file name and another in the file content
+    # (an uncompressed PNG text chunk, so the bytes of the request hold it in clear).
+    item_path = str(created.header("Location") or "")
+    assert re.fullmatch(r"/items/\d+/", item_path), item_path
+    upload_name, upload_content = f"Upload-{mark}.png", f"Content-{mark}-" + os.urandom(6).hex()
+    uploaded = rep.upload(
+        f"{item_path}attachments",
+        upload_name,
+        png_with_text(upload_content),
+        "image/png",
+        token=rep.csrf_token(item_path),
+    )
+    assert uploaded.status == 302, (uploaded.status, uploaded.text[-300:])
     jane = f"Jane Doe {mark}"
     stack.client().login(jane, f"Wrong-{mark}-password")
     rep.request("GET", f"/items/?query-{mark}=QS{mark}")
@@ -577,6 +625,8 @@ def test_no_secret_or_personal_value_is_in_any_log() -> None:
         f"query-{mark}",
         rep_account["display"],
         adm_account["totp"],
+        upload_name,
+        upload_content,
     ]
     logs = stack.compose("logs", "--no-color", timeout=300, binary=True).stdout
     access = stack.compose(
@@ -596,6 +646,12 @@ def test_no_secret_or_personal_value_is_in_any_log() -> None:
         assert value.encode() not in everything, value[:12]  # raw bytes, nothing decoded
     # The access log holds no query string.
     assert not re.search(b'"uri":"[^"]*' + re.escape(b"?"), access)
+    # Client addresses in the access log are masked: /24 for IPv4, /48 for IPv6 (SEC-071).
+    logged = access_addresses(access)
+    assert logged, "the access log holds no client address field to check"
+    for address in logged:
+        assert is_masked(address), address
+    assert not re.search(rb"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.(?!0\b)\d{1,3}\b", access)
     actions = ",".join(f"'{action}'" for action in sorted(ADDRESS_ACTIONS))
     stray = stack.root_sql(
         "SELECT COUNT(*) FROM tracker_audit.audit_log WHERE actor_address IS NOT NULL "  # noqa: S608
@@ -656,12 +712,14 @@ def test_the_proxy_adds_exactly_one_of_each_security_header() -> None:
 
 @pytest.mark.tc("TC-015")
 def test_login_timing_of_the_four_account_states_differs_by_at_most_50_ms() -> None:
-    """Interleaved samples of the four account states, medians compared. The address throttle
-    limits one address to 10 failures in 5 minutes, so the test sends 2 per state per round and
-    clears the throttle between rounds (as root, test data only): 20 rounds give 40 samples per
-    state, not 200. The bound is the 50 ms of the case, on medians, which a shared runner holds
-    because every sample opens a new TLS connection and all four states do the same work (one
-    Argon2id verification, SEC-075) and are interleaved."""
+    """Interleaved samples of the four account states, medians compared (VA-004, ST-005). The
+    address throttle limits one address to 10 failures in 5 minutes, so the test sends 2 per state
+    per round (8 failures) and clears the throttle between rounds (as root, test data only): 100
+    rounds give the 200 samples per state that the case asks for. The bound is the 50 ms of the
+    case, on medians. Every sample opens a new TLS connection and all four states do the same work
+    (one Argon2id verification, SEC-075), interleaved, so runner noise hits them alike. On a
+    failure the message holds the four medians, to decide whether the runner or the code differs."""
+    rounds, per_round = 100, 2
     rep, dis, lock = stack.user("rep"), stack.user("dis"), stack.user("lock")
     cases = {
         "existing": (rep["login"], "wrong-" + rep["password"]),
@@ -672,9 +730,9 @@ def test_login_timing_of_the_four_account_states_differs_by_at_most_50_ms() -> N
     visitors = {name: stack.client() for name in cases}
     tokens = {name: visitors[name].csrf_token("/login") for name in cases}
     samples: dict[str, list[float]] = {name: [] for name in cases}
-    for _ in range(20):
+    for _ in range(rounds):
         stack.reset_limits()
-        for _ in range(2):
+        for _ in range(per_round):
             for name, (login_name, password) in cases.items():
                 started = time.perf_counter()
                 answer = visitors[name].request(
@@ -688,6 +746,7 @@ def test_login_timing_of_the_four_account_states_differs_by_at_most_50_ms() -> N
                 )
                 samples[name].append(time.perf_counter() - started)
                 assert failed(answer), (name, answer.status)
+    assert {name: len(values) for name, values in samples.items()} == dict.fromkeys(cases, 200)
     medians = {name: statistics.median(values) for name, values in samples.items()}
     assert max(medians.values()) - min(medians.values()) <= 0.050, medians
 
@@ -748,3 +807,364 @@ def test_a_forged_forwarded_header_is_ignored_through_the_proxy() -> None:
     )
     assert "Y 302 /" in other, other
     assert audit_addresses()[base + 10 :] == proxied  # Y's login added no failure and X's stay X's
+
+    # 4. The real attack (ST-003, THR-035): client X sends its own X-Forwarded-For through the
+    # proxy, a different one on every request, one of them the address of a victim, to dodge the
+    # address throttle or to put another address in the audit log. The proxy overwrites the header
+    # with the connection address, so X is still throttled on the 11th attempt and every audit
+    # address is X's.
+    stack.reset_limits()
+    seen = len(audit_addresses())
+    victim = "198.51.100.200"
+    spoofed = [victim, "192.0.2.10", victim, "192.0.2.11", "192.0.2.12"]
+    spoofed += [f"192.0.2.{20 + number}" for number in range(5)]
+    for number, claimed in enumerate(spoofed):
+        liar = stack.client(extra_headers={"X-Forwarded-For": claimed})
+        assert failed(liar.login(f"nobody-{number}", "wrong-value")), claimed
+    liar = stack.client(extra_headers={"X-Forwarded-For": "192.0.2.99"})
+    assert liar.login(rep["login"], rep["password"]).status == 429  # the 11th, a new "address"
+    forged_failures = audit_addresses()[seen:]
+    assert forged_failures == [x_address] * 10, forged_failures
+    assert not set(forged_failures) & {*spoofed, "192.0.2.99", victim}
+    assert audit_addresses()[base + 10 : base + 10 + 10] == proxied  # X's earlier entries unchanged
+
+
+# --- TC-179 (VA-002): restore_verify with the real minisign and age -----------------------------
+
+RESTORE_VERIFY = Path(__file__).resolve().parent.parent / "src" / "deploy" / "restore_verify.py"
+
+
+def verify_tool(
+    arguments: list[str], *, store: Path, out: Path, keys: Path, writable_store: bool = False
+) -> Any:
+    """Run ``restore_verify.py`` inside the backup image, whose minisign and age are the ones the
+    job signs and encrypts with. The set is a copy on the runner; nothing is mounted writable
+    except the output folder (and the copy itself, when a test signs a file in it)."""
+    mode = "rw" if writable_store else "ro"
+    command = [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--user",
+        f"{os.getuid()}:{os.getgid()}",
+        "--entrypoint",
+        "python3",
+        "--volume",
+        f"{RESTORE_VERIFY}:/rv/restore_verify.py:ro",
+        "--volume",
+        f"{store}:/store:{mode}",
+        "--volume",
+        f"{keys}:/keys:ro",
+        "--volume",
+        f"{out}:/out:rw",
+        f"tracker-backup:{stack.release()}",
+        "/rv/restore_verify.py",
+        *arguments,
+    ]
+    return stack.run(command, check=False, timeout=600)
+
+
+def manifests_of(store: Path) -> list[dict[str, Any]]:
+    found = [json.loads(path.read_text("utf-8")) for path in store.glob("manifest-*.json")]
+    return sorted(found, key=lambda manifest: int(manifest["sequence"]))
+
+
+def file_of(manifest: dict[str, Any], role: str) -> str:
+    return str(next(entry["name"] for entry in manifest["files"] if role == entry["role"]))
+
+
+@pytest.mark.tc("TC-179")
+def test_restore_verify_with_the_real_tools_passes_a_good_set_and_refuses_the_bad_ones(
+    tmp_path: Path,
+) -> None:
+    """The unit tests of restore_verify use a fake signature check (G4 left this to phase 5).
+    Here the set is written by the real backup job (real age, real minisign, the real key of the
+    stack), and ``restore_verify`` runs with the real minisign and age on the good set and on
+    each bad variant: an unsigned file, one flipped byte, an altered manifest (the signature
+    check), an out-of-sequence set, an incomplete set, a file signed by another key, a signature
+    taken from another file and a wrong offline fingerprint. A refused restore starts no sink."""
+    backup = Path(os.environ["TRACKER_BACKUP_DIR"])
+    keys = stack.stack_dir() / "keys"
+    deadline = time.monotonic() + 240
+    while not stack.run(
+        ["sudo", "find", str(backup), "-name", "manifest-*.json"], binary=True
+    ).stdout.strip():
+        assert time.monotonic() < deadline, "the catch-up backup wrote no manifest"
+        time.sleep(5)
+    for _ in range(24):  # a second night, so that the chain has two manifests (an increment)
+        done = stack.compose(
+            "exec",
+            "-T",
+            "backup",
+            "python3",
+            "/deploy/backup_job.py",
+            "run",
+            "--on-demand",
+            check=False,
+        )
+        if done.returncode == 0:
+            break
+        assert "another run is active" in done.stderr, (done.stdout, done.stderr[-600:])
+        time.sleep(5)
+    else:
+        pytest.fail("the on-demand backup could not start: the lock stayed taken")
+
+    good = tmp_path / "good"
+    good.mkdir()
+    stack.run(["sudo", "cp", "-a", f"{backup}/.", str(good)])
+    stack.run(["sudo", "chown", "-R", f"{os.getuid()}:{os.getgid()}", str(good)])
+    chain = manifests_of(good)
+    assert len(chain) >= 2 and chain[-1]["kind"] == "incremental", [m["label"] for m in chain]
+    base, last = chain[0], chain[-1]
+    label = str(last["label"])
+    db_name, att_base = file_of(last, "db"), f"att-{base['label']}-full.tar.age"
+
+    fingerprint = verify_tool(
+        ["fingerprint", "--public-key", "/keys/backup.pub"],
+        store=good,
+        out=tmp_path,
+        keys=keys,
+    )
+    assert fingerprint.returncode == 0, fingerprint.stderr
+    offline = str(fingerprint.stdout).strip()
+    assert re.fullmatch(r"[0-9a-f]{64}", offline), offline
+
+    def attempt(
+        name: str, store: Path, *, command: str = "restore", expected: str = offline
+    ) -> Any:
+        out = tmp_path / f"out-{name}"
+        out.mkdir()
+        arguments = [
+            command,
+            "--store",
+            "/store",
+            "--label",
+            label,
+            "--public-key",
+            "/keys/backup.pub",
+            "--expected-fingerprint",
+            expected,
+            "--record-out",
+            "/out/record.json",
+        ]
+        if command == "restore":
+            arguments += [
+                "--age-identity",
+                "/keys/identity.txt",
+                "--db-sink",
+                "dd of=/out/db.sql status=none",
+                "--att-sink",
+                "dd of=/out/att.bin status=none oflag=append conv=notrunc",
+            ]
+        done = verify_tool(arguments, store=store, out=out, keys=keys)
+        record_file = out / "record.json"
+        record = json.loads(record_file.read_text("utf-8")) if record_file.exists() else {}
+        return done, record, out
+
+    # The good set: verified, then restored through the real age into two stand-in sinks.
+    done, record, _ = attempt("verify", good, command="verify")
+    assert done.returncode == 0, done.stderr
+    assert record["result"] == "verified" and record["public_key_fingerprint"]["match"] is True
+    assert [m["label"] for m in record["manifests"]] == [m["label"] for m in chain]
+    done, record, out = attempt("good", good)
+    assert done.returncode == 0, done.stderr
+    assert record["result"] == "restored"
+    plain = (out / "db.sql").read_bytes()
+    assert b"CREATE TABLE" in plain, plain[:200]  # the real age decrypted the real dump
+    assert (out / "att.bin").stat().st_size > 0
+
+    def variant(name: str) -> Path:
+        target = tmp_path / f"set-{name}"
+        shutil.copytree(good, target)
+        return target
+
+    unsigned = variant("unsigned")
+    (unsigned / f"{db_name}.minisig").unlink()
+    flipped = variant("flipped")
+    data = bytearray((flipped / db_name).read_bytes())
+    data[len(data) // 2] ^= 0x01
+    (flipped / db_name).write_bytes(bytes(data))
+    altered = variant("altered")
+    manifest_file = altered / f"manifest-{label}.json"
+    changed = json.loads(manifest_file.read_text("utf-8"))
+    changed["counts"]["attachment_files"] = int(changed["counts"]["attachment_files"]) + 1
+    manifest_file.write_text(json.dumps(changed, indent=2, sort_keys=True) + "\n", "utf-8")
+    skipped = variant("out-of-sequence")
+    (skipped / f"manifest-{base['label']}.json").unlink()
+    incomplete = variant("incomplete")
+    (incomplete / att_base).unlink()
+    swapped = variant("swapped-signature")
+    shutil.copyfile(swapped / f"{att_base}.minisig", swapped / f"{db_name}.minisig")
+    foreign = variant("other-key")
+    other = tmp_path / "other-key"
+    other.mkdir()
+    for arguments in (
+        ["-G", "-W", "-p", "/k/other.pub", "-s", "/k/other.key"],
+        ["-S", "-s", "/k/other.key", "-m", f"/store/{db_name}", "-x", f"/store/{db_name}.minisig"],
+    ):
+        if arguments[0] == "-S":
+            (foreign / f"{db_name}.minisig").unlink()
+        stack.run(
+            [
+                "docker",
+                "run",
+                "--rm",
+                "--network",
+                "none",
+                "--user",
+                f"{os.getuid()}:{os.getgid()}",
+                "--entrypoint",
+                "minisign",
+                "--volume",
+                f"{foreign}:/store:rw",
+                "--volume",
+                f"{other}:/k:rw",
+                f"tracker-backup:{stack.release()}",
+                *arguments,
+            ]
+        )
+
+    refused = {
+        "unsigned": (unsigned, "not signed", offline),
+        "flipped": (flipped, "does not match its manifest", offline),
+        "altered": (altered, "signature of manifest", offline),
+        "out-of-sequence": (skipped, "out of sequence", offline),
+        "incomplete": (incomplete, "incomplete set", offline),
+        "swapped-signature": (swapped, "signature of", offline),
+        "other-key": (foreign, "signature of", offline),
+        "wrong-fingerprint": (good, "fingerprint", "00" * 32),
+    }
+    for name, (store, reason, expected) in refused.items():
+        done, record, out = attempt(name, store, expected=expected)
+        assert done.returncode == 1, (name, done.returncode, done.stderr)
+        assert record.get("result") == "refused" and reason in str(record.get("refusal")), (
+            name,
+            record.get("refusal"),
+        )
+        assert not (out / "db.sql").exists() and not (out / "att.bin").exists(), name  # no sink
+
+
+# --- TC-182 (ST-002): HSTS on what the proxy answers itself -------------------------------------
+
+
+def hsts_max_age(response: Any) -> int:
+    """The max-age of the one Strict-Transport-Security header of a response (0 when absent)."""
+    values = response.all("Strict-Transport-Security")
+    assert len(values) == 1, values
+    found = re.search(r"max-age=(\d+)", values[0])
+    return int(found.group(1)) if found else 0
+
+
+@pytest.mark.tc("TC-182")
+def test_hsts_is_on_the_proxys_own_413_and_404_answers() -> None:
+    """SEC-043, TC-182 "on every response": the 413 of ``request_body max_size`` and the 404 for
+    /healthz are made by the proxy, not by Django, so the header must come from the Caddyfile."""
+    tri = stack.logged_in("tri")
+    item = stack.seed()["items"][2]
+    cut = tri.request(
+        "POST",
+        f"/items/{item}/attachments",
+        body=os.urandom(11_000_000),
+        headers={"Content-Type": "application/octet-stream"},
+    )
+    health = stack.client().request("GET", "/healthz")
+    seen = {"413 upload cut": cut, "404 healthz": health}
+    assert (cut.status, health.status) == (413, 404)
+    for label, response in seen.items():
+        assert hsts_max_age(response) >= 31_536_000, (
+            label,
+            response.all("Strict-Transport-Security"),
+        )
+
+
+# --- TC-181 (ST-007): the TLS limits of the running proxy ---------------------------------------
+
+AEAD_ECDHE = re.compile(r"^ECDHE-(ECDSA|RSA)-(AES(128|256)-GCM-SHA(256|384)|CHACHA20-POLY1305)")
+
+
+def handshake(*options: str) -> tuple[bool, str]:
+    """One ``openssl s_client`` handshake against the proxy: (succeeded, what it printed).
+
+    SECLEVEL=0 lets this client offer TLS 1.0, TLS 1.1 and the weak suites that the case wants the
+    server to refuse; without it the runner's own policy would stop the client before the server
+    is asked, and a refusal would prove nothing. A refusal counts only when the server sent an
+    alert (the output says so)."""
+    done = stack.run(
+        [
+            "openssl",
+            "s_client",
+            "-brief",
+            "-connect",
+            f"{stack.public_host()}:8443",
+            "-servername",
+            stack.public_host(),
+            "-CAfile",
+            str(stack.stack_dir() / "ca.pem"),
+            *options,
+        ],
+        input_text="",
+        check=False,
+        timeout=60,
+    )
+    output = f"{done.stdout}\n{done.stderr}"
+    return "CONNECTION ESTABLISHED" in output, output
+
+
+@pytest.mark.tc("TC-181")
+def test_the_running_proxy_refuses_old_tls_and_weak_suites_and_offers_tls_13() -> None:
+    legacy = "DEFAULT:@SECLEVEL=0"
+    ok, output = handshake("-tls1_3")
+    assert ok and "Protocol version: TLSv1.3" in output, output
+    ok, output = handshake("-tls1_2")
+    assert ok and "Protocol version: TLSv1.2" in output, output
+    suite = re.search(r"Ciphersuite: (\S+)", output)
+    assert suite is not None and AEAD_ECDHE.match(suite.group(1)), output
+    refused = {
+        "TLS 1.0": ("-tls1", "-cipher", legacy),
+        "TLS 1.1": ("-tls1_1", "-cipher", legacy),
+        "TLS 1.2, CBC suites only": ("-tls1_2", "-cipher", "ALL:!AESGCM:!CHACHA20:@SECLEVEL=0"),
+        "TLS 1.2, GCM without ECDHE": (
+            "-tls1_2",
+            "-cipher",
+            "AES128-GCM-SHA256:AES256-GCM-SHA384:DHE-RSA-AES128-GCM-SHA256:"
+            "DHE-RSA-AES256-GCM-SHA384:DHE-RSA-CHACHA20-POLY1305:@SECLEVEL=0",
+        ),
+    }
+    for label, options in refused.items():
+        ok, output = handshake(*options)
+        assert not ok, (label, output)
+        assert "alert" in output.lower(), (
+            label,
+            "no server alert; the client may have stopped",
+            output,
+        )
+
+
+def wait_until_the_app_answers(seconds: float = 240) -> None:
+    deadline = time.monotonic() + seconds
+    while True:
+        try:
+            if stack.client().request("GET", "/login").status == 200:
+                return
+        except OSError:
+            pass
+        assert time.monotonic() < deadline, "the app did not answer again after its restart"
+        time.sleep(3)
+
+
+@pytest.mark.tc("TC-182", "TC-086")
+def test_the_proxys_502_with_the_app_stopped_carries_hsts_and_the_fixed_headers() -> None:
+    """The proxy answers 502 itself when the app container is down (ST-002, VA-011). The app is
+    started again at the end, whatever the result, because the browser tests and the scans that
+    follow use this stack. Keep this test last in the file."""
+    stack.compose("stop", "app")
+    try:
+        answer = stack.client().request("GET", "/login")
+        assert answer.status == 502, answer.status
+        fixed_headers(answer)
+        assert hsts_max_age(answer) >= 31_536_000, answer.all("Strict-Transport-Security")
+    finally:
+        stack.compose("start", "app")
+        wait_until_the_app_answers()

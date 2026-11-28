@@ -1,6 +1,8 @@
 """Signs a seeded DAST account in through the real login and prints its session cookie.
 
     python .github/scripts/dast_session.py dast_user|dast_admin
+    DAST_SESSION=__Host-sessionid=... python .github/scripts/dast_session.py --check dast_user
+
 
 Used by dast_stack.sh (phase 5, VD-05). The account comes from seed_stack.py. The Reporter has no
 second step; the Admin has TOTP, and its code is computed from the seeded secret. The only output
@@ -10,6 +12,7 @@ prints. Before it prints, the script checks that the cookie really opens a page 
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -53,7 +56,26 @@ def main(key: str) -> str:
     return f"{COOKIE}={value}"
 
 
+def check(key: str) -> int:
+    """Open the role's page with the cookie in ``DAST_SESSION`` (ST-001): 0 while it is still a
+    live session, 1 when it is not. Prints the status only, never the cookie."""
+    if key not in PAGES:
+        raise SystemExit(f"unknown DAST account {key!r}")
+    name, _, value = os.environ.get("DAST_SESSION", "").partition("=")
+    if name != COOKIE or not value:
+        raise SystemExit("DAST_SESSION must hold __Host-sessionid=<value>")
+    visitor = stack.client()
+    visitor.cookies[COOKIE] = value
+    page = visitor.request("GET", PAGES[key])
+    print(f"session check of {key}: GET {PAGES[key]} answered {page.status}")
+    return 0 if page.status == 200 else 1
+
+
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--check":
+        sys.exit(check(sys.argv[2]))
     if len(sys.argv) != 2:
-        raise SystemExit("usage: dast_session.py dast_user|dast_admin")
+        raise SystemExit(
+            "usage: dast_session.py dast_user|dast_admin | --check dast_user|dast_admin"
+        )
     print(main(sys.argv[1]))

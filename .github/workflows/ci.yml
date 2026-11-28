@@ -185,8 +185,16 @@ jobs:
           tar -xzf trivy_0.76.2_Linux-64bit.tar.gz -C "$RUNNER_TEMP/bin" trivy
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
+      # VA-007: hadolint prints nothing when the Dockerfile is clean, so the version and the exit
+      # status are printed too; the log of this step is the report (reports/hadolint.txt).
       - name: Dockerfile (hadolint)
-        run: hadolint Dockerfile
+        run: |
+          set -uo pipefail
+          hadolint --version
+          status=0
+          hadolint Dockerfile || status=$?
+          echo "hadolint Dockerfile: exit status $status (findings, if any, are listed above)"
+          exit "$status"
 
       - name: Pull the upstream images by digest
         run: |
@@ -304,6 +312,39 @@ jobs:
             scan "$image" report
           done
           exit "$status"
+
+      # VA-007, TC-193, CD-15: the gate above uses --ignore-unfixed, so a HIGH or CRITICAL finding
+      # that has no fix yet is not in its output. This step lists them too, for all five images,
+      # and never fails the job: it is the evidence for "each has a recorded accepted exception".
+      # The findings that have no fix are the ones with an empty "fixed in" field.
+      - name: Image scan, report only, including findings with no fix yet (VA-007)
+        run: |
+          set -uo pipefail
+          images=(
+            "tracker-app:$TRACKER_RELEASE"
+            "tracker-imgworker:$TRACKER_RELEASE"
+            "tracker-backup:$TRACKER_RELEASE"
+            mariadb:11.4.13@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b
+            caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
+          )
+          for image in "${images[@]}"; do
+            echo "::group::trivy $image (report only, no --ignore-unfixed)"
+            trivy image --quiet --format json --output "$RUNNER_TEMP/trivy-all.json" --severity HIGH,CRITICAL "$image" || true
+            python3 - "$RUNNER_TEMP/trivy-all.json" <<'PY' || true
+          import json, sys
+          found = 0
+          for result in json.load(open(sys.argv[1])).get("Results") or []:
+              for v in result.get("Vulnerabilities") or []:
+                  found += 1
+                  print(result.get("Target"), "|", v.get("VulnerabilityID"), v.get("Severity"), "|",
+                        v.get("PkgName"), v.get("InstalledVersion"), "| status:", v.get("Status"), "|",
+                        "fixed in", v.get("FixedVersion") or "(no fix yet)", "|",
+                        "path:", v.get("PkgPath") or "(none)")
+          print("findings (HIGH or CRITICAL, fixed or not):", found)
+          PY
+            trivy image --severity HIGH,CRITICAL "$image" || true
+            echo "::endgroup::"
+          done
 
   # Phase 5 (VD-02): the compose stack on the runner, for the security tests that need the real
   # proxy, database, image worker, backup and maintenance containers (stack tests TC-013 to TC-290

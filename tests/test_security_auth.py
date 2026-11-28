@@ -201,6 +201,7 @@ def test_three_simultaneous_logins_two_hash_and_the_third_is_429(
     settings.TRACKER_SLOT_DIR = str(tmp_path)
     users = [make_user(prefix=f"par{n}") for n in range(3)]
     shared_hash()
+    new_client().get("/login")  # warms the template cache: the 429 is timed against 100 ms
     inside = threading.Semaphore(0)
     release = threading.Event()
     real = passwords.normalise
@@ -224,9 +225,9 @@ def test_three_simultaneous_logins_two_hash_and_the_third_is_429(
         thread.start()
     try:
         assert inside.acquire(timeout=20) and inside.acquire(timeout=20), "two logins must hash"
-        started = time.monotonic()
+        started = time.perf_counter()
         third = login(users[2].login_name, shared_password())[1]
-        elapsed = time.monotonic() - started
+        elapsed = time.perf_counter() - started
         assert all(thread.is_alive() for thread in threads)  # both are still holding a slot
     finally:
         release.set()
@@ -234,7 +235,7 @@ def test_three_simultaneous_logins_two_hash_and_the_third_is_429(
             thread.join(timeout=30)
     assert third.status_code == 429 and text("msg.too_many") in body_of(third)
     assert third["Retry-After"]
-    assert elapsed < 1.0  # answered at once, while both slots were held
+    assert elapsed < 0.1, f"the 429 took {elapsed * 1000:.0f} ms"  # TC-016: under 100 ms
     assert [results[0].status_code, results[1].status_code] == [302, 302]
     assert sessions_of(users[2]) == 0
 
@@ -383,6 +384,90 @@ def test_wrong_recovery_codes_lock_and_throttle_at_the_boundaries(clock: Any) ->
     _lock_boundary(clock, _wrong_recovery)
     clock.advance(hours=1)
     _address_throttle(clock, _wrong_recovery)
+
+
+# --- TC-024 and TC-026: the same second-step code submitted at the same time (ST-006) -----------
+
+
+def _two_code_submissions(
+    first: Client, second: Client, code: str, *, gate: threading.Barrier
+) -> list[Any]:
+    """Submit ``code`` from two pending logins in two threads. ``gate`` is the barrier that the
+    patched check waits at, so both requests have passed the check before either one writes."""
+    results: dict[int, Any] = {}
+
+    def submit(number: int, client: Client) -> None:
+        try:
+            results[number] = submit_code(client, code)
+        finally:
+            connections.close_all()
+
+    threads = [
+        threading.Thread(target=submit, args=(number, client))
+        for number, client in enumerate((first, second))
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=60)
+    assert not any(thread.is_alive() for thread in threads), "a submission never finished"
+    assert gate.n_waiting == 0 and not gate.broken, "the two checks did not run together"
+    return [results[0], results[1]]
+
+
+def _exactly_one_session(user: User, answers: list[Any]) -> None:
+    winners = [a for a in answers if (a.status_code, a.get("Location")) == (302, "/")]
+    losers = [a for a in answers if code_failed(a)]
+    assert len(winners) == 1 and len(losers) == 1, [a.status_code for a in answers]
+    assert sessions_of(user) == 1  # one session, not two
+    user.refresh_from_db()
+    assert user.failed_login_count == 1  # the loser counts as a failure (SEC-070)
+
+
+@pytest.mark.tc("TC-024")
+def test_one_totp_code_submitted_twice_at_once_opens_exactly_one_session(
+    clock: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Both requests verify the code before either one stores its step; the conditional update
+    of ``accept_step`` lets one win and the other gets ``msg.code_failed``. The race is held by a
+    barrier inside the check, so no timing is involved."""
+    rep = make_user("Reporter", prefix="race", totp=True)
+    code = current_code(secret_of(rep), clock)
+    first, second = password_step(rep)[0], password_step(rep)[0]
+    gate = threading.Barrier(2, timeout=30)
+    real = totp.verify
+
+    def verified_together(*args: Any) -> Any:
+        step = real(*args)
+        gate.wait()
+        return step
+
+    monkeypatch.setattr(totp, "verify", verified_together)
+    answers = _two_code_submissions(first, second, code, gate=gate)
+    _exactly_one_session(rep, answers)
+
+
+@pytest.mark.tc("TC-026")
+def test_one_recovery_code_submitted_twice_at_once_opens_exactly_one_session(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Both requests compute the keyed hash of the code before either one marks it used; the
+    conditional update of ``verify_and_use`` marks it once. Held by a barrier, as above."""
+    rep = make_user("Reporter", prefix="racer", totp=True)
+    code = recovery.issue(rep)[0]
+    first, second = password_step(rep)[0], password_step(rep)[0]
+    gate = threading.Barrier(2, timeout=30)
+    real = recovery.compute_hmac
+
+    def computed_together(key: str, value: str) -> bytes:
+        digest = real(key, value)
+        gate.wait()
+        return digest
+
+    monkeypatch.setattr(recovery, "compute_hmac", computed_together)
+    answers = _two_code_submissions(first, second, code, gate=gate)
+    _exactly_one_session(rep, answers)
+    assert RecoveryCode.objects.filter(user_id=rep.pk, used_at__isnull=False).count() == 1
 
 
 # --- TC-220 ------------------------------------------------------------------------------------

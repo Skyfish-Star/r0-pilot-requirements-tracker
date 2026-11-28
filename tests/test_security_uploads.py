@@ -32,6 +32,7 @@ from typing import Any
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connections
 from django.test import Client
 from django.test.client import BOUNDARY, MULTIPART_CONTENT, encode_multipart
 from PIL import Image
@@ -423,19 +424,34 @@ def test_decode_limits_with_the_real_worker(start_worker: Any, settings: Any) ->
     assert Attachment.objects.count() == 2
 
     # A decode of 9 s (inside the 10 s limit) is accepted; the list answers meanwhile.
+    # The list is requested by another client while the upload runs and must answer in under
+    # 500 ms (TC-141). Its client is made first, so only the request is timed.
     point_at(settings, nine)
+    reader = client_for(tri)
+    reader.get("/items/")  # a warm-up request, before the upload starts
     held = Background(lambda: upload(client_for(tri), item, png()))
     nine.wait_for_children(1)
-    started = time.monotonic()
-    listing = client_for(tri).get("/items/")
-    assert listing.status_code == 200 and time.monotonic() - started < 1.0
+    started = time.perf_counter()
+    listing = reader.get("/items/")
+    listed = time.perf_counter() - started
+    assert listing.status_code == 200 and listed < 0.5, f"the list took {listed * 1000:.0f} ms"
     assert held.result().status_code == 302
 
-    # A decode of 11 s is killed at the limit: 400 within 11 s.
+    # A decode of 11 s is killed at the limit: 400 within 11 s (TC-141), the list meanwhile
+    # again in under 500 ms.
     point_at(settings, eleven)
-    began = time.monotonic()
-    late = upload(client, item, png())
-    assert refused(late) and time.monotonic() - began < 13.0
+    watcher = client_for(tri)
+    watcher.get("/items/")
+    began = time.perf_counter()
+    late_upload = Background(lambda: upload(client_for(tri), item, png()))
+    eleven.wait_for_children(1)
+    started = time.perf_counter()
+    listing = watcher.get("/items/")
+    listed = time.perf_counter() - started
+    assert listing.status_code == 200 and listed < 0.5, f"the list took {listed * 1000:.0f} ms"
+    late = late_upload.result()
+    took = time.perf_counter() - began
+    assert refused(late) and took < 11.0, f"the 11 s decode was answered after {took:.1f} s"
     assert Attachment.objects.count() == 3
 
 
@@ -645,38 +661,58 @@ def test_quota_and_free_space_boundaries(
 def test_three_simultaneous_uploads_two_run_and_the_third_is_503(
     start_worker: Any, settings: Any, volume: Path
 ) -> None:
-    held = start_worker("hold")  # every decode waits 2 s
+    held = start_worker("hold8")  # every decode is held for 8 s (TC-221)
     point_at(settings, held)
     users = [triager("tri"), make_admin("adm"), make_admin("adm2")]
     items = [make_item(reporter(f"o{n}")) for n in range(3)]
     highest = [0]
     stop = threading.Event()
+    listed: list[tuple[int, float]] = []  # (status, seconds) of every list request while held
+    reader = client_for(users[2])
+    reader.get("/items/")  # a warm-up request, before the uploads start
 
     def sample() -> None:
+        """The worker's concurrent-job count every 100 ms (TC-221)."""
         while not stop.is_set():
             highest[0] = max(highest[0], held.children())
-            time.sleep(0.05)
+            time.sleep(0.1)
+
+    def read_the_list() -> None:
+        """The item list from another client, again and again while the decodes are held."""
+        try:
+            while not stop.is_set():
+                began = time.perf_counter()
+                response = reader.get("/items/")
+                listed.append((response.status_code, time.perf_counter() - began))
+                time.sleep(0.1)
+        finally:
+            connections.close_all()
 
     sampler = threading.Thread(target=sample, daemon=True)
+    lister = threading.Thread(target=read_the_list, daemon=True)
     sampler.start()
     try:
         first = Background(lambda: upload(client_for(users[0]), items[0], png()))
         held.wait_for_children(1)
         second = Background(lambda: upload(client_for(users[1]), items[1], png()))
         held.wait_for_children(2)
+        lister.start()  # from here both slots are taken and every decode is held for 8 s
         third = upload(client_for(users[2]), items[2], png())  # both slots are taken
-        began = time.monotonic()
-        listing = client_for(users[2]).get("/items/")
-        listing_time = time.monotonic() - began
         assert first.result().status_code == 302 and second.result().status_code == 302
     finally:
         stop.set()
         sampler.join(5)
+        if lister.is_alive():
+            lister.join(30)
     assert third.status_code == 503 and DOWN in body_of(third)
     assert Attachment.objects.filter(item_id=items[2].pk).count() == 0
     assert Attachment.objects.count() == 2 and len(files_under(volume)) == 2
     assert highest[0] == 2
-    assert listing.status_code == 200 and listing_time < 1.0
+    # The list answered 200 under 500 ms throughout: sampled for the whole time the decodes ran.
+    assert len(listed) >= 10, f"the list was requested only {len(listed)} times"
+    slowest = max(seconds for _, seconds in listed)
+    assert {status for status, _ in listed} == {200}
+    assert slowest < 0.5, f"the slowest list request took {slowest * 1000:.0f} ms"
 
 
 # --- TC-222 ------------------------------------------------------------------------------------
@@ -695,9 +731,12 @@ def test_a_decode_that_overruns_is_refused_and_the_worker_keeps_running(
     point_at(settings, hungry)
     first = Background(lambda: upload(client_for(tri), item, png()))
     hungry.wait_for_children(1)
-    began = time.monotonic()
-    listing = client_for(tri).get("/items/")  # while the first upload runs
-    assert listing.status_code == 200 and time.monotonic() - began < 1.0
+    watcher = client_for(tri)
+    watcher.get("/items/")  # a warm-up request, so only the request itself is timed
+    began = time.perf_counter()
+    listing = watcher.get("/items/")  # while the first upload runs
+    listed = time.perf_counter() - began
+    assert listing.status_code == 200 and listed < 0.5, f"the list took {listed * 1000:.0f} ms"
     response = first.result()
     assert response.status_code == 400 and TYPE in body_of(response)
     assert Attachment.objects.count() == 0 and files_under(volume) == []
