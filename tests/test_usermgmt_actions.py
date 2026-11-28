@@ -975,7 +975,9 @@ def test_other_roles_and_anonymous_visitors_are_refused_on_every_new_route() -> 
             assert getattr(client, method)(path, {"confirm_token": "x"}).status_code == 403
         assert audit_count("access_denied") == before + len(routes)
     for method, path in routes:
-        response = getattr(new_client(), method)(path)
+        stale = new_client()  # D-17 / VD-17: a session cookie whose row is gone (expired)
+        stale.cookies["__Host-sessionid"] = "stale" * 8
+        response = getattr(stale, method)(path)
         assert response.status_code == 302 and response["Location"].startswith("/login?")
     target.refresh_from_db()
     assert target.is_enabled is True and target.password == shared_hash()

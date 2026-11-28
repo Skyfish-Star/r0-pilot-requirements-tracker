@@ -377,13 +377,24 @@ def test_an_unknown_item_is_a_404_and_an_anonymous_visitor_goes_to_the_login() -
     client = client_for(reporter())
     for path in ("/items/999999/", "/items/999999/edit"):
         assert client.get(path).status_code == 404
+    # D-17 / VD-17: the visitor sends a session cookie whose row is gone, so the reason is added
     anonymous = new_client()
+    anonymous.cookies["__Host-sessionid"] = "stale" * 8
     for path in ("/", "/items/", "/items/new", "/items/1/", "/items/1/edit"):
         response = anonymous.get(path)
         assert response.status_code == 302, path
         assert response["Location"].startswith("/login?"), path
         hx = anonymous.get(path, HTTP_HX_REQUEST="true")
         assert hx.status_code == 401 and hx["HX-Redirect"].startswith("/login?"), path
+
+
+def test_a_first_visit_to_the_start_page_goes_to_the_plain_login() -> None:
+    """D-17 / VD-17: no cookie, and the start page is "/", so neither next nor reason."""
+    first = new_client()
+    response = first.get("/")
+    assert (response.status_code, response["Location"]) == (302, "/login")
+    hx = first.get("/", HTTP_HX_REQUEST="true")
+    assert (hx.status_code, hx["HX-Redirect"]) == (401, "/login")
 
 
 def test_wrong_methods_are_405() -> None:

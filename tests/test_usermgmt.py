@@ -548,7 +548,9 @@ def test_other_roles_and_anonymous_visitors_are_refused_on_every_route() -> None
     target.refresh_from_db()
     assert target.role == "Reporter"
     for method, path in routes:
-        response = getattr(new_client(), method)(path)
+        stale = new_client()  # D-17 / VD-17: a session cookie whose row is gone (expired)
+        stale.cookies["__Host-sessionid"] = "stale" * 8
+        response = getattr(stale, method)(path)
         assert response.status_code == 302 and response["Location"].startswith("/login?")
 
 
