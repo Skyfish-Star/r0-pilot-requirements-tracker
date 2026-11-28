@@ -46,6 +46,7 @@ MIDDLEWARE = [
     "accounts.middleware.ForcedStateMiddleware",
     "tracker.middleware.ConflictMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "tracker.middleware.ChunkedUploadGuardMiddleware",  # VD-27: before the CSRF check
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "policy.middleware.DenyByDefaultMiddleware",

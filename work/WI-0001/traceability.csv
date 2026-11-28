@@ -118,7 +118,7 @@ SEC-033,security,Database access uses parameterised queries only,MOD-001;MOD-006
 SEC-034,security,Responses carry CSP nosniff and Referrer-Policy headers with stated values,MOD-001;MOD-016;MOD-004;MOD-014;API-002;API-019;API-020;SCR-005;SCR-016,THR-014;THR-016;THR-051,TC-086;TC-087;TC-088;TC-233;TC-250;TC-284;TC-287;TC-288;TC-289;TC-290,pass
 SEC-035,security,Errors shown to users contain no internals,MOD-001;SCR-016,THR-028,TC-090;TC-273;TC-345;TC-347;TC-348,pass
 SEC-036,security,Upload file type decided by content and only PNG JPEG WebP GIF accepted,MOD-007;MOD-008;API-018;API-044;DAT-005,THR-016;THR-054;THR-075,TC-134,pass
-SEC-037,security,Upload size and count limits enforced on the server,MOD-007;MOD-014;API-018;DAT-005,THR-017,TC-135;TC-256;TC-287;TC-329;TC-330,pass
+SEC-037,security,Upload size and count limits enforced on the server,MOD-007;MOD-014;API-018;DAT-005,THR-017,TC-135;TC-256;TC-287;TC-329;TC-330,fail
 SEC-038,security,Image metadata removed by re-encoding and unencodable files refused,MOD-008;API-044,THR-016;THR-019,TC-137,pass
 SEC-039,security,Attachments stored outside web root under generated names,MOD-007;MOD-015;DAT-005,THR-018,TC-138;TC-245;TC-246;TC-332;TC-333,pass
 SEC-040,security,Attachments served with allowlisted content type nosniff and attachment disposition,MOD-007;API-019;API-020,THR-016,TC-139;TC-290,pass

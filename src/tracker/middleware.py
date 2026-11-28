@@ -2,12 +2,19 @@
 
 from __future__ import annotations
 
+import logging
+import re
 from collections.abc import Callable
 from typing import Any
 
 from django.http import HttpRequest, HttpResponse
 
-from tracker.errors import ConflictError, handler409
+from tracker.errors import ConflictError, handler409, render_error
+from tracker.messages import TEXT
+
+logger = logging.getLogger("tracker.attachments")
+
+_UPLOAD_PATH = re.compile(r"/items/[0-9]+/attachments")
 
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; script-src 'self'; object-src 'none'; "
@@ -60,3 +67,27 @@ class ConflictMiddleware:
         if isinstance(exception, ConflictError):
             return handler409(request, exception)
         return None
+
+
+class ChunkedUploadGuardMiddleware:
+    """413 for an upload POST that arrives without a Content-Length (VD-27, ST-008, TC-135).
+
+    The proxy sets a Content-Length on every upload body it buffered completely, so an upload POST
+    that reaches the app without one is a chunked body over the proxy's 10.5 MB limit. Django
+    reads no body without a Content-Length, so the CSRF check would refuse it with a misleading
+    403. This middleware stands in front of ``CsrfViewMiddleware`` and of everything that reads
+    ``request.POST`` or the body; it never reads the body and stores nothing.
+    """
+
+    def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:
+        self.get_response = get_response
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        if (
+            request.method == "POST"
+            and _UPLOAD_PATH.fullmatch(request.path_info)
+            and not request.META.get("CONTENT_LENGTH", "").strip()
+        ):
+            logger.warning("upload refused: body without a Content-Length")
+            return render_error(request, 413, TEXT["msg.upload_size"])
+        return self.get_response(request)

@@ -694,7 +694,9 @@ def test_a_chunked_upload_without_a_content_length_meets_the_same_limits() -> No
     """ST-008, THR-017, TC-135 "with and without a Content-Length header". The body goes through
     the proxy as ``Transfer-Encoding: chunked`` in 64 KiB blocks and with no Content-Length, so
     only the proxy's buffer (10.5 MB) and the app's own cap (10,000,000 bytes) can stop it: an
-    11 MB body is cut by the proxy (413, fixed headers, HSTS); a valid PNG padded to 10,000,001
+    11 MB body gets 413 with the size message, the fixed headers and HSTS (from the proxy or, as
+    Caddy streams a body over its buffer, from the app's guard, VD-27, D-30), and nothing is
+    stored; a valid PNG padded to 10,000,001
     bytes gets the app's 413 ``msg.upload_size`` and leaves no row and no file; one of exactly
     10,000,000 bytes is accepted, which proves that the app read the body."""
     import io
@@ -731,7 +733,8 @@ def test_a_chunked_upload_without_a_content_length_meets_the_same_limits() -> No
 
     rows_before, files_before = rows(), attachment_files()
 
-    # (a) 11 MB, no Content-Length: the proxy's own 413.
+    # (a) 11 MB, no Content-Length: 413 (VD-27: Caddy streams what does not fit its buffer, so
+    # the 413 comes from the app's guard, which never reads the body; the proxy adds its headers).
     cut = tri.request(
         "POST",
         attach,
@@ -739,9 +742,11 @@ def test_a_chunked_upload_without_a_content_length_meets_the_same_limits() -> No
         headers={"Content-Type": "application/octet-stream"},
         chunked=True,
     )
-    assert cut.status == 413
+    assert cut.status == 413, (cut.status, cut.text[-300:])
     fixed_headers(cut)
     assert hsts_max_age(cut) >= 31_536_000
+    assert html.unescape(TEXT["msg.upload_size"]) in html.unescape(cut.text)
+    assert rows() == rows_before and attachment_files() == files_before
 
     # (b) a valid PNG of 10,000,001 bytes in a multipart body under 10.5 MB: the app's 413.
     token = tri.csrf_token(item_path)
