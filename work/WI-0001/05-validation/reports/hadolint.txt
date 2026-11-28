@@ -1,0 +1,27 @@
+# Check: hadolint
+# Command: hadolint Dockerfile (profile lint for the Dockerfile; version and exit status printed by the step)
+# Where: GitHub Actions CI (CD-01), run 46133533883 on commit 2a06254, job 'images', 2026-11-28
+# Result of the run: success
+# Source: the job log from the API, timestamps and colour codes removed; nothing else changed
+
+##[group]Run set -uo pipefail
+set -uo pipefail
+hadolint --version
+status=0
+hadolint Dockerfile || status=$?
+echo "hadolint Dockerfile: exit status $status (findings, if any, are listed above)"
+exit "$status"
+shell: /usr/bin/bash -e {0}
+env:
+  PYTHONDONTWRITEBYTECODE: 1
+  TEST_DB_HOST: 127.0.0.1
+  TEST_DB_PORT: 3306
+  TEST_DB_USER: root
+  TEST_DB_PASSWORD: ci-throwaway-db-password
+  TRACKER_RELEASE: ci
+  TRACKER_PUBLIC_HOST: tracker.example.invalid
+  TRACKER_SECRETS_DIR: /home/runner/work/_temp/secrets
+  TRACKER_BACKUP_DIR: /home/runner/work/_temp/backup-store
+##[endgroup]
+Haskell Dockerfile Linter 2.15.1
+hadolint Dockerfile: exit status 0 (findings, if any, are listed above)

@@ -1,8 +1,8 @@
 {
 	"@programName": "ZAP",
 	"@version": "2.17.0",
-	"@generated": "Sat, 28 Nov 2026 08:45:14",
-	"created": "2026-11-28T08:45:14.444643657Z",
+	"@generated": "Sat, 28 Nov 2026 10:20:58",
+	"created": "2026-11-28T10:20:58.498057084Z",
 	"insights":[
 		{
 			"level": "Low",
@@ -10,7 +10,7 @@
 			"site": "",
 			"key": "insight.log.error",
 			"description": "ZAP errors logged - see the zap.log file for details",
-			"statistic": "9"
+			"statistic": "7"
 		},
 		{
 			"level": "Info",
@@ -18,7 +18,7 @@
 			"site": "",
 			"key": "insight.network.failure",
 			"description": "Percentage of network failures",
-			"statistic": "47"
+			"statistic": "42"
 		},
 		{
 			"level": "Info",
@@ -176,7 +176,7 @@
 					"reference": "",
 					"cweid": "615",
 					"wascid": "13",
-					"sourceid": "18"
+					"sourceid": "20"
 				},
 				{
 					"pluginid": "10015",

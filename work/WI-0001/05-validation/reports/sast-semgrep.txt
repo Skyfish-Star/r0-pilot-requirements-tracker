@@ -1,10 +1,11 @@
 # Check: sast-semgrep
 # Command: semgrep scan --config p/python --config p/django --error
-# Where: GitHub Actions CI (CD-01), run 46126333875 on commit cf77131, job 'checks', 2026-11-28
+# Where: GitHub Actions CI (CD-01), run 46133533883 on commit 2a06254, job 'checks', 2026-11-28
 # Result of the run: success
+# Source: the job log from the API, timestamps and colour codes removed; nothing else changed
 
 ##[group]Run "$RUNNER_TEMP/semgrep-venv/bin/semgrep" scan --config p/python --config p/django --error
-^[[36;1m"$RUNNER_TEMP/semgrep-venv/bin/semgrep" scan --config p/python --config p/django --error^[[0m
+"$RUNNER_TEMP/semgrep-venv/bin/semgrep" scan --config p/python --config p/django --error
 shell: /usr/bin/bash -e {0}
 env:
   PYTHONDONTWRITEBYTECODE: 1
@@ -24,11 +25,11 @@ env:
 ┌─────────────┐
 │ Scan Status │
 └─────────────┘
-  Scanning 320 files tracked by git with 152 Code rules:
+  Scanning 323 files tracked by git with 152 Code rules:
                                                                                                                         
   Language      Rules   Files          Origin      Rules                                                                
  ─────────────────────────────        ───────────────────                                                               
-  python          151     153          Community     152                                                                
+  python          151     154          Community     152                                                                
   <multilang>       1      30                                                                                           
                                                                                                                         
                 
@@ -39,13 +40,13 @@ env:
 ✅ Scan completed successfully.
  • Findings: 0 (0 blocking)
  • Rules run: 152
- • Targets scanned: 183
+ • Targets scanned: 184
  • Parsed lines: ~100.0%
  • Scan skipped: 
    ◦ Files matching .semgrepignore patterns: 92
  • Scan was limited to files tracked by git
  • For a detailed list of skipped files and lines, run semgrep with the --verbose flag
-Ran 152 rules on 183 files: 0 findings.
+Ran 152 rules on 184 files: 0 findings.
 (need more rules? `semgrep login` for additional free Semgrep Registry rules)
 
 If Semgrep missed a finding, please send us feedback to let us know!

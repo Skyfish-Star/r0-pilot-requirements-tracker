@@ -18,6 +18,10 @@ jobs:
     url: https://tracker.localhost:8443/
   type: spider
 - parameters:
+    maxDuration: 3
+    url: https://tracker.localhost:8443/
+  type: spiderClient
+- parameters:
     maxDuration: 0
   type: passiveScan-wait
 - parameters:

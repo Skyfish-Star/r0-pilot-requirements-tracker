@@ -91,8 +91,8 @@ SEC-006,security,Login responses do not reveal whether an account exists or is l
 SEC-007,security,TOTP MFA required for Admin accounts,MOD-004;API-004;API-007;DAT-001;DAT-009,THR-004;THR-036,TC-017;TC-324,pass
 SEC-008,security,Admin without TOTP must enrol at first login after password change and before any other function,MOD-004;API-006;API-007;DAT-001;SCR-003;SCR-004,THR-004,TC-021,pass
 SEC-009,security,MFA optional for Reporter and Triager,MOD-004;API-007;DAT-001,THR-001,TC-023,pass
-SEC-010,security,A TOTP code can be used only once and has a defined acceptance window,MOD-004;API-004;API-007;DAT-001,THR-005;THR-006,TC-024;TC-213;TC-325,
-SEC-011,security,10 single-use recovery codes shown once and stored hashed,MOD-004;API-004;API-007;DAT-002;SCR-004,THR-006;THR-032,TC-026,
+SEC-010,security,A TOTP code can be used only once and has a defined acceptance window,MOD-004;API-004;API-007;DAT-001,THR-005;THR-006,TC-024;TC-213;TC-325,pass
+SEC-011,security,10 single-use recovery codes shown once and stored hashed,MOD-004;API-004;API-007;DAT-002;SCR-004,THR-006;THR-032,TC-026,pass
 SEC-012,security,Admin can reset MFA of any other account in the web app but not own and it is logged,MOD-005;API-027;API-028;API-034;API-047;DAT-001;DAT-002;DAT-007;UC-025;SCR-011;SCR-017;DAT-014,THR-032;THR-073,TC-030;TC-240,pass
 SEC-013,security,Temporary password is system-generated single-use and expires after 24 hours,MOD-004;MOD-005;MOD-003;API-023;API-027;DAT-001;SCR-013;DAT-014,THR-007;THR-036,TC-036;TC-214;TC-237;TC-293;TC-306;TC-308;TC-309;TC-334,pass
 SEC-014,security,Changing own password needs the current password,MOD-004;API-006,THR-053,TC-039,pass
@@ -115,7 +115,7 @@ SEC-030,security,Backward moves refused for Reporters and non-privileged assigne
 SEC-031,security,All input validated on the server against allowed values types and lengths,MOD-003;MOD-005;MOD-006;MOD-007;API-003;API-004;API-009;API-010;API-012;DAT-003;DAT-004,THR-010;THR-014;THR-015;THR-056,TC-070;TC-082;TC-210;TC-282;TC-283;TC-291;TC-292;TC-293;TC-310;TC-311;TC-312;TC-313;TC-314;TC-316;TC-345,pass
 SEC-032,security,User text is output-encoded so it cannot run as script,MOD-001;MOD-006,THR-014,TC-084;TC-282;TC-283,pass
 SEC-033,security,Database access uses parameterised queries only,MOD-001;MOD-006,THR-015,TC-085,pass
-SEC-034,security,Responses carry CSP nosniff and Referrer-Policy headers with stated values,MOD-001;MOD-016;MOD-004;MOD-014;API-002;API-019;API-020;SCR-005;SCR-016,THR-014;THR-016;THR-051,TC-086;TC-087;TC-088;TC-233;TC-250;TC-284;TC-287;TC-288;TC-289;TC-290,
+SEC-034,security,Responses carry CSP nosniff and Referrer-Policy headers with stated values,MOD-001;MOD-016;MOD-004;MOD-014;API-002;API-019;API-020;SCR-005;SCR-016,THR-014;THR-016;THR-051,TC-086;TC-087;TC-088;TC-233;TC-250;TC-284;TC-287;TC-288;TC-289;TC-290,pass
 SEC-035,security,Errors shown to users contain no internals,MOD-001;SCR-016,THR-028,TC-090;TC-273;TC-345;TC-347;TC-348,pass
 SEC-036,security,Upload file type decided by content and only PNG JPEG WebP GIF accepted,MOD-007;MOD-008;API-018;API-044;DAT-005,THR-016;THR-054;THR-075,TC-134,pass
 SEC-037,security,Upload size and count limits enforced on the server,MOD-007;MOD-014;API-018;DAT-005,THR-017,TC-135;TC-256;TC-287;TC-329;TC-330,pass
@@ -129,7 +129,7 @@ SEC-044,security,MariaDB reachable only from the app inside the Docker network,M
 SEC-045,security,Rate limits of 300 requests per minute per session and 30 uploads per hour per user,MOD-003;MOD-007;API-018;ADR-013;DAT-005;DAT-008;DAT-015,THR-001;THR-017;THR-050;THR-052;THR-067;THR-070,TC-071;TC-072;TC-247;TC-248;TC-259;TC-260;TC-307;TC-308;TC-309;TC-317;TC-318;TC-330;TC-341;TC-342,pass
 SEC-046,security,Defined security and admin events are recorded in the audit log,MOD-009;ADR-010;DAT-007,THR-025;THR-032;THR-041;THR-052;THR-059;THR-073,TC-152;TC-230;TC-231;TC-319,pass
 SEC-047,security,Each audit entry has time actor action target and outcome,MOD-009;ADR-010;DAT-007,THR-025;THR-059,TC-153;TC-292,pass
-SEC-048,security,Secrets and item content are not written to any log and user data in logs is limited to internal ID and allowed client address,MOD-001;MOD-009;MOD-014;DAT-007,THR-027,TC-154,
+SEC-048,security,Secrets and item content are not written to any log and user data in logs is limited to internal ID and allowed client address,MOD-001;MOD-009;MOD-014;DAT-007,THR-027,TC-154,pass
 SEC-049,security,App can only append to the audit log and only Admin can read it,MOD-009;MOD-015;API-031;ADR-005;DAT-007,THR-025;THR-033,TC-155,pass
 SEC-050,security,Audit entries older than 365 days removed by a daily retention job,MOD-013;API-038;DAT-007,THR-025;THR-052;THR-057,TC-157,pass
 SEC-051,security,Application key database credentials and session key supplied at deploy time and not in image repo database or backup set,MOD-015;ADR-007,THR-022;THR-024;THR-048;THR-049;THR-060,TC-188;TC-236,pass
@@ -144,7 +144,7 @@ SEC-059,security,Only the listed personal fields are stored,MOD-004;MOD-005;DAT-
 SEC-060,security,Anonymisation replaces names with a placeholder deletes credential data and keeps role and disabled state,MOD-010;API-030;DAT-001;DAT-002,THR-029;THR-044,TC-164,pass
 SEC-061,security,Anonymisation request and action written to the audit log by internal ID,MOD-009;MOD-010;API-030;DAT-007,THR-029,TC-163,pass
 SEC-062,security,Items and attachments are never deleted automatically,MOD-007;MOD-013;API-040;DAT-004;DAT-005;DAT-006,THR-057,TC-150;TC-246,pass
-SEC-063,security,No known high or critical vulnerability in dependencies and base image at release,MOD-015;API-045,THR-030;THR-046;THR-054;THR-068;THR-072,TC-193,
+SEC-063,security,No known high or critical vulnerability in dependencies and base image at release,MOD-015;API-045,THR-030;THR-046;THR-054;THR-068;THR-072,TC-193,fail
 SEC-064,security,Last Admin MFA reset only by operator command in the container with no web path and audit-logged,MOD-011;API-034;DAT-007,THR-032;THR-041,TC-032,pass
 SEC-065,security,Every account re-enable is audit-logged,MOD-005;MOD-009;API-026;DAT-007,THR-033,TC-051,pass
 SEC-066,security,Backups kept for 30 days (proposed to confirm at G1) and older ones removed,MOD-012;API-042,THR-038;THR-057;THR-069,TC-175,pass
@@ -153,10 +153,10 @@ SEC-068,security,Attachment upload and removal refused for users without the rig
 SEC-069,security,Audit retention job runs under an identity the app cannot use,MOD-013;API-038;MOD-015;DAT-007,THR-025;THR-057,TC-156,pass
 SEC-070,security,Wrong TOTP or recovery codes count toward lockout and per-address throttle,MOD-004;API-004;DAT-001;DAT-002;DAT-009;DAT-010;DAT-011,THR-006,TC-028;TC-219,pass
 SEC-071,security,Access logs with client addresses kept at most 30 days,MOD-013;MOD-014;API-041,THR-027,TC-196,pass
-SEC-072,security,Image decoding limited by pixels frames and time,MOD-008;API-044,THR-017;THR-054,TC-141;TC-221;TC-222;TC-317;TC-318;TC-330,
-SEC-073,security,Authenticated responses carry Cache-Control no-store,MOD-001,THR-007;THR-034,TC-091;TC-250,
+SEC-072,security,Image decoding limited by pixels frames and time,MOD-008;API-044,THR-017;THR-054,TC-141;TC-221;TC-222;TC-317;TC-318;TC-330,pass
+SEC-073,security,Authenticated responses carry Cache-Control no-store,MOD-001,THR-007;THR-034,TC-091;TC-250,pass
 SEC-074,security,Request fields not on the endpoint allowlist are ignored and never stored,MOD-005;MOD-006,THR-010,TC-083,pass
-SEC-075,security,Login does equal hashing work for unknown locked and disabled accounts,MOD-004;API-003,THR-002,TC-015,
+SEC-075,security,Login does equal hashing work for unknown locked and disabled accounts,MOD-004;API-003,THR-002,TC-015,pass
 SEC-076,security,A session token is invalid after logout,MOD-003;API-005;DAT-008;UC-007;SCR-005,THR-008,TC-004,pass
 SEC-077,security,Session tokens have at least 128 bits of randomness,MOD-003;DAT-008,THR-008,TC-066,pass
 SEC-078,security,No default account or fixed password in image repository or migrations,MOD-011;MOD-015;API-033;DAT-001;DAT-003,THR-024;THR-036,TC-061,pass
@@ -169,9 +169,9 @@ SEC-084,security,Requests with a Host header other than the public name are refu
 SEC-085,security,After a restore sessions are invalid and only rights-removing events recorded after the backup time are re-applied after operator confirmation before the app opens,MOD-001;MOD-011;API-035;API-036;ADR-009;DAT-006;DAT-007;DAT-012,THR-042;THR-074,TC-169;TC-170;TC-171;TC-176;TC-271;TC-273;TC-294;TC-295;TC-296;TC-297;TC-298;TC-299;TC-300;TC-301;TC-302;TC-303;TC-305;TC-323;TC-343;TC-344,deployment
 SEC-086,security,Only the app and proxy containers have a route to the internet,MOD-015;ADR-011,THR-046,TC-185;TC-187;TC-234,deployment
 SEC-087,security,Image decoding runs in a container with no network no secrets and no writable volume and its replies are treated as untrusted,MOD-007;MOD-008;MOD-015;API-044;ADR-015,THR-016;THR-054;THR-075,TC-142;TC-143;TC-234;TC-249;TC-258,deployment
-SEC-088,security,At most 2 password hash verifications run at once and overflow is refused,MOD-004;API-003;API-006;API-027,THR-067,TC-016,
+SEC-088,security,At most 2 password hash verifications run at once and overflow is refused,MOD-004;API-003;API-006;API-027,THR-067,TC-016,pass
 SEC-089,security,Checking a recovery code costs one hash whatever the number of codes,MOD-004;API-004,THR-006;THR-067,TC-027;TC-325,pass
-SEC-090,security,Backup sets are signed and a restore refuses unsigned or altered sets,MOD-012;API-046,THR-066,TC-179,
+SEC-090,security,Backup sets are signed and a restore refuses unsigned or altered sets,MOD-012;API-046,THR-066,TC-179,pass
 SEC-091,security,No decrypted backup data or private key remains on the NAS after a restore,MOD-011;API-046,THR-065,TC-177,deployment
 SEC-092,security,Total attachment quota of 12 GB and free-space checks before upload and before backup against the 50 GB backup quota,MOD-007;MOD-012;API-018;API-042;DAT-005;DAT-006,THR-017;THR-069,TC-149;TC-223;TC-224;TC-225;TC-226;TC-257;TC-320;TC-321,pass
 SEC-093,security,Anonymisation ledger lines are written after commit and after a restore applied only after operator confirmation from a printed list,MOD-010;MOD-011;API-036;DAT-012,THR-058;THR-074,TC-168;TC-171;TC-294;TC-297;TC-304;TC-323,pass

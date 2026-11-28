@@ -1,0 +1,13 @@
+302 GET /
+200 GET /login
+302 GET /
+404 GET /robots.txt
+404 GET /sitemap.xml
+200 GET /static/css/bootstrap.min.css
+200 GET /static/css/app.css
+200 GET /login
+200 GET /static/js/htmx.min.js
+200 GET /static/js/app.js
+200 POST /login
+requests: 11 by status: {200: 7, 302: 2, 404: 2}
+GET requests answered 302: 2

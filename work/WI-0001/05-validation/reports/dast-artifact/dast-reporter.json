@@ -1,8 +1,8 @@
 {
 	"@programName": "ZAP",
 	"@version": "2.17.0",
-	"@generated": "Sat, 28 Nov 2026 08:46:28",
-	"created": "2026-11-28T08:46:28.901658227Z",
+	"@generated": "Sat, 28 Nov 2026 10:24:31",
+	"created": "2026-11-28T10:24:31.107279349Z",
 	"insights":[
 		{
 			"level": "Low",
@@ -10,7 +10,15 @@
 			"site": "",
 			"key": "insight.log.error",
 			"description": "ZAP errors logged - see the zap.log file for details",
-			"statistic": "77"
+			"statistic": "139"
+		},
+		{
+			"level": "Low",
+			"reason": "Warning",
+			"site": "",
+			"key": "insight.log.warn",
+			"description": "ZAP warnings logged - see the zap.log file for details",
+			"statistic": "2"
 		},
 		{
 			"level": "Info",
@@ -18,7 +26,7 @@
 			"site": "",
 			"key": "insight.network.failure",
 			"description": "Percentage of network failures",
-			"statistic": "49"
+			"statistic": "28"
 		},
 		{
 			"level": "Info",
@@ -26,7 +34,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.code.2xx",
 			"description": "Percentage of responses with status code 2xx",
-			"statistic": "70"
+			"statistic": "77"
 		},
 		{
 			"level": "Info",
@@ -34,7 +42,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.code.3xx",
 			"description": "Percentage of responses with status code 3xx",
-			"statistic": "15"
+			"statistic": "6"
 		},
 		{
 			"level": "Info",
@@ -42,7 +50,23 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.code.4xx",
 			"description": "Percentage of responses with status code 4xx",
-			"statistic": "13"
+			"statistic": "16"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "https://tracker.localhost:8443",
+			"key": "insight.endpoint.ctype.image/png",
+			"description": "Percentage of endpoints with content type image/png",
+			"statistic": "14"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "https://tracker.localhost:8443",
+			"key": "insight.endpoint.ctype.image/svg+xml",
+			"description": "Percentage of endpoints with content type image/svg+xml",
+			"statistic": "4"
 		},
 		{
 			"level": "Info",
@@ -50,7 +74,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.ctype.text/css",
 			"description": "Percentage of endpoints with content type text/css",
-			"statistic": "3"
+			"statistic": "2"
 		},
 		{
 			"level": "Info",
@@ -58,7 +82,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.ctype.text/html",
 			"description": "Percentage of endpoints with content type text/html",
-			"statistic": "93"
+			"statistic": "75"
 		},
 		{
 			"level": "Info",
@@ -66,7 +90,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.ctype.text/javascript",
 			"description": "Percentage of endpoints with content type text/javascript",
-			"statistic": "3"
+			"statistic": "2"
 		},
 		{
 			"level": "Info",
@@ -74,7 +98,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.method.GET",
 			"description": "Percentage of endpoints with method GET",
-			"statistic": "90"
+			"statistic": "94"
 		},
 		{
 			"level": "Info",
@@ -82,7 +106,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.method.POST",
 			"description": "Percentage of endpoints with method POST",
-			"statistic": "10"
+			"statistic": "5"
 		},
 		{
 			"level": "Info",
@@ -90,15 +114,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.total",
 			"description": "Count of total endpoints",
-			"statistic": "60"
-		},
-		{
-			"level": "Info",
-			"reason": "Informational",
-			"site": "https://tracker.localhost:8443",
-			"key": "insight.response.slow",
-			"description": "Percentage of slow responses",
-			"statistic": "2"
+			"statistic": "68"
 		}
 	],
 	"site":[ 
@@ -109,34 +125,434 @@
 			"@ssl": "true",
 			"alerts": [ 
 				{
-					"pluginid": "10111",
-					"alertRef": "10111",
-					"alert": "Authentication Request Identified",
-					"name": "Authentication Request Identified",
+					"pluginid": "120000",
+					"alertRef": "120000-2",
+					"alert": "Information Disclosure - Information in Browser sessionStorage",
+					"name": "Information Disclosure - Information in Browser sessionStorage",
 					"riskcode": "0",
 					"confidence": "3",
 					"riskdesc": "Informational (High)",
-					"desc": "<p>The given request has been identified as an authentication request. The 'Other Info' field contains a set of key=value lines which identify any relevant fields. If the request is in a context which has an Authentication Method set to \"Auto-Detect\" then this rule will change the authentication to match the request identified.</p>",
+					"desc": "<p>Information was stored in browser sessionStorage.</p><p>This is not unusual or necessarily unsafe - this informational alert has been raised to help you get a better understanding of what this app is doing. For more details see the Client tabs - this information was set directly in the browser and will therefore not necessarily appear in this form in any HTTP(S) messages.</p>",
 					"instances":[ 
 						{
-							"id": "35",
-							"uri": "https://tracker.localhost:8443/login",
-							"nodeName": "https:\/\/tracker.localhost:8443\/login ()(csrfmiddlewaretoken,login_name,next,password)",
-							"method": "POST",
-							"param": "login_name",
+							"id": "13",
+							"uri": "https://tracker.localhost:8443/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
 							"attack": "",
-							"evidence": "password",
-							"otherinfo": "userParam=login_name\nuserValue=ZAP\npasswordParam=password\nreferer=https://tracker.localhost:8443/login?reason=logged_out\ncsrfToken=csrfmiddlewaretoken"
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "28",
+							"uri": "https://tracker.localhost:8443/items/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "68",
+							"uri": "https://tracker.localhost:8443/items/?status=&type=",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/ (status,type)",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/?status=&type=\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "69",
+							"uri": "https://tracker.localhost:8443/items/?status=&type=",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/ (status,type)",
+							"method": "GET",
+							"param": "htmx-history-cache",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-history-cache=[{\"url\":\"/\",\"content\":\"\\n  <a class=\\\"visually-hidden-focusable\\\" href=\\\"#main\\\">Skip to main content</a>\\n  <header class=\\\"navbar navbar-expand bg-brand\\\">\\n    <div class=\\\"container\\\">\\n      <a class=\\\"navbar-brand\\\" href=\\\"/\\\">Requirements Tracker</a>\\n      \\n      \\n      <ul class=\\\"navbar-nav\\\">\\n        <li class=\\\"nav-item\\\"><a class=\\\"nav-link\\\" href=\\\"/items/\\\">Items</a></li><li class=\\\"nav-item\\\"><a class=\\\"nav-link\\\" href=\\\"/items/new\\\">Capture item</a></li>\\n        \\n        \\n        \\n      </ul>\\n      \\n      <details class=\\\"account-menu ms-auto\\\">\\n        <summary>Stack dast_user 615281</summary>\\n        <div class=\\\"list-group\\\">\\n          \\n          <a class=\\\"list-group-item list-group-item-action\\\" href=\\\"/account/password\\\">Change password</a>\\n          <a class=\\\"list-group-item list-group-item-action\\\" href=\\\"/account/mfa/enrol\\\">Authenticator app</a>\\n          <form method=\\\"post\\\" action=\\\"/account/sessions/end-others\\\"><input type=\\\"hidden\\\" name=\\\"csrfmiddlewaretoken\\\" value=\\\"yMssURDkD0kdvG3O837bf454BMRJ7LUnwp6NDMmRGRGoNJuOCi6ECrVVrkf1J64Y\\\"><button type=\\\"submit\\\" class=\\\"list-group-item list-group-item-action\\\">Log out other sessions</button></form>\\n          \\n          <form method=\\\"post\\\" action=\\\"/logout\\\"><input type=\\\"hidden\\\" name=\\\"csrfmiddlewaretoken\\\" value=\\\"yMssURDkD0kdvG3O837bf454BMRJ7LUnwp6NDMmRGRGoNJuOCi6ECrVVrkf1J64Y\\\"><button type=\\\"submit\\\" class=\\\"list-group-item list-group-item-action\\\">Log out</button></form>\\n        </div>\\n      </details>\\n      \\n    </div>\\n  </header>\\n  \\n  <main id=\\\"main\\\" class=\\\"container py-4\\\" tabindex=\\\"-1\\\">\\n    <div id=\\\"notice-area\\\" data-notice=\\\"\\\" role=\\\"status\\\" aria-live=\\\"polite\\\"></div>\\n\\n    \\n  <h1 class=\\\"h3\\\">Items</h1>\\n  <p><a class=\\\"btn btn-primary\\\" href=\\\"/items/new\\\">Capture item</a></p>\\n  <form method=\\\"get\\\" action=\\\"/items/\\\" class=\\\"row g-2 align-items-end mb-3\\\" hx-get=\\\"/items/\\\" hx-target=\\\"#item-list\\\" hx-swap=\\\"outerHTML\\\" hx-push-url=\\\"true\\\" data-submitting=\\\"\\\">\\n    <div class=\\\"col-auto\\\">\\n      <label class=\\\"form-label\\\" for=\\\"id_status\\\">Status</label>\\n      <select class=\\\"form-select\\\" name=\\\"status\\\" id=\\\"id_status\\\">\\n        <option value=\\\"\\\" selected=\\\"\\\">All</option>\\n        <option value=\\\"New\\\">New</option><option value=\\\"In progress\\\">In progress</option><option value=\\\"Ready for testing\\\">Ready for testing</option><option value=\\\"Completed\\\">Completed</option>\\n      </select>\\n    </div>\\n    <div class=\\\"col-auto\\\">\\n      <label class=\\\"form-label\\\" for=\\\"id_type\\\">Type</label>\\n      <select class=\\\"form-select\\\" name=\\\"type\\\" id=\\\"id_type\\\">\\n        <option value=\\\"\\\" selected=\\\"\\\">All</option>\\n        <option value=\\\"requirement\\\">Requirement</option><option value=\\\"bug\\\">Bug</option>\\n      </select>\\n    </div>\\n    <div class=\\\"col-auto\\\">\\n      <button type=\\\"submit\\\" class=\\\"btn btn-primary is-submitting\\\" disabled=\\\"\\\">Apply filter</button>\\n      <a class=\\\"btn btn-link\\\" href=\\\"/items/\\\">Clear filters</a>\\n    </div>\\n  </form>\\n  \\n<div id=\\\"item-list\\\">\\n  \\n  \\n  <div class=\\\"table-responsive\\\">\\n    <table class=\\\"table align-middle\\\">\\n      <caption>Items, ordered by priority and rank</caption>\\n      <thead>\\n        <tr><th scope=\\\"col\\\">Priority</th><th scope=\\\"col\\\">Rank</th><th scope=\\\"col\\\">Title</th><th scope=\\\"col\\\">Type</th><th scope=\\\"col\\\">Status</th><th scope=\\\"col\\\">Assignee</th><th scope=\\\"col\\\">Updated</th></tr>\\n      </thead>\\n      \\n      <tbody>\\n        <tr><td colspan=\\\"8\\\" data-notice=\\\"\\\" class=\\\"text-body-secondary\\\"></td></tr>\\n        \\n        <tr data-item-id=\\\"6\\\" data-version=\\\"2\\\">\\n          <td>Critical</td>\\n          <td>1</td>\\n          <td><a href=\\\"/items/6/\\\">Bug e20e35</a></td>\\n          <td>Bug</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:18:22Z\\\" title=\\\"UTC 2026-11-28 10:18:22\\\">11/28/2026, 10:18:22 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"21\\\" data-version=\\\"2\\\">\\n          <td>Critical</td>\\n          <td>2</td>\\n          <td><a href=\\\"/items/21/\\\">Bug cc2d12</a></td>\\n          <td>Bug</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:19:17Z\\\" title=\\\"UTC 2026-11-28 10:19:17\\\">11/28/2026, 10:19:17 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"35\\\" data-version=\\\"1\\\">\\n          <td>Critical</td>\\n          <td>3</td>\\n          <td><a href=\\\"/items/35/\\\">ZAP</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:21:28Z\\\" title=\\\"UTC 2026-11-28 10:21:28\\\">11/28/2026, 10:21:28 AM</time></td>\\n          \\n        </tr>\\n        \\n      </tbody>\\n\\n      \\n      <tbody>\\n        <tr><td colspan=\\\"8\\\" data-notice=\\\"\\\" class=\\\"text-body-secondary\\\"></td></tr>\\n        \\n        <tr data-item-id=\\\"27\\\" data-version=\\\"2\\\">\\n          <td>High</td>\\n          <td>1</td>\\n          <td><a href=\\\"/items/27/\\\">Drag C cc65d2</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:19:40Z\\\" title=\\\"UTC 2026-11-28 10:19:40\\\">11/28/2026, 10:19:40 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"12\\\" data-version=\\\"2\\\">\\n          <td>High</td>\\n          <td>2</td>\\n          <td><a href=\\\"/items/12/\\\">Drag C 29cf2d</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:18:40Z\\\" title=\\\"UTC 2026-11-28 10:18:40\\\">11/28/2026, 10:18:40 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"10\\\" data-version=\\\"1\\\">\\n          <td>High</td>\\n          <td>3</td>\\n          <td><a href=\\\"/items/10/\\\">Drag A 29cf2d</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:18:39Z\\\" title=\\\"UTC 2026-11-28 10:18:39\\\">11/28/2026, 10:18:39 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"11\\\" data-version=\\\"1\\\">\\n          <td>High</td>\\n          <td>4</td>\\n          <td><a href=\\\"/items/11/\\\">Drag B 29cf2d</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:18:39Z\\\" title=\\\"UTC 2026-11-28 10:18:39\\\">11/28/2026, 10:18:39 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"19\\\" data-version=\\\"1\\\">\\n          <td>High</td>\\n          <td>5</td>\\n          <td><a href=\\\"/items/19/\\\">Back-check 61134eea</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:18:46Z\\\" title=\\\"UTC 2026-11-28 10:18:46\\\">11/28/2026, 10:18:46 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"25\\\" data-version=\\\"1\\\">\\n          <td>High</td>\\n          <td>6</td>\\n          <td><a href=\\\"/items/25/\\\">Drag A cc65d2</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:19:39Z\\\" title=\\\"UTC 2026-11-28 10:19:39\\\">11/28/2026, 10:19:39 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"26\\\" data-version=\\\"1\\\">\\n          <td>High</td>\\n          <td>7</td>\\n          <td><a href=\\\"/items/26/\\\">Drag B cc65d2</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:19:39Z\\\" title=\\\"UTC 2026-11-28 10:19:39\\\">11/28/2026, 10:19:39 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"34\\\" data-version=\\\"1\\\">\\n          <td>High</td>\\n          <td>8</td>\\n          <td><a href=\\\"/items/34/\\\">Back-check 8b0f1bdd</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:19:53Z\\\" title=\\\"UTC 2026-11-28 10:19:53\\\">11/28/2026, 10:19:53 AM</time></td>\\n          \\n        </tr>\\n        \\n      </tbody>\\n\\n      \\n      <tbody>\\n        <tr><td colspan=\\\"8\\\" data-notice=\\\"\\\" class=\\\"text-body-secondary\\\"></td></tr>\\n        \\n        <tr data-item-id=\\\"1\\\" data-version=\\\"1\\\">\\n          <td>Medium</td>\\n          <td>1</td>\\n          <td><a href=\\\"/items/1/\\\">Stack item 0 87062b</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:13:56Z\\\" title=\\\"UTC 2026-11-28 10:13:56\\\">11/28/2026, 10:13:56 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"2\\\" data-version=\\\"1\\\">\\n          <td>Medium</td>\\n          <td>2</td>\\n          <td><a href=\\\"/items/2/\\\">Stack item 1 99d1e9</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:14:03Z\\\" title=\\\"UTC 2026-11-28 10:14:03\\\">11/28/2026, 10:14:03 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"3\\\" data-version=\\\"1\\\">\\n          <td>Medium</td>\\n          <td>3</td>\\n          <td><a href=\\\"/items/3/\\\">Stack item 2 bdd0d3</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:17:25Z\\\" title=\\\"UTC 2026-11-28 10:17:25\\\">11/28/2026, 10:17:25 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"4\\\" data-version=\\\"1\\\">\\n          <td>Medium</td>\\n          <td>4</td>\\n          <td><a href=\\\"/items/4/\\\">Title-d18f368f</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:14:22Z\\\" title=\\\"UTC 2026-11-28 10:14:22\\\">11/28/2026, 10:14:22 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"5\\\" data-version=\\\"6\\\">\\n          <td>Medium</td>\\n          <td>5</td>\\n          <td><a href=\\\"/items/5/\\\">Requirement e20e35 edited</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:18:21Z\\\" title=\\\"UTC 2026-11-28 10:18:21\\\">11/28/2026, 10:18:21 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"20\\\" data-version=\\\"6\\\">\\n          <td>Medium</td>\\n          <td>6</td>\\n          <td><a href=\\\"/items/20/\\\">Requirement cc2d12 edited</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:19:16Z\\\" title=\\\"UTC 2026-11-28 10:19:16\\\">11/28/2026, 10:19:16 AM</time></td>\\n          \\n        </tr>\\n        \\n      </tbody>\\n\\n      \\n      <tbody>\\n        <tr><td colspan=\\\"8\\\" data-notice=\\\"\\\" class=\\\"text-body-secondary\\\"></td></tr>\\n        \\n        <tr data-item-id=\\\"29\\\" data-version=\\\"16\\\">\\n          <td>Low</td>\\n          <td>1</td>\\n          <td><a href=\\\"/items/29/\\\">Key B 98d8c1</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:19:42Z\\\" title=\\\"UTC 2026-11-28 10:19:42\\\">11/28/2026, 10:19:42 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"14\\\" data-version=\\\"7\\\">\\n          <td>Low</td>\\n          <td>2</td>\\n          <td><a href=\\\"/items/14/\\\">Key B 7fb8af</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:18:41Z\\\" title=\\\"UTC 2026-11-28 10:18:41\\\">11/28/2026, 10:18:41 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"7\\\" data-version=\\\"2\\\">\\n          <td>Low</td>\\n          <td>3</td>\\n          <td><a href=\\\"/items/7/\\\">Rank one e20e35</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:18:22Z\\\" title=\\\"UTC 2026-11-28 10:18:22\\\">11/28/2026, 10:18:22 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"8\\\" data-version=\\\"2\\\">\\n          <td>Low</td>\\n          <td>4</td>\\n          <td><a href=\\\"/items/8/\\\">Rank two e20e35</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:18:22Z\\\" title=\\\"UTC 2026-11-28 10:18:22\\\">11/28/2026, 10:18:22 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"9\\\" data-version=\\\"1\\\">\\n          <td>Low</td>\\n          <td>5</td>\\n          <td><a href=\\\"/items/9/\\\">&lt;script&gt;alert(1)&lt;/script&gt; c43a3e</a></td>\\n          <td>Bug</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:18:25Z\\\" title=\\\"UTC 2026-11-28 10:18:25\\\">11/28/2026, 10:18:25 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"15\\\" data-version=\\\"2\\\">\\n          <td>Low</td>\\n          <td>6</td>\\n          <td><a href=\\\"/items/15/\\\">Key C 7fb8af</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:18:41Z\\\" title=\\\"UTC 2026-11-28 10:18:41\\\">11/28/2026, 10:18:41 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"13\\\" data-version=\\\"1\\\">\\n          <td>Low</td>\\n          <td>7</td>\\n          <td><a href=\\\"/items/13/\\\">Key A 7fb8af</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:18:40Z\\\" title=\\\"UTC 2026-11-28 10:18:40\\\">11/28/2026, 10:18:40 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"16\\\" data-version=\\\"1\\\">\\n          <td>Low</td>\\n          <td>8</td>\\n          <td><a href=\\\"/items/16/\\\">Double A 915dc8</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:18:43Z\\\" title=\\\"UTC 2026-11-28 10:18:43\\\">11/28/2026, 10:18:43 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"17\\\" data-version=\\\"1\\\">\\n          <td>Low</td>\\n          <td>9</td>\\n          <td><a href=\\\"/items/17/\\\">Double B 915dc8</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:18:43Z\\\" title=\\\"UTC 2026-11-28 10:18:43\\\">11/28/2026, 10:18:43 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"18\\\" data-version=\\\"1\\\">\\n          <td>Low</td>\\n          <td>10</td>\\n          <td><a href=\\\"/items/18/\\\">Failure 9fb812</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:18:44Z\\\" title=\\\"UTC 2026-11-28 10:18:44\\\">11/28/2026, 10:18:44 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"22\\\" data-version=\\\"2\\\">\\n          <td>Low</td>\\n          <td>11</td>\\n          <td><a href=\\\"/items/22/\\\">Rank one cc2d12</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:19:18Z\\\" title=\\\"UTC 2026-11-28 10:19:18\\\">11/28/2026, 10:19:18 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"23\\\" data-version=\\\"2\\\">\\n          <td>Low</td>\\n          <td>12</td>\\n          <td><a href=\\\"/items/23/\\\">Rank two cc2d12</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:19:18Z\\\" title=\\\"UTC 2026-11-28 10:19:18\\\">11/28/2026, 10:19:18 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"24\\\" data-version=\\\"1\\\">\\n          <td>Low</td>\\n          <td>13</td>\\n          <td><a href=\\\"/items/24/\\\">&lt;script&gt;alert(1)&lt;/script&gt; fc99e8</a></td>\\n          <td>Bug</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:19:21Z\\\" title=\\\"UTC 2026-11-28 10:19:21\\\">11/28/2026, 10:19:21 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"30\\\" data-version=\\\"2\\\">\\n          <td>Low</td>\\n          <td>14</td>\\n          <td><a href=\\\"/items/30/\\\">Key C 98d8c1</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:19:43Z\\\" title=\\\"UTC 2026-11-28 10:19:43\\\">11/28/2026, 10:19:43 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"28\\\" data-version=\\\"1\\\">\\n          <td>Low</td>\\n          <td>15</td>\\n          <td><a href=\\\"/items/28/\\\">Key A 98d8c1</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:19:40Z\\\" title=\\\"UTC 2026-11-28 10:19:40\\\">11/28/2026, 10:19:40 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"31\\\" data-version=\\\"1\\\">\\n          <td>Low</td>\\n          <td>16</td>\\n          <td><a href=\\\"/items/31/\\\">Double A d1d728</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:19:47Z\\\" title=\\\"UTC 2026-11-28 10:19:47\\\">11/28/2026, 10:19:47 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"32\\\" data-version=\\\"1\\\">\\n          <td>Low</td>\\n          <td>17</td>\\n          <td><a href=\\\"/items/32/\\\">Double B d1d728</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:19:47Z\\\" title=\\\"UTC 2026-11-28 10:19:47\\\">11/28/2026, 10:19:47 AM</time></td>\\n          \\n        </tr>\\n        \\n        <tr data-item-id=\\\"33\\\" data-version=\\\"1\\\">\\n          <td>Low</td>\\n          <td>18</td>\\n          <td><a href=\\\"/items/33/\\\">Failure 791923</a></td>\\n          <td>Requirement</td>\\n          <td>New</td>\\n          <td>No assignee</td>\\n          <td><time datetime=\\\"2026-11-28T10:19:49Z\\\" title=\\\"UTC 2026-11-28 10:19:49\\\">11/28/2026, 10:19:49 AM</time></td>\\n          \\n        </tr>\\n        \\n      </tbody>\\n\\n      \\n    </table>\\n  </div>\\n  \\n</div>\\n\\n\\n  </main>\\n\\n\\n\",\"title\":\"Items - Requirements Tracker\",\"scroll\":0}]\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "43",
+							"uri": "https://tracker.localhost:8443/items/1/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/1\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/1/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "32",
+							"uri": "https://tracker.localhost:8443/items/10/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/10\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/10/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "41",
+							"uri": "https://tracker.localhost:8443/items/11/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/11\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/11/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "42",
+							"uri": "https://tracker.localhost:8443/items/12/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/12\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/12/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "56",
+							"uri": "https://tracker.localhost:8443/items/13/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/13\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/13/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "49",
+							"uri": "https://tracker.localhost:8443/items/14/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/14\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/14/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "55",
+							"uri": "https://tracker.localhost:8443/items/15/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/15\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/15/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "57",
+							"uri": "https://tracker.localhost:8443/items/16/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/16\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/16/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "58",
+							"uri": "https://tracker.localhost:8443/items/17/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/17\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/17/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "59",
+							"uri": "https://tracker.localhost:8443/items/18/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/18\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/18/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "36",
+							"uri": "https://tracker.localhost:8443/items/19/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/19\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/19/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "46",
+							"uri": "https://tracker.localhost:8443/items/2/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/2\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/2/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "48",
+							"uri": "https://tracker.localhost:8443/items/20/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/20\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/20/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "35",
+							"uri": "https://tracker.localhost:8443/items/21/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/21\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/21/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "61",
+							"uri": "https://tracker.localhost:8443/items/22/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/22\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/22/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "60",
+							"uri": "https://tracker.localhost:8443/items/23/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/23\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/23/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "64",
+							"uri": "https://tracker.localhost:8443/items/24/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/24\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/24/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "38",
+							"uri": "https://tracker.localhost:8443/items/25/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/25\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/25/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "37",
+							"uri": "https://tracker.localhost:8443/items/26/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/26\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/26/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "31",
+							"uri": "https://tracker.localhost:8443/items/27/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/27\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/27/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "63",
+							"uri": "https://tracker.localhost:8443/items/28/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/28\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/28/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "51",
+							"uri": "https://tracker.localhost:8443/items/29/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/29\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/29/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "44",
+							"uri": "https://tracker.localhost:8443/items/3/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/3\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/3/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "65",
+							"uri": "https://tracker.localhost:8443/items/30/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/30\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/30/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "62",
+							"uri": "https://tracker.localhost:8443/items/31/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/31\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/31/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "66",
+							"uri": "https://tracker.localhost:8443/items/32/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/32\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/32/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "67",
+							"uri": "https://tracker.localhost:8443/items/33/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/33\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/33/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "45",
+							"uri": "https://tracker.localhost:8443/items/34/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/34\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/34/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "30",
+							"uri": "https://tracker.localhost:8443/items/35/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/35\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/35/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "72",
+							"uri": "https://tracker.localhost:8443/items/35/edit",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/35\/edit",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/35/edit\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "47",
+							"uri": "https://tracker.localhost:8443/items/4/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/4\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/4/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "50",
+							"uri": "https://tracker.localhost:8443/items/5/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/5\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/5/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "29",
+							"uri": "https://tracker.localhost:8443/items/6/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/6\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/6/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "53",
+							"uri": "https://tracker.localhost:8443/items/7/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/7\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/7/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "52",
+							"uri": "https://tracker.localhost:8443/items/8/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/8\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/8/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "54",
+							"uri": "https://tracker.localhost:8443/items/9/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/9\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/9/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "16",
+							"uri": "https://tracker.localhost:8443/items/new",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/new",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/items/new\nNote that this alert will only be raised once for each URL + key."
 						}
 					],
-					"count": "1",
+					"count": "41",
 					"systemic": false,
-					"solution": "<p>This is an informational alert rather than a vulnerability and so there is nothing to fix.</p>",
-					"otherinfo": "<p>userParam=login_name</p><p>userValue=ZAP</p><p>passwordParam=password</p><p>referer=https://tracker.localhost:8443/login?reason=logged_out</p><p>csrfToken=csrfmiddlewaretoken</p>",
-					"reference": "<p>https://www.zaproxy.org/docs/desktop/addons/authentication-helper/auth-req-id/</p>",
-					"cweid": "-1",
-					"wascid": "-1",
-					"sourceid": "191"
+					"solution": "<p>This is an informational alert and no action is necessary. </p>",
+					"otherinfo": "<p>The following data (key=value) was set: htmx-current-path-for-history=/</p><p>Note that this alert will only be raised once for each URL + key.</p>",
+					"reference": "",
+					"cweid": "359",
+					"wascid": "13",
+					"sourceid": "178"
 				},
 				{
 					"pluginid": "10027",
@@ -176,7 +592,7 @@
 					"reference": "",
 					"cweid": "615",
 					"wascid": "13",
-					"sourceid": "59"
+					"sourceid": "60"
 				},
 				{
 					"pluginid": "10015",
@@ -199,17 +615,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "14",
-							"uri": "https://tracker.localhost:8443/account/password",
-							"nodeName": "https:\/\/tracker.localhost:8443\/account\/password",
-							"method": "GET",
-							"param": "cache-control",
-							"attack": "",
-							"evidence": "no-store",
-							"otherinfo": ""
-						},
-						{
-							"id": "8",
+							"id": "0",
 							"uri": "https://tracker.localhost:8443/items/",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/",
 							"method": "GET",
@@ -219,7 +625,27 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "13",
+							"id": "19",
+							"uri": "https://tracker.localhost:8443/items/21/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/21\/",
+							"method": "GET",
+							"param": "cache-control",
+							"attack": "",
+							"evidence": "no-store",
+							"otherinfo": ""
+						},
+						{
+							"id": "15",
+							"uri": "https://tracker.localhost:8443/items/6/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/6\/",
+							"method": "GET",
+							"param": "cache-control",
+							"attack": "",
+							"evidence": "no-store",
+							"otherinfo": ""
+						},
+						{
+							"id": "14",
 							"uri": "https://tracker.localhost:8443/items/new",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/new",
 							"method": "GET",
@@ -229,7 +655,7 @@
 							"otherinfo": ""
 						}
 					],
-					"count": "4",
+					"count": "5",
 					"systemic": true,
 					"solution": "<p>For secure content, ensure the cache-control HTTP header is set with \"no-cache, no-store, must-revalidate\". If an asset should be cached consider setting the directives \"public, max-age, immutable\".</p>",
 					"otherinfo": "",
@@ -259,27 +685,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "19",
-							"uri": "https://tracker.localhost:8443/account/mfa/enrol",
-							"nodeName": "https:\/\/tracker.localhost:8443\/account\/mfa\/enrol",
-							"method": "GET",
-							"param": "__Host-sessionid",
-							"attack": "",
-							"evidence": "__Host-sessionid",
-							"otherinfo": "cookie:__Host-sessionid"
-						},
-						{
-							"id": "17",
-							"uri": "https://tracker.localhost:8443/account/password",
-							"nodeName": "https:\/\/tracker.localhost:8443\/account\/password",
-							"method": "GET",
-							"param": "__Host-sessionid",
-							"attack": "",
-							"evidence": "__Host-sessionid",
-							"otherinfo": "cookie:__Host-sessionid"
-						},
-						{
-							"id": "4",
+							"id": "7",
 							"uri": "https://tracker.localhost:8443/items",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items",
 							"method": "GET",
@@ -299,9 +705,9 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "23",
-							"uri": "https://tracker.localhost:8443/items/20/",
-							"nodeName": "https:\/\/tracker.localhost:8443\/items\/20\/",
+							"id": "25",
+							"uri": "https://tracker.localhost:8443/items/12/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/12\/",
 							"method": "GET",
 							"param": "__Host-sessionid",
 							"attack": "",
@@ -310,6 +716,26 @@
 						},
 						{
 							"id": "21",
+							"uri": "https://tracker.localhost:8443/items/21/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/21\/",
+							"method": "GET",
+							"param": "__Host-sessionid",
+							"attack": "",
+							"evidence": "__Host-sessionid",
+							"otherinfo": "cookie:__Host-sessionid"
+						},
+						{
+							"id": "23",
+							"uri": "https://tracker.localhost:8443/items/27/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/27\/",
+							"method": "GET",
+							"param": "__Host-sessionid",
+							"attack": "",
+							"evidence": "__Host-sessionid",
+							"otherinfo": "cookie:__Host-sessionid"
+						},
+						{
+							"id": "18",
 							"uri": "https://tracker.localhost:8443/items/6/",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/6\/",
 							"method": "GET",
@@ -319,7 +745,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "15",
+							"id": "17",
 							"uri": "https://tracker.localhost:8443/items/new",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/new",
 							"method": "GET",
@@ -339,7 +765,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "7",
+							"id": "4",
 							"uri": "https://tracker.localhost:8443/sitemap.xml",
 							"nodeName": "https:\/\/tracker.localhost:8443\/sitemap.xml",
 							"method": "GET",
@@ -369,34 +795,44 @@
 					"desc": "<p>This check looks at user-supplied input in query string parameters and POST data to identify where certain HTML attribute values might be controlled. This provides hot-spot detection for XSS (cross-site scripting) that will require further review by a security analyst to determine exploitability.</p>",
 					"instances":[ 
 						{
-							"id": "26",
-							"uri": "https://tracker.localhost:8443/login?next=%2Fitems%2F%3Fstatus%3DNew%26type%3Drequirement&reason=session_expired",
-							"nodeName": "https:\/\/tracker.localhost:8443\/login (next,reason)",
+							"id": "33",
+							"uri": "https://tracker.localhost:8443/items/?status=New&type=requirement",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/ (status,type)",
 							"method": "GET",
-							"param": "next",
+							"param": "status",
 							"attack": "",
 							"evidence": "",
-							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttps://tracker.localhost:8443/login?next=%2Fitems%2F%3Fstatus%3DNew%26type%3Drequirement&reason=session_expired\n\nappears to include user input in:\na(n) [input] tag [value] attribute\n\nThe user input found was:\nnext=/items/?status=New&type=requirement\n\nThe user-controlled value was:\n/items/?status=new&type=requirement"
+							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttps://tracker.localhost:8443/items/?status=New&type=requirement\n\nappears to include user input in:\na(n) [option] tag [value] attribute\n\nThe user input found was:\nstatus=New\n\nThe user-controlled value was:\nnew"
 						},
 						{
-							"id": "42",
-							"uri": "https://tracker.localhost:8443/login",
-							"nodeName": "https:\/\/tracker.localhost:8443\/login ()(csrfmiddlewaretoken,login_name,next,password)",
-							"method": "POST",
-							"param": "next",
+							"id": "34",
+							"uri": "https://tracker.localhost:8443/items/?status=New&type=requirement",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/ (status,type)",
+							"method": "GET",
+							"param": "type",
 							"attack": "",
 							"evidence": "",
-							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttps://tracker.localhost:8443/login\n\nappears to include user input in:\na(n) [input] tag [value] attribute\n\nThe user input found was:\nnext=/items/?status=New&type=requirement\n\nThe user-controlled value was:\n/items/?status=new&type=requirement"
+							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttps://tracker.localhost:8443/items/?status=New&type=requirement\n\nappears to include user input in:\na(n) [option] tag [value] attribute\n\nThe user input found was:\ntype=requirement\n\nThe user-controlled value was:\nrequirement"
+						},
+						{
+							"id": "70",
+							"uri": "https://tracker.localhost:8443/items/new",
+							"nodeName": "https:\/\/tracker.localhost:8443\/items\/new ()(bug_actual,bug_expected,bug_steps,csrfmiddlewaretoken,description,priority,title)",
+							"method": "POST",
+							"param": "title",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttps://tracker.localhost:8443/items/new\n\nappears to include user input in:\na(n) [input] tag [value] attribute\n\nThe user input found was:\ntitle=ZAP\n\nThe user-controlled value was:\nzap"
 						}
 					],
-					"count": "2",
+					"count": "3",
 					"systemic": false,
 					"solution": "<p>Validate all input and sanitize output it before writing to any HTML attributes.</p>",
-					"otherinfo": "<p>User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:</p><p></p><p>https://tracker.localhost:8443/login?next=%2Fitems%2F%3Fstatus%3DNew%26type%3Drequirement&reason=session_expired</p><p></p><p>appears to include user input in:</p><p>a(n) [input] tag [value] attribute</p><p></p><p>The user input found was:</p><p>next=/items/?status=New&type=requirement</p><p></p><p>The user-controlled value was:</p><p>/items/?status=new&type=requirement</p>",
+					"otherinfo": "<p>User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:</p><p></p><p>https://tracker.localhost:8443/items/?status=New&type=requirement</p><p></p><p>appears to include user input in:</p><p>a(n) [option] tag [value] attribute</p><p></p><p>The user input found was:</p><p>status=New</p><p></p><p>The user-controlled value was:</p><p>new</p>",
 					"reference": "<p>https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html</p>",
 					"cweid": "20",
 					"wascid": "20",
-					"sourceid": "171"
+					"sourceid": "145"
 				}
 			]
 		}

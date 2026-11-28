@@ -1,8 +1,8 @@
 {
 	"@programName": "ZAP",
 	"@version": "2.17.0",
-	"@generated": "Sat, 28 Nov 2026 08:53:02",
-	"created": "2026-11-28T08:53:02.438694880Z",
+	"@generated": "Sat, 28 Nov 2026 10:30:04",
+	"created": "2026-11-28T10:30:04.948500947Z",
 	"insights":[
 		{
 			"level": "Low",
@@ -10,7 +10,7 @@
 			"site": "",
 			"key": "insight.log.error",
 			"description": "ZAP errors logged - see the zap.log file for details",
-			"statistic": "425"
+			"statistic": "587"
 		},
 		{
 			"level": "Low",
@@ -18,7 +18,7 @@
 			"site": "",
 			"key": "insight.network.failure",
 			"description": "Percentage of network failures",
-			"statistic": "37"
+			"statistic": "48"
 		},
 		{
 			"level": "Info",
@@ -26,7 +26,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.code.2xx",
 			"description": "Percentage of responses with status code 2xx",
-			"statistic": "35"
+			"statistic": "25"
 		},
 		{
 			"level": "Info",
@@ -34,7 +34,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.code.3xx",
 			"description": "Percentage of responses with status code 3xx",
-			"statistic": "45"
+			"statistic": "8"
 		},
 		{
 			"level": "Info",
@@ -42,7 +42,15 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.code.4xx",
 			"description": "Percentage of responses with status code 4xx",
-			"statistic": "18"
+			"statistic": "65"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "https://tracker.localhost:8443",
+			"key": "insight.endpoint.ctype.image/png",
+			"description": "Percentage of endpoints with content type image/png",
+			"statistic": "1"
 		},
 		{
 			"level": "Info",
@@ -58,7 +66,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.ctype.text/html",
 			"description": "Percentage of endpoints with content type text/html",
-			"statistic": "99"
+			"statistic": "97"
 		},
 		{
 			"level": "Info",
@@ -74,7 +82,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.method.GET",
 			"description": "Percentage of endpoints with method GET",
-			"statistic": "37"
+			"statistic": "61"
 		},
 		{
 			"level": "Info",
@@ -82,7 +90,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.method.POST",
 			"description": "Percentage of endpoints with method POST",
-			"statistic": "62"
+			"statistic": "38"
 		},
 		{
 			"level": "Info",
@@ -90,15 +98,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.total",
 			"description": "Count of total endpoints",
-			"statistic": "401"
-		},
-		{
-			"level": "Info",
-			"reason": "Informational",
-			"site": "https://tracker.localhost:8443",
-			"key": "insight.response.slow",
-			"description": "Percentage of slow responses",
-			"statistic": "1"
+			"statistic": "541"
 		}
 	],
 	"site":[ 
@@ -119,54 +119,74 @@
 					"desc": "<p>A private IP (such as 10.x.x.x, 172.x.x.x, 192.168.x.x) or an Amazon EC2 private hostname (for example, ip-10-0-56-78) has been found in the HTTP response body. This information might be helpful for further attacks targeting internal systems.</p>",
 					"instances":[ 
 						{
-							"id": "20",
+							"id": "16",
 							"uri": "https://tracker.localhost:8443/manage/audit",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/audit",
 							"method": "GET",
 							"param": "",
 							"attack": "",
 							"evidence": "10.231.10.1",
-							"otherinfo": "10.231.10.1\n10.231.10.1\n10.231.10.1\n"
+							"otherinfo": "10.231.10.1\n"
+						},
+						{
+							"id": "29",
+							"uri": "https://tracker.localhost:8443/manage/audit?page=2",
+							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/audit (page)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "10.231.10.1",
+							"otherinfo": "10.231.10.1\n"
 						}
 					],
-					"count": "1",
+					"count": "2",
 					"systemic": false,
 					"solution": "<p>Remove the private IP address from the HTTP response body. For comments, use JSP/ASP/PHP comment instead of HTML/JavaScript comment which can be seen by client browsers.</p>",
-					"otherinfo": "<p>10.231.10.1</p><p>10.231.10.1</p><p>10.231.10.1</p><p></p>",
+					"otherinfo": "<p>10.231.10.1</p><p></p>",
 					"reference": "<p>https://datatracker.ietf.org/doc/html/rfc1918</p>",
 					"cweid": "497",
 					"wascid": "13",
-					"sourceid": "132"
+					"sourceid": "130"
 				},
 				{
-					"pluginid": "10111",
-					"alertRef": "10111",
-					"alert": "Authentication Request Identified",
-					"name": "Authentication Request Identified",
+					"pluginid": "120000",
+					"alertRef": "120000-2",
+					"alert": "Information Disclosure - Information in Browser sessionStorage",
+					"name": "Information Disclosure - Information in Browser sessionStorage",
 					"riskcode": "0",
 					"confidence": "3",
 					"riskdesc": "Informational (High)",
-					"desc": "<p>The given request has been identified as an authentication request. The 'Other Info' field contains a set of key=value lines which identify any relevant fields. If the request is in a context which has an Authentication Method set to \"Auto-Detect\" then this rule will change the authentication to match the request identified.</p>",
+					"desc": "<p>Information was stored in browser sessionStorage.</p><p>This is not unusual or necessarily unsafe - this informational alert has been raised to help you get a better understanding of what this app is doing. For more details see the Client tabs - this information was set directly in the browser and will therefore not necessarily appear in this form in any HTTP(S) messages.</p>",
 					"instances":[ 
 						{
-							"id": "40",
-							"uri": "https://tracker.localhost:8443/login",
-							"nodeName": "https:\/\/tracker.localhost:8443\/login ()(csrfmiddlewaretoken,login_name,next,password)",
-							"method": "POST",
-							"param": "login_name",
+							"id": "27",
+							"uri": "https://tracker.localhost:8443/",
+							"nodeName": "https:\/\/tracker.localhost:8443\/",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
 							"attack": "",
-							"evidence": "password",
-							"otherinfo": "userParam=login_name\nuserValue=ZAP\npasswordParam=password\nreferer=https://tracker.localhost:8443/login?next=%2Fitems%2Fnew&reason=session_expired\ncsrfToken=csrfmiddlewaretoken"
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/\nNote that this alert will only be raised once for each URL + key."
+						},
+						{
+							"id": "28",
+							"uri": "https://tracker.localhost:8443/login",
+							"nodeName": "https:\/\/tracker.localhost:8443\/login",
+							"method": "GET",
+							"param": "htmx-current-path-for-history",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The following data (key=value) was set: htmx-current-path-for-history=/login\nNote that this alert will only be raised once for each URL + key."
 						}
 					],
-					"count": "1",
+					"count": "2",
 					"systemic": false,
-					"solution": "<p>This is an informational alert rather than a vulnerability and so there is nothing to fix.</p>",
-					"otherinfo": "<p>userParam=login_name</p><p>userValue=ZAP</p><p>passwordParam=password</p><p>referer=https://tracker.localhost:8443/login?next=%2Fitems%2Fnew&reason=session_expired</p><p>csrfToken=csrfmiddlewaretoken</p>",
-					"reference": "<p>https://www.zaproxy.org/docs/desktop/addons/authentication-helper/auth-req-id/</p>",
-					"cweid": "-1",
-					"wascid": "-1",
-					"sourceid": "1356"
+					"solution": "<p>This is an informational alert and no action is necessary. </p>",
+					"otherinfo": "<p>The following data (key=value) was set: htmx-current-path-for-history=/</p><p>Note that this alert will only be raised once for each URL + key.</p>",
+					"reference": "",
+					"cweid": "359",
+					"wascid": "13",
+					"sourceid": "13"
 				},
 				{
 					"pluginid": "10027",
@@ -179,7 +199,7 @@
 					"desc": "<p>The response appears to contain suspicious comments which may help an attacker.</p>",
 					"instances":[ 
 						{
-							"id": "13",
+							"id": "21",
 							"uri": "https://tracker.localhost:8443/static/js/app.js",
 							"nodeName": "https:\/\/tracker.localhost:8443\/static\/js\/app.js",
 							"method": "GET",
@@ -189,7 +209,7 @@
 							"otherinfo": "The following pattern was used: \\bFROM\\b and was detected in likely comment: \"// and its position is worked out from the settled rows. Pointer only: the handle is a button,\", see evidence field for the suspicious comment/snippet."
 						},
 						{
-							"id": "12",
+							"id": "20",
 							"uri": "https://tracker.localhost:8443/static/js/app.js",
 							"nodeName": "https:\/\/tracker.localhost:8443\/static\/js\/app.js",
 							"method": "GET",
@@ -206,7 +226,7 @@
 					"reference": "",
 					"cweid": "615",
 					"wascid": "13",
-					"sourceid": "82"
+					"sourceid": "132"
 				},
 				{
 					"pluginid": "10015",
@@ -229,7 +249,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "14",
+							"id": "12",
 							"uri": "https://tracker.localhost:8443/items/",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/",
 							"method": "GET",
@@ -239,7 +259,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "16",
+							"id": "14",
 							"uri": "https://tracker.localhost:8443/items/new",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/new",
 							"method": "GET",
@@ -249,9 +269,9 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "18",
-							"uri": "https://tracker.localhost:8443/manage/status",
-							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/status",
+							"id": "15",
+							"uri": "https://tracker.localhost:8443/manage/audit",
+							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/audit",
 							"method": "GET",
 							"param": "cache-control",
 							"attack": "",
@@ -289,7 +309,7 @@
 					"desc": "<p>The given response has been identified as containing a session management token. The 'Other Info' field contains a set of header tokens that can be used in the Header Based Session Management Method. If the request is in a context which has a Session Management Method set to \"Auto-Detect\" then this rule will change the session management to use the tokens identified.</p>",
 					"instances":[ 
 						{
-							"id": "3",
+							"id": "2",
 							"uri": "https://tracker.localhost:8443/",
 							"nodeName": "https:\/\/tracker.localhost:8443\/",
 							"method": "GET",
@@ -299,7 +319,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "15",
+							"id": "13",
 							"uri": "https://tracker.localhost:8443/items/",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/",
 							"method": "GET",
@@ -319,7 +339,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "7",
+							"id": "6",
 							"uri": "https://tracker.localhost:8443/manage",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage",
 							"method": "GET",
@@ -329,7 +349,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "22",
+							"id": "18",
 							"uri": "https://tracker.localhost:8443/manage/audit",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/audit",
 							"method": "GET",
@@ -339,7 +359,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "21",
+							"id": "22",
 							"uri": "https://tracker.localhost:8443/manage/status",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/status",
 							"method": "GET",
@@ -359,7 +379,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "2",
+							"id": "3",
 							"uri": "https://tracker.localhost:8443/manage/users/",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/users\/",
 							"method": "GET",
@@ -369,7 +389,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "5",
+							"id": "4",
 							"uri": "https://tracker.localhost:8443/robots.txt",
 							"nodeName": "https:\/\/tracker.localhost:8443\/robots.txt",
 							"method": "GET",
@@ -409,24 +429,44 @@
 					"desc": "<p>This check looks at user-supplied input in query string parameters and POST data to identify where certain HTML attribute values might be controlled. This provides hot-spot detection for XSS (cross-site scripting) that will require further review by a security analyst to determine exploitability.</p>",
 					"instances":[ 
 						{
-							"id": "27",
-							"uri": "https://tracker.localhost:8443/login?next=%2Fitems%2Fnew&reason=session_expired",
-							"nodeName": "https:\/\/tracker.localhost:8443\/login (next,reason)",
+							"id": "34",
+							"uri": "https://tracker.localhost:8443/manage/audit?action=login_success&from=2026-11-28&to=2026-11-28",
+							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/audit (action,from,to)",
 							"method": "GET",
-							"param": "next",
+							"param": "action",
 							"attack": "",
 							"evidence": "",
-							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttps://tracker.localhost:8443/login?next=%2Fitems%2Fnew&reason=session_expired\n\nappears to include user input in:\na(n) [input] tag [value] attribute\n\nThe user input found was:\nnext=/items/new\n\nThe user-controlled value was:\n/items/new"
+							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttps://tracker.localhost:8443/manage/audit?action=login_success&from=2026-11-28&to=2026-11-28\n\nappears to include user input in:\na(n) [option] tag [value] attribute\n\nThe user input found was:\naction=login_success\n\nThe user-controlled value was:\nlogin_success"
+						},
+						{
+							"id": "30",
+							"uri": "https://tracker.localhost:8443/manage/audit?action=login_success&from=2026-11-28&to=2026-11-28",
+							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/audit (action,from,to)",
+							"method": "GET",
+							"param": "from",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttps://tracker.localhost:8443/manage/audit?action=login_success&from=2026-11-28&to=2026-11-28\n\nappears to include user input in:\na(n) [input] tag [value] attribute\n\nThe user input found was:\nfrom=2026-11-28\n\nThe user-controlled value was:\n2026-11-28"
+						},
+						{
+							"id": "31",
+							"uri": "https://tracker.localhost:8443/manage/audit?action=login_success&from=2026-11-28&to=2026-11-28",
+							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/audit (action,from,to)",
+							"method": "GET",
+							"param": "to",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttps://tracker.localhost:8443/manage/audit?action=login_success&from=2026-11-28&to=2026-11-28\n\nappears to include user input in:\na(n) [input] tag [value] attribute\n\nThe user input found was:\nto=2026-11-28\n\nThe user-controlled value was:\n2026-11-28"
 						}
 					],
-					"count": "1",
+					"count": "3",
 					"systemic": false,
 					"solution": "<p>Validate all input and sanitize output it before writing to any HTML attributes.</p>",
-					"otherinfo": "<p>User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:</p><p></p><p>https://tracker.localhost:8443/login?next=%2Fitems%2Fnew&reason=session_expired</p><p></p><p>appears to include user input in:</p><p>a(n) [input] tag [value] attribute</p><p></p><p>The user input found was:</p><p>next=/items/new</p><p></p><p>The user-controlled value was:</p><p>/items/new</p>",
+					"otherinfo": "<p>User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:</p><p></p><p>https://tracker.localhost:8443/manage/audit?action=login_success&from=2026-11-28&to=2026-11-28</p><p></p><p>appears to include user input in:</p><p>a(n) [option] tag [value] attribute</p><p></p><p>The user input found was:</p><p>action=login_success</p><p></p><p>The user-controlled value was:</p><p>login_success</p>",
 					"reference": "<p>https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html</p>",
 					"cweid": "20",
 					"wascid": "20",
-					"sourceid": "1085"
+					"sourceid": "571"
 				}
 			]
 		}

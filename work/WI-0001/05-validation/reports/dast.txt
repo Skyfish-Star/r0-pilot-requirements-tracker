@@ -1,10 +1,11 @@
 # Check: dast
 # Command: zap-baseline.py, three passive runs (profile dast, VD-05)
-# Where: GitHub Actions CI (CD-01), run 46126333875 on commit cf77131, job 'stack', 2026-11-28
+# Where: GitHub Actions CI (CD-01), run 46133533883 on commit 2a06254, job 'stack', 2026-11-28
 # Result of the run: success
+# Source: the job log from the API, timestamps and colour codes removed; nothing else changed
 
 ##[group]Run bash .github/scripts/dast_stack.sh
-^[[36;1mbash .github/scripts/dast_stack.sh^[[0m
+bash .github/scripts/dast_stack.sh
 shell: /usr/bin/bash -e {0}
 env:
   PYTHONDONTWRITEBYTECODE: 1
@@ -102,10 +103,22 @@ WARN-NEW: Session Management Response Identified [10112] x 3
 	https://tracker.localhost:8443/login (200 OK)
 	https://tracker.localhost:8443/login (200 OK)
 FAIL-NEW: 0	FAIL-INPROG: 0	WARN-NEW: 4	WARN-INPROG: 0	INFO: 0	IGNORE: 0	PASS: 58
+200 GET /login
+302 GET /
+404 GET /robots.txt
+404 GET /sitemap.xml
+200 GET /static/css/bootstrap.min.css
+200 GET /static/css/app.css
+200 GET /login
+200 GET /static/js/htmx.min.js
+200 GET /static/js/app.js
+200 POST /login
+requests: 11 by status: {200: 7, 302: 2, 404: 2}
+GET requests answered 302: 2
 ##[warning]ZAP dast-unauthenticated: WARN rules fired; triage them in the validation report
 == dast-reporter: https://tracker.localhost:8443/items/
 Using the Automation Framework
-Total of 99 URLs
+Total of 113 URLs
 PASS: Vulnerable JS Library (Powered by Retire.js) [10003]
 PASS: In Page Banner Information Leak [10009]
 PASS: Cookie No HttpOnly Flag [10010]
@@ -147,6 +160,7 @@ PASS: Cross-Domain Misconfiguration [10098]
 PASS: Weak Authentication Method [10105]
 PASS: Reverse Tabnabbing [10108]
 PASS: Modern Web Application [10109]
+PASS: Authentication Request Identified [10111]
 PASS: Verification Request Identified [10113]
 PASS: Script Served From Malicious Domain (polyfill) [10115]
 PASS: ZAP is Out of Date [10116]
@@ -163,30 +177,43 @@ PASS: Charset Mismatch [90011]
 PASS: Application Error Disclosure [90022]
 PASS: WSDL File Detection [90030]
 PASS: Loosely Scoped Cookie [90033]
-WARN-NEW: Re-examine Cache-control Directives [10015] x 4 
+WARN-NEW: Re-examine Cache-control Directives [10015] x 5 
 	https://tracker.localhost:8443/ (200 OK)
-	https://tracker.localhost:8443/account/password (200 OK)
 	https://tracker.localhost:8443/items/ (200 OK)
+	https://tracker.localhost:8443/items/21/ (200 OK)
+	https://tracker.localhost:8443/items/6/ (200 OK)
 	https://tracker.localhost:8443/items/new (200 OK)
 WARN-NEW: Information Disclosure - Suspicious Comments [10027] x 2 
 	https://tracker.localhost:8443/static/js/app.js (200 OK)
 	https://tracker.localhost:8443/static/js/app.js (200 OK)
-WARN-NEW: User Controllable HTML Element Attribute (Potential XSS) [10031] x 2 
-	https://tracker.localhost:8443/login?next=%2Fitems%2F%3Fstatus%3DNew%26type%3Drequirement&reason=session_expired (200 OK)
-	https://tracker.localhost:8443/login (200 OK)
-WARN-NEW: Authentication Request Identified [10111] x 1 
-	https://tracker.localhost:8443/login (403 Forbidden)
+WARN-NEW: User Controllable HTML Element Attribute (Potential XSS) [10031] x 3 
+	https://tracker.localhost:8443/items/?status=New&type=requirement (200 OK)
+	https://tracker.localhost:8443/items/?status=New&type=requirement (200 OK)
+	https://tracker.localhost:8443/items/new (200 OK)
 WARN-NEW: Session Management Response Identified [10112] x 10 
 	https://tracker.localhost:8443/ (200 OK)
-	https://tracker.localhost:8443/account/mfa/enrol (200 OK)
-	https://tracker.localhost:8443/account/password (200 OK)
 	https://tracker.localhost:8443/items (301 Moved Permanently)
 	https://tracker.localhost:8443/items/ (200 OK)
-FAIL-NEW: 0	FAIL-INPROG: 0	WARN-NEW: 5	WARN-INPROG: 0	INFO: 0	IGNORE: 0	PASS: 57
+	https://tracker.localhost:8443/items/12/ (200 OK)
+	https://tracker.localhost:8443/items/21/ (200 OK)
+FAIL-NEW: 0	FAIL-INPROG: 0	WARN-NEW: 4	WARN-INPROG: 0	INFO: 0	IGNORE: 0	PASS: 58
+200 GET /items/
+200 GET /items/6/
+404 GET /favicon.ico
+200 GET /items/
+404 GET /favicon.ico
+200 GET /items/35/
+200 GET /items/35/edit
+200 GET /static/img/bs-radio-dot.svg
+200 GET /items/35/
+404 GET /favicon.ico
+requests: 203 by status: {200: 157, 301: 1, 302: 3, 304: 10, 400: 1, 404: 30, 405: 1}
+GET requests answered 302: 0
 ##[warning]ZAP dast-reporter: WARN rules fired; triage them in the validation report
+session check of dast_user: GET /items/ answered 200
 == dast-admin: https://tracker.localhost:8443/manage/users/
 Using the Automation Framework
-Total of 481 URLs
+Total of 431 URLs
 PASS: Vulnerable JS Library (Powered by Retire.js) [10003]
 PASS: In Page Banner Information Leak [10009]
 PASS: Cookie No HttpOnly Flag [10010]
@@ -228,6 +255,7 @@ PASS: Cross-Domain Misconfiguration [10098]
 PASS: Weak Authentication Method [10105]
 PASS: Reverse Tabnabbing [10108]
 PASS: Modern Web Application [10109]
+PASS: Authentication Request Identified [10111]
 PASS: Verification Request Identified [10113]
 PASS: Script Served From Malicious Domain (polyfill) [10115]
 PASS: ZAP is Out of Date [10116]
@@ -247,33 +275,50 @@ WARN-NEW: Re-examine Cache-control Directives [10015] x 5
 	https://tracker.localhost:8443/ (200 OK)
 	https://tracker.localhost:8443/items/ (200 OK)
 	https://tracker.localhost:8443/items/new (200 OK)
-	https://tracker.localhost:8443/manage/status (200 OK)
+	https://tracker.localhost:8443/manage/audit (200 OK)
 	https://tracker.localhost:8443/manage/users/ (200 OK)
 WARN-NEW: Information Disclosure - Suspicious Comments [10027] x 2 
 	https://tracker.localhost:8443/static/js/app.js (200 OK)
 	https://tracker.localhost:8443/static/js/app.js (200 OK)
-WARN-NEW: User Controllable HTML Element Attribute (Potential XSS) [10031] x 1 
-	https://tracker.localhost:8443/login?next=%2Fitems%2Fnew&reason=session_expired (200 OK)
-WARN-NEW: Authentication Request Identified [10111] x 1 
-	https://tracker.localhost:8443/login (403 Forbidden)
+WARN-NEW: User Controllable HTML Element Attribute (Potential XSS) [10031] x 3 
+	https://tracker.localhost:8443/manage/audit?action=login_success&from=2026-11-28&to=2026-11-28 (200 OK)
+	https://tracker.localhost:8443/manage/audit?action=login_success&from=2026-11-28&to=2026-11-28 (200 OK)
+	https://tracker.localhost:8443/manage/audit?action=login_success&from=2026-11-28&to=2026-11-28 (200 OK)
 WARN-NEW: Session Management Response Identified [10112] x 10 
 	https://tracker.localhost:8443/ (200 OK)
 	https://tracker.localhost:8443/items/ (200 OK)
 	https://tracker.localhost:8443/items/new (200 OK)
 	https://tracker.localhost:8443/manage (404 Not Found)
 	https://tracker.localhost:8443/manage/audit (200 OK)
-WARN-NEW: Private IP Disclosure [2] x 1 
+WARN-NEW: Private IP Disclosure [2] x 2 
 	https://tracker.localhost:8443/manage/audit (200 OK)
-FAIL-NEW: 0	FAIL-INPROG: 0	WARN-NEW: 6	WARN-INPROG: 0	INFO: 0	IGNORE: 0	PASS: 56
+	https://tracker.localhost:8443/manage/audit?page=2 (200 OK)
+FAIL-NEW: 0	FAIL-INPROG: 0	WARN-NEW: 5	WARN-INPROG: 0	INFO: 0	IGNORE: 0	PASS: 57
+200 GET /static/js/htmx.min.js
+200 GET /static/css/app.css
+200 GET /static/js/app.js
+429 GET /favicon.ico
+429 GET /login
+429 GET /favicon.ico
+429 GET /
+429 GET /favicon.ico
+429 GET /login
+429 GET /favicon.ico
+requests: 369 by status: {200: 34, 302: 5, 400: 17, 404: 1, 409: 53, 429: 259}
+GET requests answered 302: 0
 ##[warning]ZAP dast-admin: WARN rules fired; triage them in the validation report
-total 216
--rw-r--r-- 1 runner runner 54244 Nov 28 08:53 dast-admin.html
--rw-r--r-- 1 runner runner 17255 Nov 28 08:53 dast-admin.json
--rw-r--r-- 1 runner runner  3901 Nov 28 08:53 dast-admin.txt
--rw-r--r-- 1 runner runner 52236 Nov 28 08:46 dast-reporter.html
--rw-r--r-- 1 runner runner 16529 Nov 28 08:46 dast-reporter.json
--rw-r--r-- 1 runner runner  3884 Nov 28 08:46 dast-reporter.txt
--rw-r--r-- 1 ubuntu ubuntu 38039 Nov 28 08:45 dast-unauthenticated.html
--rw-r--r-- 1 ubuntu ubuntu 10513 Nov 28 08:45 dast-unauthenticated.json
--rw-r--r-- 1 runner runner  3454 Nov 28 08:45 dast-unauthenticated.txt
--rw-r--r-- 1 ubuntu ubuntu   926 Nov 28 08:46 zap.yaml
+session check of dast_admin: GET /manage/users/ answered 200
+total 360
+-rw-r--r-- 1 runner runner   9896 Nov 28 10:30 dast-admin-requests.txt
+-rw-r--r-- 1 runner runner  59603 Nov 28 10:30 dast-admin.html
+-rw-r--r-- 1 runner runner  19410 Nov 28 10:30 dast-admin.json
+-rw-r--r-- 1 runner runner   4123 Nov 28 10:30 dast-admin.txt
+-rw-r--r-- 1 runner runner   4218 Nov 28 10:24 dast-reporter-requests.txt
+-rw-r--r-- 1 runner runner 127157 Nov 28 10:24 dast-reporter.html
+-rw-r--r-- 1 runner runner  55757 Nov 28 10:24 dast-reporter.json
+-rw-r--r-- 1 runner runner   3883 Nov 28 10:24 dast-reporter.txt
+-rw-r--r-- 1 runner runner    308 Nov 28 10:21 dast-unauthenticated-requests.txt
+-rw-r--r-- 1 ubuntu ubuntu  38039 Nov 28 10:20 dast-unauthenticated.html
+-rw-r--r-- 1 ubuntu ubuntu  10513 Nov 28 10:20 dast-unauthenticated.json
+-rw-r--r-- 1 runner runner   3454 Nov 28 10:21 dast-unauthenticated.txt
+-rw-r--r-- 1 ubuntu ubuntu   1021 Nov 28 10:24 zap.yaml

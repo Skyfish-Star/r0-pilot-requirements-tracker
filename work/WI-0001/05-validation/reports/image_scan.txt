@@ -1,45 +1,46 @@
 # Check: image_scan
-# Command: trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed (profile image_scan; CD-15, CD-18)
-# Where: GitHub Actions CI (CD-01), run 46126333875 on commit cf77131, job 'images', 2026-11-28
+# Command: trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed (gate on the three project images, report only on mariadb and caddy; profile image_scan; CD-15, CD-18) followed by the report-only step without --ignore-unfixed on all five images (VA-007)
+# Where: GitHub Actions CI (CD-01), run 46133533883 on commit 2a06254, job 'images', 2026-11-28
 # Result of the run: success
+# Source: the job log from the API, timestamps and colour codes removed; nothing else changed
 
 ##[group]Run set -uo pipefail
-^[[36;1mset -uo pipefail^[[0m
-^[[36;1mstatus=0^[[0m
-^[[36;1mscan() { # image gate|report^[[0m
-^[[36;1m  image=$1^[[0m
-^[[36;1m  mode=$2^[[0m
-^[[36;1m  if [ "$mode" = gate ]; then^[[0m
-^[[36;1m    echo "::group::trivy $image (built by this project: gate, CD-15)"^[[0m
-^[[36;1m  else^[[0m
-^[[36;1m    echo "::group::trivy $image (upstream, report only, CD-18)"^[[0m
-^[[36;1m  fi^[[0m
-^[[36;1m  # Where does each finding live? The JSON report has the package path of every finding.^[[0m
-^[[36;1m  trivy image --quiet --format json --output "$RUNNER_TEMP/trivy.json" --severity HIGH,CRITICAL --ignore-unfixed "$image" || [ "$mode" = report ] || status=1^[[0m
-^[[36;1m  python3 - "$RUNNER_TEMP/trivy.json" <<'PY' || [ "$mode" = report ] || status=1^[[0m
-^[[36;1mimport json, sys^[[0m
-^[[36;1mfor result in json.load(open(sys.argv[1])).get("Results") or []:^[[0m
-^[[36;1m    for v in result.get("Vulnerabilities") or []:^[[0m
-^[[36;1m        print(result.get("Target"), "|", v.get("VulnerabilityID"), v.get("Severity"), "|",^[[0m
-^[[36;1m              v.get("PkgName"), v.get("InstalledVersion"), "fixed in", v.get("FixedVersion"), "|",^[[0m
-^[[36;1m              "path:", v.get("PkgPath") or "(none)")^[[0m
-^[[36;1mPY^[[0m
-^[[36;1m  if [ "$mode" = gate ]; then^[[0m
-^[[36;1m    # The gate itself: the same scan with the exit code of the profile command.^[[0m
-^[[36;1m    trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed "$image" || status=1^[[0m
-^[[36;1m  else^[[0m
-^[[36;1m    trivy image --severity HIGH,CRITICAL --ignore-unfixed "$image" || true^[[0m
-^[[36;1m  fi^[[0m
-^[[36;1m  echo "::endgroup::"^[[0m
-^[[36;1m}^[[0m
-^[[36;1mfor image in "tracker-app:$TRACKER_RELEASE" "tracker-imgworker:$TRACKER_RELEASE" "tracker-backup:$TRACKER_RELEASE"; do^[[0m
-^[[36;1m  scan "$image" gate^[[0m
-^[[36;1mdone^[[0m
-^[[36;1mfor image in mariadb:11.4.13@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b \^[[0m
-^[[36;1m  caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b; do^[[0m
-^[[36;1m  scan "$image" report^[[0m
-^[[36;1mdone^[[0m
-^[[36;1mexit "$status"^[[0m
+set -uo pipefail
+status=0
+scan() { # image gate|report
+  image=$1
+  mode=$2
+  if [ "$mode" = gate ]; then
+    echo "::group::trivy $image (built by this project: gate, CD-15)"
+  else
+    echo "::group::trivy $image (upstream, report only, CD-18)"
+  fi
+  # Where does each finding live? The JSON report has the package path of every finding.
+  trivy image --quiet --format json --output "$RUNNER_TEMP/trivy.json" --severity HIGH,CRITICAL --ignore-unfixed "$image" || [ "$mode" = report ] || status=1
+  python3 - "$RUNNER_TEMP/trivy.json" <<'PY' || [ "$mode" = report ] || status=1
+import json, sys
+for result in json.load(open(sys.argv[1])).get("Results") or []:
+    for v in result.get("Vulnerabilities") or []:
+        print(result.get("Target"), "|", v.get("VulnerabilityID"), v.get("Severity"), "|",
+              v.get("PkgName"), v.get("InstalledVersion"), "fixed in", v.get("FixedVersion"), "|",
+              "path:", v.get("PkgPath") or "(none)")
+PY
+  if [ "$mode" = gate ]; then
+    # The gate itself: the same scan with the exit code of the profile command.
+    trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed "$image" || status=1
+  else
+    trivy image --severity HIGH,CRITICAL --ignore-unfixed "$image" || true
+  fi
+  echo "::endgroup::"
+}
+for image in "tracker-app:$TRACKER_RELEASE" "tracker-imgworker:$TRACKER_RELEASE" "tracker-backup:$TRACKER_RELEASE"; do
+  scan "$image" gate
+done
+for image in mariadb:11.4.14@sha256:3142de550b6cd60c30636e2b260eb2f923fe10a5675e88dc86a8ea09eacda8c5 \
+  caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b; do
+  scan "$image" report
+done
+exit "$status"
 shell: /usr/bin/bash -e {0}
 env:
   PYTHONDONTWRITEBYTECODE: 1
@@ -59,16 +60,16 @@ env:
   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
 ##[endgroup]
 ##[group]trivy tracker-app:ci (built by this project: gate, CD-15)
-2026-11-28T08:36:59Z	INFO	[vuln] Vulnerability scanning is enabled
-2026-11-28T08:36:59Z	INFO	[secret] Secret scanning is enabled
-2026-11-28T08:36:59Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
-2026-11-28T08:36:59Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
-2026-11-28T08:36:59Z	INFO	Detected OS	family="debian" version="12.15"
-2026-11-28T08:36:59Z	INFO	[debian] Detecting vulnerabilities...	os_version="12" pkg_num=100
-2026-11-28T08:36:59Z	INFO	Number of language-specific files	num=2
-2026-11-28T08:36:59Z	INFO	[gobinary] Detecting vulnerabilities...
-2026-11-28T08:36:59Z	INFO	[python-pkg] Detecting vulnerabilities...
-2026-11-28T08:36:59Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+2026-11-28T10:09:43Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-28T10:09:43Z	INFO	[secret] Secret scanning is enabled
+2026-11-28T10:09:43Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
+2026-11-28T10:09:43Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
+2026-11-28T10:09:43Z	INFO	Detected OS	family="debian" version="12.15"
+2026-11-28T10:09:43Z	INFO	[debian] Detecting vulnerabilities...	os_version="12" pkg_num=100
+2026-11-28T10:09:43Z	INFO	Number of language-specific files	num=2
+2026-11-28T10:09:43Z	INFO	[gobinary] Detecting vulnerabilities...
+2026-11-28T10:09:43Z	INFO	[python-pkg] Detecting vulnerabilities...
+2026-11-28T10:09:43Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
 
 Report Summary
 
@@ -114,15 +115,15 @@ Legend:
 
 ##[endgroup]
 ##[group]trivy tracker-imgworker:ci (built by this project: gate, CD-15)
-2026-11-28T08:37:02Z	INFO	[vuln] Vulnerability scanning is enabled
-2026-11-28T08:37:02Z	INFO	[secret] Secret scanning is enabled
-2026-11-28T08:37:02Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
-2026-11-28T08:37:02Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
-2026-11-28T08:37:02Z	INFO	Detected OS	family="debian" version="12.15"
-2026-11-28T08:37:02Z	INFO	[debian] Detecting vulnerabilities...	os_version="12" pkg_num=97
-2026-11-28T08:37:02Z	INFO	Number of language-specific files	num=1
-2026-11-28T08:37:02Z	INFO	[python-pkg] Detecting vulnerabilities...
-2026-11-28T08:37:02Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+2026-11-28T10:09:46Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-28T10:09:46Z	INFO	[secret] Secret scanning is enabled
+2026-11-28T10:09:46Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
+2026-11-28T10:09:46Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
+2026-11-28T10:09:46Z	INFO	Detected OS	family="debian" version="12.15"
+2026-11-28T10:09:46Z	INFO	[debian] Detecting vulnerabilities...	os_version="12" pkg_num=97
+2026-11-28T10:09:46Z	INFO	Number of language-specific files	num=1
+2026-11-28T10:09:46Z	INFO	[python-pkg] Detecting vulnerabilities...
+2026-11-28T10:09:46Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
 
 Report Summary
 
@@ -139,15 +140,15 @@ Legend:
 
 ##[endgroup]
 ##[group]trivy tracker-backup:ci (built by this project: gate, CD-15)
-2026-11-28T08:37:07Z	INFO	[vuln] Vulnerability scanning is enabled
-2026-11-28T08:37:07Z	INFO	[secret] Secret scanning is enabled
-2026-11-28T08:37:07Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
-2026-11-28T08:37:07Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
-2026-11-28T08:37:07Z	INFO	Detected OS	family="ubuntu" version="24.04"
-2026-11-28T08:37:07Z	INFO	[ubuntu] Detecting vulnerabilities...	os_version="24.04" pkg_num=151
-2026-11-28T08:37:07Z	INFO	Number of language-specific files	num=3
-2026-11-28T08:37:07Z	INFO	[gobinary] Detecting vulnerabilities...
-2026-11-28T08:37:07Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+2026-11-28T10:09:52Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-28T10:09:52Z	INFO	[secret] Secret scanning is enabled
+2026-11-28T10:09:52Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
+2026-11-28T10:09:52Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
+2026-11-28T10:09:52Z	INFO	Detected OS	family="ubuntu" version="24.04"
+2026-11-28T10:09:52Z	INFO	[ubuntu] Detecting vulnerabilities...	os_version="24.04" pkg_num=151
+2026-11-28T10:09:52Z	INFO	Number of language-specific files	num=3
+2026-11-28T10:09:52Z	INFO	[gobinary] Detecting vulnerabilities...
+2026-11-28T10:09:52Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
 
 Report Summary
 
@@ -167,7 +168,7 @@ Legend:
 - '0': Clean (no security findings detected)
 
 ##[endgroup]
-##[group]trivy mariadb:11.4.13@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b (upstream, report only, CD-18)
+##[group]trivy mariadb:11.4.14@sha256:3142de550b6cd60c30636e2b260eb2f923fe10a5675e88dc86a8ea09eacda8c5 (upstream, report only, CD-18)
 usr/local/bin/gosu | CVE-2025-68121 CRITICAL | stdlib v1.24.6 fixed in 1.24.13, 1.25.7, 1.26.0-rc.3 | path: (none)
 usr/local/bin/gosu | CVE-2025-61726 HIGH | stdlib v1.24.6 fixed in 1.24.12, 1.25.6 | path: (none)
 usr/local/bin/gosu | CVE-2025-61729 HIGH | stdlib v1.24.6 fixed in 1.24.11, 1.25.5 | path: (none)
@@ -194,23 +195,23 @@ usr/local/bin/gosu | CVE-2026-56862 HIGH | stdlib v1.24.6 fixed in 1.25.13, 1.26
 usr/local/bin/gosu | CVE-2026-78667 HIGH | stdlib v1.24.6 fixed in 1.26.9, 1.27.2 | path: (none)
 usr/local/bin/gosu | CVE-2026-78669 HIGH | stdlib v1.24.6 fixed in 1.26.9, 1.27.2 | path: (none)
 usr/local/bin/gosu | CVE-2026-97031 HIGH | stdlib v1.24.6 fixed in 1.26.9, 1.27.2 | path: (none)
-2026-11-28T08:37:08Z	INFO	[vuln] Vulnerability scanning is enabled
-2026-11-28T08:37:08Z	INFO	[secret] Secret scanning is enabled
-2026-11-28T08:37:08Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
-2026-11-28T08:37:08Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
-2026-11-28T08:37:08Z	INFO	Detected OS	family="ubuntu" version="24.04"
-2026-11-28T08:37:08Z	INFO	[ubuntu] Detecting vulnerabilities...	os_version="24.04" pkg_num=141
-2026-11-28T08:37:08Z	INFO	Number of language-specific files	num=1
-2026-11-28T08:37:08Z	INFO	[gobinary] Detecting vulnerabilities...
-2026-11-28T08:37:08Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+2026-11-28T10:09:52Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-28T10:09:52Z	INFO	[secret] Secret scanning is enabled
+2026-11-28T10:09:52Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
+2026-11-28T10:09:52Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
+2026-11-28T10:09:52Z	INFO	Detected OS	family="ubuntu" version="24.04"
+2026-11-28T10:09:52Z	INFO	[ubuntu] Detecting vulnerabilities...	os_version="24.04" pkg_num=141
+2026-11-28T10:09:52Z	INFO	Number of language-specific files	num=1
+2026-11-28T10:09:52Z	INFO	[gobinary] Detecting vulnerabilities...
+2026-11-28T10:09:52Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
 
 Report Summary
 
 ┌──────────────────────────────────────────────────────────────────────────────────┬──────────┬─────────────────┬─────────┐
 │                                      Target                                      │   Type   │ Vulnerabilities │ Secrets │
 ├──────────────────────────────────────────────────────────────────────────────────┼──────────┼─────────────────┼─────────┤
-│ mariadb:11.4.13@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f2- │  ubuntu  │        0        │    -    │
-│ 9045309b (ubuntu 24.04)                                                          │          │                 │         │
+│ mariadb:11.4.14@sha256:3142de550b6cd60c30636e2b260eb2f923fe10a5675e88dc86a8ea09- │  ubuntu  │        0        │    -    │
+│ eacda8c5 (ubuntu 24.04)                                                          │          │                 │         │
 ├──────────────────────────────────────────────────────────────────────────────────┼──────────┼─────────────────┼─────────┤
 │ usr/local/bin/gosu                                                               │ gobinary │       26        │    -    │
 └──────────────────────────────────────────────────────────────────────────────────┴──────────┴─────────────────┴─────────┘
@@ -344,15 +345,15 @@ Total: 26 (HIGH: 25, CRITICAL: 1)
 ##[endgroup]
 ##[group]trivy caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b (upstream, report only, CD-18)
 usr/bin/caddy | CVE-2026-78661 HIGH | golang.org/x/net v0.60.0 fixed in 0.62.0 | path: (none)
-2026-11-28T08:37:08Z	INFO	[vuln] Vulnerability scanning is enabled
-2026-11-28T08:37:08Z	INFO	[secret] Secret scanning is enabled
-2026-11-28T08:37:08Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
-2026-11-28T08:37:08Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
-2026-11-28T08:37:08Z	INFO	Detected OS	family="alpine" version="3.24.4"
-2026-11-28T08:37:08Z	INFO	[alpine] Detecting vulnerabilities...	os_version="3.24" repository="3.24" pkg_num=32
-2026-11-28T08:37:08Z	INFO	Number of language-specific files	num=1
-2026-11-28T08:37:08Z	INFO	[gobinary] Detecting vulnerabilities...
-2026-11-28T08:37:08Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+2026-11-28T10:09:52Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-28T10:09:52Z	INFO	[secret] Secret scanning is enabled
+2026-11-28T10:09:52Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
+2026-11-28T10:09:52Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
+2026-11-28T10:09:52Z	INFO	Detected OS	family="alpine" version="3.24.4"
+2026-11-28T10:09:52Z	INFO	[alpine] Detecting vulnerabilities...	os_version="3.24" repository="3.24" pkg_num=32
+2026-11-28T10:09:52Z	INFO	Number of language-specific files	num=1
+2026-11-28T10:09:52Z	INFO	[gobinary] Detecting vulnerabilities...
+2026-11-28T10:09:52Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
 
 Report Summary
 
@@ -390,11 +391,841 @@ Total: 1 (HIGH: 1, CRITICAL: 0)
 │                  │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-78661              │
 └──────────────────┴────────────────┴──────────┴────────┴───────────────────┴───────────────┴─────────────────────────────────────────────────────────┘
 ##[endgroup]
+
+##[group]Run set -uo pipefail
+set -uo pipefail
+images=(
+  "tracker-app:$TRACKER_RELEASE"
+  "tracker-imgworker:$TRACKER_RELEASE"
+  "tracker-backup:$TRACKER_RELEASE"
+  mariadb:11.4.14@sha256:3142de550b6cd60c30636e2b260eb2f923fe10a5675e88dc86a8ea09eacda8c5
+  caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
+)
+for image in "${images[@]}"; do
+  echo "::group::trivy $image (report only, no --ignore-unfixed)"
+  trivy image --quiet --format json --output "$RUNNER_TEMP/trivy-all.json" --severity HIGH,CRITICAL "$image" || true
+  python3 - "$RUNNER_TEMP/trivy-all.json" <<'PY' || true
+import json, sys
+found = 0
+for result in json.load(open(sys.argv[1])).get("Results") or []:
+    for v in result.get("Vulnerabilities") or []:
+        found += 1
+        print(result.get("Target"), "|", v.get("VulnerabilityID"), v.get("Severity"), "|",
+              v.get("PkgName"), v.get("InstalledVersion"), "| status:", v.get("Status"), "|",
+              "fixed in", v.get("FixedVersion") or "(no fix yet)", "|",
+              "path:", v.get("PkgPath") or "(none)")
+print("findings (HIGH or CRITICAL, fixed or not):", found)
+PY
+  trivy image --severity HIGH,CRITICAL "$image" || true
+  echo "::endgroup::"
+done
+shell: /usr/bin/bash -e {0}
+env:
+  PYTHONDONTWRITEBYTECODE: 1
+  TEST_DB_HOST: 127.0.0.1
+  TEST_DB_PORT: 3306
+  TEST_DB_USER: root
+  TEST_DB_PASSWORD: ci-throwaway-db-password
+  TRACKER_RELEASE: ci
+  TRACKER_PUBLIC_HOST: tracker.example.invalid
+  TRACKER_SECRETS_DIR: /home/runner/work/_temp/secrets
+  TRACKER_BACKUP_DIR: /home/runner/work/_temp/backup-store
+  pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+  PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+  Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+  Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+  Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+##[endgroup]
+##[group]trivy tracker-app:ci (report only, no --ignore-unfixed)
+tracker-app:ci (debian 12.15) | CVE-2026-53613 HIGH | bsdutils 1:2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-53615 HIGH | bsdutils 1:2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-78410 HIGH | bsdutils 1:2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-41992 HIGH | gzip 1.12-1 | status: fix_deferred | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-54369 HIGH | libacl1 2.3.1-3 | status: fix_deferred | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-53613 HIGH | libblkid1 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-53615 HIGH | libblkid1 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-78410 HIGH | libblkid1 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-53613 HIGH | libmount1 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-53615 HIGH | libmount1 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-78410 HIGH | libmount1 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2025-69720 HIGH | libncursesw6 6.4-4 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-53613 HIGH | libsmartcols1 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-53615 HIGH | libsmartcols1 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-78410 HIGH | libsmartcols1 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2025-7458 CRITICAL | libsqlite3-0 3.40.1-2+deb12u2 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-11822 HIGH | libsqlite3-0 3.40.1-2+deb12u2 | status: fix_deferred | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-11824 HIGH | libsqlite3-0 3.40.1-2+deb12u2 | status: fix_deferred | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-119373 HIGH | libsqlite3-0 3.40.1-2+deb12u2 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-119374 HIGH | libsqlite3-0 3.40.1-2+deb12u2 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-119379 HIGH | libsqlite3-0 3.40.1-2+deb12u2 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-16742 HIGH | libsystemd0 252.39-1~deb12u2 | status: fix_deferred | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2025-69720 HIGH | libtinfo6 6.4-4 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-16742 HIGH | libudev1 252.39-1~deb12u2 | status: fix_deferred | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-53613 HIGH | libuuid1 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-53615 HIGH | libuuid1 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-78410 HIGH | libuuid1 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-53613 HIGH | mount 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-53615 HIGH | mount 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-78410 HIGH | mount 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2025-69720 HIGH | ncurses-base 6.4-4 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2025-69720 HIGH | ncurses-bin 6.4-4 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-9538 HIGH | perl-base 5.36.0-7+deb12u4 | status: fix_deferred | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-53613 HIGH | util-linux 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-53615 HIGH | util-linux 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-78410 HIGH | util-linux 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-53613 HIGH | util-linux-extra 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-53615 HIGH | util-linux-extra 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-78410 HIGH | util-linux-extra 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2023-45853 CRITICAL | zlib1g 1:1.2.13.dfsg-1 | status: will_not_fix | fixed in (no fix yet) | path: (none)
+tracker-app:ci (debian 12.15) | CVE-2026-85091 HIGH | zlib1g 1:1.2.13.dfsg-1 | status: affected | fixed in (no fix yet) | path: (none)
+findings (HIGH or CRITICAL, fixed or not): 41
+2026-11-28T10:09:53Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-28T10:09:53Z	INFO	[secret] Secret scanning is enabled
+2026-11-28T10:09:53Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
+2026-11-28T10:09:53Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
+2026-11-28T10:09:53Z	INFO	Detected OS	family="debian" version="12.15"
+2026-11-28T10:09:53Z	INFO	[debian] Detecting vulnerabilities...	os_version="12" pkg_num=100
+2026-11-28T10:09:53Z	INFO	Number of language-specific files	num=2
+2026-11-28T10:09:53Z	INFO	[gobinary] Detecting vulnerabilities...
+2026-11-28T10:09:53Z	INFO	[python-pkg] Detecting vulnerabilities...
+2026-11-28T10:09:53Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+
+Report Summary
+
+┌──────────────────────────────────────────────────────────────────────────────────┬────────────┬─────────────────┬─────────┐
+│                                      Target                                      │    Type    │ Vulnerabilities │ Secrets │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ tracker-app:ci (debian 12.15)                                                    │   debian   │       41        │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ opt/venv/lib/python3.13/site-packages/argon2_cffi-25.1.0.dist-info/METADATA      │ python-pkg │        0        │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ opt/venv/lib/python3.13/site-packages/argon2_cffi_bindings-26.2.0.dist-info/MET- │ python-pkg │        0        │    -    │
+│ ADATA                                                                            │            │                 │         │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ opt/venv/lib/python3.13/site-packages/asgiref-3.13.0.dist-info/METADATA          │ python-pkg │        0        │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ opt/venv/lib/python3.13/site-packages/cffi-2.1.1.dist-info/METADATA              │ python-pkg │        0        │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ opt/venv/lib/python3.13/site-packages/cryptography-50.0.2.dist-info/METADATA     │ python-pkg │        0        │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ opt/venv/lib/python3.13/site-packages/django-5.2.19.dist-info/METADATA           │ python-pkg │        0        │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ opt/venv/lib/python3.13/site-packages/gunicorn-27.0.1.dist-info/METADATA         │ python-pkg │        0        │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ opt/venv/lib/python3.13/site-packages/mysqlclient-2.3.2.dist-info/METADATA       │ python-pkg │        0        │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ opt/venv/lib/python3.13/site-packages/packaging-26.3.dist-info/METADATA          │ python-pkg │        0        │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ opt/venv/lib/python3.13/site-packages/pycparser-3.12.dist-info/METADATA          │ python-pkg │        0        │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ opt/venv/lib/python3.13/site-packages/pyotp-2.12.1.dist-info/METADATA            │ python-pkg │        0        │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ opt/venv/lib/python3.13/site-packages/segno-1.6.6.dist-info/METADATA             │ python-pkg │        0        │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ opt/venv/lib/python3.13/site-packages/sqlparse-0.6.1.dist-info/METADATA          │ python-pkg │        0        │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ opt/venv/lib/python3.13/site-packages/whitenoise-6.12.0.dist-info/METADATA       │ python-pkg │        0        │    -    │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ usr/local/bin/supercronic                                                        │  gobinary  │        0        │    -    │
+└──────────────────────────────────────────────────────────────────────────────────┴────────────┴─────────────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+For OSS Maintainers: VEX Notice
+--------------------------------
+If you're an OSS maintainer and Trivy has detected vulnerabilities in your project that you believe are not actually exploitable, consider issuing a VEX (Vulnerability Exploitability eXchange) statement.
+VEX allows you to communicate the actual status of vulnerabilities in your project, improving security transparency and reducing false positives for your users.
+Learn more and start using VEX: https://trivy.dev/docs/v0.76/guide/supply-chain/vex/repo#publishing-vex-documents
+
+To disable this notice, set the TRIVY_DISABLE_VEX_NOTICE environment variable.
+
+
+tracker-app:ci (debian 12.15)
+=============================
+Total: 41 (HIGH: 39, CRITICAL: 2)
+
+┌──────────────────┬─────────────────┬──────────┬──────────────┬────────────────────┬───────────────┬──────────────────────────────────────────────────────────────┐
+│     Library      │  Vulnerability  │ Severity │    Status    │ Installed Version  │ Fixed Version │                            Title                             │
+├──────────────────┼─────────────────┼──────────┼──────────────┼────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ bsdutils         │ CVE-2026-53613  │ HIGH     │ affected     │ 1:2.38.1-5+deb12u3 │               │ util-linux: TOCTOU in the mount program via ancestor         │
+│                  │                 │          │              │                    │               │ directory swap on target...                                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53613                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-53615  │          │              │                    │               │ util-linux: util-linux: Partition metadata compromise via    │
+│                  │                 │          │              │                    │               │ integer overflow in DOS partition parser...                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53615                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-78410  │          │              │                    │               │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                  │                 │          │              │                    │               │ the source, allowing X-mount.owner/group/mode...             │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├──────────────────┼─────────────────┤          ├──────────────┼────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ gzip             │ CVE-2026-41992  │          │ fix_deferred │ 1.12-1             │               │ gzip: gzip: Information disclosure via global buffer         │
+│                  │                 │          │              │                    │               │ overflow in LZH decompression                                │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-41992                   │
+├──────────────────┼─────────────────┤          │              ├────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libacl1          │ CVE-2026-54369  │          │              │ 2.3.1-3            │               │ acl: Symlink traversal privilege escalation via libacl       │
+│                  │                 │          │              │                    │               │ functions                                                    │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-54369                   │
+├──────────────────┼─────────────────┤          ├──────────────┼────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libblkid1        │ CVE-2026-53613  │          │ affected     │ 2.38.1-5+deb12u3   │               │ util-linux: TOCTOU in the mount program via ancestor         │
+│                  │                 │          │              │                    │               │ directory swap on target...                                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53613                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-53615  │          │              │                    │               │ util-linux: util-linux: Partition metadata compromise via    │
+│                  │                 │          │              │                    │               │ integer overflow in DOS partition parser...                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53615                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-78410  │          │              │                    │               │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                  │                 │          │              │                    │               │ the source, allowing X-mount.owner/group/mode...             │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├──────────────────┼─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│ libmount1        │ CVE-2026-53613  │          │              │                    │               │ util-linux: TOCTOU in the mount program via ancestor         │
+│                  │                 │          │              │                    │               │ directory swap on target...                                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53613                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-53615  │          │              │                    │               │ util-linux: util-linux: Partition metadata compromise via    │
+│                  │                 │          │              │                    │               │ integer overflow in DOS partition parser...                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53615                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-78410  │          │              │                    │               │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                  │                 │          │              │                    │               │ the source, allowing X-mount.owner/group/mode...             │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├──────────────────┼─────────────────┤          │              ├────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libncursesw6     │ CVE-2025-69720  │          │              │ 6.4-4              │               │ ncurses: ncurses: Buffer overflow vulnerability may lead to  │
+│                  │                 │          │              │                    │               │ arbitrary code execution.                                    │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2025-69720                   │
+├──────────────────┼─────────────────┤          │              ├────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libsmartcols1    │ CVE-2026-53613  │          │              │ 2.38.1-5+deb12u3   │               │ util-linux: TOCTOU in the mount program via ancestor         │
+│                  │                 │          │              │                    │               │ directory swap on target...                                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53613                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-53615  │          │              │                    │               │ util-linux: util-linux: Partition metadata compromise via    │
+│                  │                 │          │              │                    │               │ integer overflow in DOS partition parser...                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53615                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-78410  │          │              │                    │               │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                  │                 │          │              │                    │               │ the source, allowing X-mount.owner/group/mode...             │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├──────────────────┼─────────────────┼──────────┤              ├────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libsqlite3-0     │ CVE-2025-7458   │ CRITICAL │              │ 3.40.1-2+deb12u2   │               │ sqlite: SQLite integer overflow                              │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2025-7458                    │
+│                  ├─────────────────┼──────────┼──────────────┤                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-11822  │ HIGH     │ fix_deferred │                    │               │ sqlite: SQLite: Arbitrary code execution via crafted FTS5    │
+│                  │                 │          │              │                    │               │ full-text search data                                        │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-11822                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-11824  │          │              │                    │               │ sqlite: SQLite: Arbitrary code execution and crash via       │
+│                  │                 │          │              │                    │               │ heap-based buffer overflow in...                             │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-11824                   │
+│                  ├─────────────────┤          ├──────────────┤                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-119373 │          │ affected     │                    │               │ sqlite: sqlite: Denial of service via heap-based buffer      │
+│                  │                 │          │              │                    │               │ overflow in FTS5                                             │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-119373                  │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-119374 │          │              │                    │               │ sqlite: sqlite: Arbitrary code execution via corrupted FTS5  │
+│                  │                 │          │              │                    │               │ index                                                        │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-119374                  │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-119379 │          │              │                    │               │ sqlite: sqlite: Arbitrary code execution via crafted session │
+│                  │                 │          │              │                    │               │ changesets                                                   │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-119379                  │
+├──────────────────┼─────────────────┤          ├──────────────┼────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libsystemd0      │ CVE-2026-16742  │          │ fix_deferred │ 252.39-1~deb12u2   │               │ systemd: systemd-homed: Local privilege escalation via       │
+│                  │                 │          │              │                    │               │ missing home-record signature verification                   │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-16742                   │
+├──────────────────┼─────────────────┤          ├──────────────┼────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libtinfo6        │ CVE-2025-69720  │          │ affected     │ 6.4-4              │               │ ncurses: ncurses: Buffer overflow vulnerability may lead to  │
+│                  │                 │          │              │                    │               │ arbitrary code execution.                                    │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2025-69720                   │
+├──────────────────┼─────────────────┤          ├──────────────┼────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libudev1         │ CVE-2026-16742  │          │ fix_deferred │ 252.39-1~deb12u2   │               │ systemd: systemd-homed: Local privilege escalation via       │
+│                  │                 │          │              │                    │               │ missing home-record signature verification                   │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-16742                   │
+├──────────────────┼─────────────────┤          ├──────────────┼────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libuuid1         │ CVE-2026-53613  │          │ affected     │ 2.38.1-5+deb12u3   │               │ util-linux: TOCTOU in the mount program via ancestor         │
+│                  │                 │          │              │                    │               │ directory swap on target...                                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53613                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-53615  │          │              │                    │               │ util-linux: util-linux: Partition metadata compromise via    │
+│                  │                 │          │              │                    │               │ integer overflow in DOS partition parser...                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53615                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-78410  │          │              │                    │               │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                  │                 │          │              │                    │               │ the source, allowing X-mount.owner/group/mode...             │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├──────────────────┼─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│ mount            │ CVE-2026-53613  │          │              │                    │               │ util-linux: TOCTOU in the mount program via ancestor         │
+│                  │                 │          │              │                    │               │ directory swap on target...                                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53613                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-53615  │          │              │                    │               │ util-linux: util-linux: Partition metadata compromise via    │
+│                  │                 │          │              │                    │               │ integer overflow in DOS partition parser...                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53615                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-78410  │          │              │                    │               │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                  │                 │          │              │                    │               │ the source, allowing X-mount.owner/group/mode...             │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├──────────────────┼─────────────────┤          │              ├────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ ncurses-base     │ CVE-2025-69720  │          │              │ 6.4-4              │               │ ncurses: ncurses: Buffer overflow vulnerability may lead to  │
+│                  │                 │          │              │                    │               │ arbitrary code execution.                                    │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2025-69720                   │
+├──────────────────┤                 │          │              │                    ├───────────────┤                                                              │
+│ ncurses-bin      │                 │          │              │                    │               │                                                              │
+│                  │                 │          │              │                    │               │                                                              │
+│                  │                 │          │              │                    │               │                                                              │
+├──────────────────┼─────────────────┤          ├──────────────┼────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ perl-base        │ CVE-2026-9538   │          │ fix_deferred │ 5.36.0-7+deb12u4   │               │ perl-Archive-Tar: perl-Archive-Tar: Denial of Service via    │
+│                  │                 │          │              │                    │               │ crafted tar header with large entry...                       │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-9538                    │
+├──────────────────┼─────────────────┤          ├──────────────┼────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ util-linux       │ CVE-2026-53613  │          │ affected     │ 2.38.1-5+deb12u3   │               │ util-linux: TOCTOU in the mount program via ancestor         │
+│                  │                 │          │              │                    │               │ directory swap on target...                                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53613                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-53615  │          │              │                    │               │ util-linux: util-linux: Partition metadata compromise via    │
+│                  │                 │          │              │                    │               │ integer overflow in DOS partition parser...                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53615                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-78410  │          │              │                    │               │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                  │                 │          │              │                    │               │ the source, allowing X-mount.owner/group/mode...             │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├──────────────────┼─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│ util-linux-extra │ CVE-2026-53613  │          │              │                    │               │ util-linux: TOCTOU in the mount program via ancestor         │
+│                  │                 │          │              │                    │               │ directory swap on target...                                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53613                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-53615  │          │              │                    │               │ util-linux: util-linux: Partition metadata compromise via    │
+│                  │                 │          │              │                    │               │ integer overflow in DOS partition parser...                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53615                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-78410  │          │              │                    │               │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                  │                 │          │              │                    │               │ the source, allowing X-mount.owner/group/mode...             │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├──────────────────┼─────────────────┼──────────┼──────────────┼────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ zlib1g           │ CVE-2023-45853  │ CRITICAL │ will_not_fix │ 1:1.2.13.dfsg-1    │               │ zlib: integer overflow and resultant heap-based buffer       │
+│                  │                 │          │              │                    │               │ overflow in zipOpenNewFileInZip4_6                           │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2023-45853                   │
+│                  ├─────────────────┼──────────┼──────────────┤                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-85091  │ HIGH     │ affected     │                    │               │ zlib: zlib: Heap buffer overflow in gz_vacate() allows       │
+│                  │                 │          │              │                    │               │ arbitrary code execution                                     │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-85091                   │
+└──────────────────┴─────────────────┴──────────┴──────────────┴────────────────────┴───────────────┴──────────────────────────────────────────────────────────────┘
+##[endgroup]
+##[group]trivy tracker-imgworker:ci (report only, no --ignore-unfixed)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-53613 HIGH | bsdutils 1:2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-53615 HIGH | bsdutils 1:2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-78410 HIGH | bsdutils 1:2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-41992 HIGH | gzip 1.12-1 | status: fix_deferred | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-54369 HIGH | libacl1 2.3.1-3 | status: fix_deferred | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-53613 HIGH | libblkid1 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-53615 HIGH | libblkid1 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-78410 HIGH | libblkid1 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-53613 HIGH | libmount1 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-53615 HIGH | libmount1 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-78410 HIGH | libmount1 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2025-69720 HIGH | libncursesw6 6.4-4 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-53613 HIGH | libsmartcols1 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-53615 HIGH | libsmartcols1 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-78410 HIGH | libsmartcols1 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2025-7458 CRITICAL | libsqlite3-0 3.40.1-2+deb12u2 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-11822 HIGH | libsqlite3-0 3.40.1-2+deb12u2 | status: fix_deferred | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-11824 HIGH | libsqlite3-0 3.40.1-2+deb12u2 | status: fix_deferred | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-119373 HIGH | libsqlite3-0 3.40.1-2+deb12u2 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-119374 HIGH | libsqlite3-0 3.40.1-2+deb12u2 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-119379 HIGH | libsqlite3-0 3.40.1-2+deb12u2 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-16742 HIGH | libsystemd0 252.39-1~deb12u2 | status: fix_deferred | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2025-69720 HIGH | libtinfo6 6.4-4 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-16742 HIGH | libudev1 252.39-1~deb12u2 | status: fix_deferred | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-53613 HIGH | libuuid1 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-53615 HIGH | libuuid1 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-78410 HIGH | libuuid1 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-53613 HIGH | mount 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-53615 HIGH | mount 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-78410 HIGH | mount 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2025-69720 HIGH | ncurses-base 6.4-4 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2025-69720 HIGH | ncurses-bin 6.4-4 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-9538 HIGH | perl-base 5.36.0-7+deb12u4 | status: fix_deferred | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-53613 HIGH | util-linux 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-53615 HIGH | util-linux 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-78410 HIGH | util-linux 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-53613 HIGH | util-linux-extra 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-53615 HIGH | util-linux-extra 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-78410 HIGH | util-linux-extra 2.38.1-5+deb12u3 | status: affected | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2023-45853 CRITICAL | zlib1g 1:1.2.13.dfsg-1 | status: will_not_fix | fixed in (no fix yet) | path: (none)
+tracker-imgworker:ci (debian 12.15) | CVE-2026-85091 HIGH | zlib1g 1:1.2.13.dfsg-1 | status: affected | fixed in (no fix yet) | path: (none)
+findings (HIGH or CRITICAL, fixed or not): 41
+2026-11-28T10:09:53Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-28T10:09:53Z	INFO	[secret] Secret scanning is enabled
+2026-11-28T10:09:53Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
+2026-11-28T10:09:53Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
+2026-11-28T10:09:53Z	INFO	Detected OS	family="debian" version="12.15"
+2026-11-28T10:09:53Z	INFO	[debian] Detecting vulnerabilities...	os_version="12" pkg_num=97
+2026-11-28T10:09:53Z	INFO	Number of language-specific files	num=1
+2026-11-28T10:09:53Z	INFO	[python-pkg] Detecting vulnerabilities...
+2026-11-28T10:09:53Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+
+Report Summary
+
+┌────────────────────────────────────────────────────────────────────────┬────────────┬─────────────────┬─────────┐
+│                                 Target                                 │    Type    │ Vulnerabilities │ Secrets │
+├────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ tracker-imgworker:ci (debian 12.15)                                    │   debian   │       41        │    -    │
+├────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ opt/venv/lib/python3.13/site-packages/pillow-13.0.0.dist-info/METADATA │ python-pkg │        0        │    -    │
+└────────────────────────────────────────────────────────────────────────┴────────────┴─────────────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+For OSS Maintainers: VEX Notice
+--------------------------------
+If you're an OSS maintainer and Trivy has detected vulnerabilities in your project that you believe are not actually exploitable, consider issuing a VEX (Vulnerability Exploitability eXchange) statement.
+VEX allows you to communicate the actual status of vulnerabilities in your project, improving security transparency and reducing false positives for your users.
+Learn more and start using VEX: https://trivy.dev/docs/v0.76/guide/supply-chain/vex/repo#publishing-vex-documents
+
+To disable this notice, set the TRIVY_DISABLE_VEX_NOTICE environment variable.
+
+
+tracker-imgworker:ci (debian 12.15)
+===================================
+Total: 41 (HIGH: 39, CRITICAL: 2)
+
+┌──────────────────┬─────────────────┬──────────┬──────────────┬────────────────────┬───────────────┬──────────────────────────────────────────────────────────────┐
+│     Library      │  Vulnerability  │ Severity │    Status    │ Installed Version  │ Fixed Version │                            Title                             │
+├──────────────────┼─────────────────┼──────────┼──────────────┼────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ bsdutils         │ CVE-2026-53613  │ HIGH     │ affected     │ 1:2.38.1-5+deb12u3 │               │ util-linux: TOCTOU in the mount program via ancestor         │
+│                  │                 │          │              │                    │               │ directory swap on target...                                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53613                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-53615  │          │              │                    │               │ util-linux: util-linux: Partition metadata compromise via    │
+│                  │                 │          │              │                    │               │ integer overflow in DOS partition parser...                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53615                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-78410  │          │              │                    │               │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                  │                 │          │              │                    │               │ the source, allowing X-mount.owner/group/mode...             │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├──────────────────┼─────────────────┤          ├──────────────┼────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ gzip             │ CVE-2026-41992  │          │ fix_deferred │ 1.12-1             │               │ gzip: gzip: Information disclosure via global buffer         │
+│                  │                 │          │              │                    │               │ overflow in LZH decompression                                │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-41992                   │
+├──────────────────┼─────────────────┤          │              ├────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libacl1          │ CVE-2026-54369  │          │              │ 2.3.1-3            │               │ acl: Symlink traversal privilege escalation via libacl       │
+│                  │                 │          │              │                    │               │ functions                                                    │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-54369                   │
+├──────────────────┼─────────────────┤          ├──────────────┼────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libblkid1        │ CVE-2026-53613  │          │ affected     │ 2.38.1-5+deb12u3   │               │ util-linux: TOCTOU in the mount program via ancestor         │
+│                  │                 │          │              │                    │               │ directory swap on target...                                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53613                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-53615  │          │              │                    │               │ util-linux: util-linux: Partition metadata compromise via    │
+│                  │                 │          │              │                    │               │ integer overflow in DOS partition parser...                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53615                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-78410  │          │              │                    │               │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                  │                 │          │              │                    │               │ the source, allowing X-mount.owner/group/mode...             │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├──────────────────┼─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│ libmount1        │ CVE-2026-53613  │          │              │                    │               │ util-linux: TOCTOU in the mount program via ancestor         │
+│                  │                 │          │              │                    │               │ directory swap on target...                                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53613                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-53615  │          │              │                    │               │ util-linux: util-linux: Partition metadata compromise via    │
+│                  │                 │          │              │                    │               │ integer overflow in DOS partition parser...                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53615                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-78410  │          │              │                    │               │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                  │                 │          │              │                    │               │ the source, allowing X-mount.owner/group/mode...             │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├──────────────────┼─────────────────┤          │              ├────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libncursesw6     │ CVE-2025-69720  │          │              │ 6.4-4              │               │ ncurses: ncurses: Buffer overflow vulnerability may lead to  │
+│                  │                 │          │              │                    │               │ arbitrary code execution.                                    │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2025-69720                   │
+├──────────────────┼─────────────────┤          │              ├────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libsmartcols1    │ CVE-2026-53613  │          │              │ 2.38.1-5+deb12u3   │               │ util-linux: TOCTOU in the mount program via ancestor         │
+│                  │                 │          │              │                    │               │ directory swap on target...                                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53613                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-53615  │          │              │                    │               │ util-linux: util-linux: Partition metadata compromise via    │
+│                  │                 │          │              │                    │               │ integer overflow in DOS partition parser...                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53615                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-78410  │          │              │                    │               │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                  │                 │          │              │                    │               │ the source, allowing X-mount.owner/group/mode...             │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├──────────────────┼─────────────────┼──────────┤              ├────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libsqlite3-0     │ CVE-2025-7458   │ CRITICAL │              │ 3.40.1-2+deb12u2   │               │ sqlite: SQLite integer overflow                              │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2025-7458                    │
+│                  ├─────────────────┼──────────┼──────────────┤                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-11822  │ HIGH     │ fix_deferred │                    │               │ sqlite: SQLite: Arbitrary code execution via crafted FTS5    │
+│                  │                 │          │              │                    │               │ full-text search data                                        │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-11822                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-11824  │          │              │                    │               │ sqlite: SQLite: Arbitrary code execution and crash via       │
+│                  │                 │          │              │                    │               │ heap-based buffer overflow in...                             │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-11824                   │
+│                  ├─────────────────┤          ├──────────────┤                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-119373 │          │ affected     │                    │               │ sqlite: sqlite: Denial of service via heap-based buffer      │
+│                  │                 │          │              │                    │               │ overflow in FTS5                                             │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-119373                  │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-119374 │          │              │                    │               │ sqlite: sqlite: Arbitrary code execution via corrupted FTS5  │
+│                  │                 │          │              │                    │               │ index                                                        │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-119374                  │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-119379 │          │              │                    │               │ sqlite: sqlite: Arbitrary code execution via crafted session │
+│                  │                 │          │              │                    │               │ changesets                                                   │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-119379                  │
+├──────────────────┼─────────────────┤          ├──────────────┼────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libsystemd0      │ CVE-2026-16742  │          │ fix_deferred │ 252.39-1~deb12u2   │               │ systemd: systemd-homed: Local privilege escalation via       │
+│                  │                 │          │              │                    │               │ missing home-record signature verification                   │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-16742                   │
+├──────────────────┼─────────────────┤          ├──────────────┼────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libtinfo6        │ CVE-2025-69720  │          │ affected     │ 6.4-4              │               │ ncurses: ncurses: Buffer overflow vulnerability may lead to  │
+│                  │                 │          │              │                    │               │ arbitrary code execution.                                    │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2025-69720                   │
+├──────────────────┼─────────────────┤          ├──────────────┼────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libudev1         │ CVE-2026-16742  │          │ fix_deferred │ 252.39-1~deb12u2   │               │ systemd: systemd-homed: Local privilege escalation via       │
+│                  │                 │          │              │                    │               │ missing home-record signature verification                   │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-16742                   │
+├──────────────────┼─────────────────┤          ├──────────────┼────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libuuid1         │ CVE-2026-53613  │          │ affected     │ 2.38.1-5+deb12u3   │               │ util-linux: TOCTOU in the mount program via ancestor         │
+│                  │                 │          │              │                    │               │ directory swap on target...                                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53613                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-53615  │          │              │                    │               │ util-linux: util-linux: Partition metadata compromise via    │
+│                  │                 │          │              │                    │               │ integer overflow in DOS partition parser...                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53615                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-78410  │          │              │                    │               │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                  │                 │          │              │                    │               │ the source, allowing X-mount.owner/group/mode...             │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├──────────────────┼─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│ mount            │ CVE-2026-53613  │          │              │                    │               │ util-linux: TOCTOU in the mount program via ancestor         │
+│                  │                 │          │              │                    │               │ directory swap on target...                                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53613                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-53615  │          │              │                    │               │ util-linux: util-linux: Partition metadata compromise via    │
+│                  │                 │          │              │                    │               │ integer overflow in DOS partition parser...                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53615                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-78410  │          │              │                    │               │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                  │                 │          │              │                    │               │ the source, allowing X-mount.owner/group/mode...             │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├──────────────────┼─────────────────┤          │              ├────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ ncurses-base     │ CVE-2025-69720  │          │              │ 6.4-4              │               │ ncurses: ncurses: Buffer overflow vulnerability may lead to  │
+│                  │                 │          │              │                    │               │ arbitrary code execution.                                    │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2025-69720                   │
+├──────────────────┤                 │          │              │                    ├───────────────┤                                                              │
+│ ncurses-bin      │                 │          │              │                    │               │                                                              │
+│                  │                 │          │              │                    │               │                                                              │
+│                  │                 │          │              │                    │               │                                                              │
+├──────────────────┼─────────────────┤          ├──────────────┼────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ perl-base        │ CVE-2026-9538   │          │ fix_deferred │ 5.36.0-7+deb12u4   │               │ perl-Archive-Tar: perl-Archive-Tar: Denial of Service via    │
+│                  │                 │          │              │                    │               │ crafted tar header with large entry...                       │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-9538                    │
+├──────────────────┼─────────────────┤          ├──────────────┼────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ util-linux       │ CVE-2026-53613  │          │ affected     │ 2.38.1-5+deb12u3   │               │ util-linux: TOCTOU in the mount program via ancestor         │
+│                  │                 │          │              │                    │               │ directory swap on target...                                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53613                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-53615  │          │              │                    │               │ util-linux: util-linux: Partition metadata compromise via    │
+│                  │                 │          │              │                    │               │ integer overflow in DOS partition parser...                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53615                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-78410  │          │              │                    │               │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                  │                 │          │              │                    │               │ the source, allowing X-mount.owner/group/mode...             │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├──────────────────┼─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│ util-linux-extra │ CVE-2026-53613  │          │              │                    │               │ util-linux: TOCTOU in the mount program via ancestor         │
+│                  │                 │          │              │                    │               │ directory swap on target...                                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53613                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-53615  │          │              │                    │               │ util-linux: util-linux: Partition metadata compromise via    │
+│                  │                 │          │              │                    │               │ integer overflow in DOS partition parser...                  │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-53615                   │
+│                  ├─────────────────┤          │              │                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-78410  │          │              │                    │               │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                  │                 │          │              │                    │               │ the source, allowing X-mount.owner/group/mode...             │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├──────────────────┼─────────────────┼──────────┼──────────────┼────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ zlib1g           │ CVE-2023-45853  │ CRITICAL │ will_not_fix │ 1:1.2.13.dfsg-1    │               │ zlib: integer overflow and resultant heap-based buffer       │
+│                  │                 │          │              │                    │               │ overflow in zipOpenNewFileInZip4_6                           │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2023-45853                   │
+│                  ├─────────────────┼──────────┼──────────────┤                    ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                  │ CVE-2026-85091  │ HIGH     │ affected     │                    │               │ zlib: zlib: Heap buffer overflow in gz_vacate() allows       │
+│                  │                 │          │              │                    │               │ arbitrary code execution                                     │
+│                  │                 │          │              │                    │               │ https://avd.aquasec.com/nvd/cve-2026-85091                   │
+└──────────────────┴─────────────────┴──────────┴──────────────┴────────────────────┴───────────────┴──────────────────────────────────────────────────────────────┘
+##[endgroup]
+##[group]trivy tracker-backup:ci (report only, no --ignore-unfixed)
+findings (HIGH or CRITICAL, fixed or not): 0
+2026-11-28T10:09:53Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-28T10:09:53Z	INFO	[secret] Secret scanning is enabled
+2026-11-28T10:09:53Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
+2026-11-28T10:09:53Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
+2026-11-28T10:09:53Z	INFO	Detected OS	family="ubuntu" version="24.04"
+2026-11-28T10:09:53Z	INFO	[ubuntu] Detecting vulnerabilities...	os_version="24.04" pkg_num=151
+2026-11-28T10:09:53Z	INFO	Number of language-specific files	num=3
+2026-11-28T10:09:53Z	INFO	[gobinary] Detecting vulnerabilities...
+2026-11-28T10:09:53Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+
+Report Summary
+
+┌──────────────────────────────────┬──────────┬─────────────────┬─────────┐
+│              Target              │   Type   │ Vulnerabilities │ Secrets │
+├──────────────────────────────────┼──────────┼─────────────────┼─────────┤
+│ tracker-backup:ci (ubuntu 24.04) │  ubuntu  │        0        │    -    │
+├──────────────────────────────────┼──────────┼─────────────────┼─────────┤
+│ usr/local/bin/age                │ gobinary │        0        │    -    │
+├──────────────────────────────────┼──────────┼─────────────────┼─────────┤
+│ usr/local/bin/age-keygen         │ gobinary │        0        │    -    │
+├──────────────────────────────────┼──────────┼─────────────────┼─────────┤
+│ usr/local/bin/supercronic        │ gobinary │        0        │    -    │
+└──────────────────────────────────┴──────────┴─────────────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+##[endgroup]
+##[group]trivy mariadb:11.4.14@sha256:3142de550b6cd60c30636e2b260eb2f923fe10a5675e88dc86a8ea09eacda8c5 (report only, no --ignore-unfixed)
+usr/local/bin/gosu | CVE-2025-68121 CRITICAL | stdlib v1.24.6 | status: fixed | fixed in 1.24.13, 1.25.7, 1.26.0-rc.3 | path: (none)
+usr/local/bin/gosu | CVE-2025-61726 HIGH | stdlib v1.24.6 | status: fixed | fixed in 1.24.12, 1.25.6 | path: (none)
+usr/local/bin/gosu | CVE-2025-61729 HIGH | stdlib v1.24.6 | status: fixed | fixed in 1.24.11, 1.25.5 | path: (none)
+usr/local/bin/gosu | CVE-2026-111943 HIGH | stdlib v1.24.6 | status: fixed | fixed in 1.26.10, 1.27.3 | path: (none)
+usr/local/bin/gosu | CVE-2026-25679 HIGH | stdlib v1.24.6 | status: fixed | fixed in 1.25.8, 1.26.1 | path: (none)
+usr/local/bin/gosu | CVE-2026-27145 HIGH | stdlib v1.24.6 | status: fixed | fixed in 1.25.11, 1.26.4 | path: (none)
+usr/local/bin/gosu | CVE-2026-32280 HIGH | stdlib v1.24.6 | status: fixed | fixed in 1.25.9, 1.26.2 | path: (none)
+usr/local/bin/gosu | CVE-2026-32281 HIGH | stdlib v1.24.6 | status: fixed | fixed in 1.25.9, 1.26.2 | path: (none)
+usr/local/bin/gosu | CVE-2026-32283 HIGH | stdlib v1.24.6 | status: fixed | fixed in 1.25.9, 1.26.2 | path: (none)
+usr/local/bin/gosu | CVE-2026-33811 HIGH | stdlib v1.24.6 | status: fixed | fixed in 1.25.10, 1.26.3 | path: (none)
+usr/local/bin/gosu | CVE-2026-33814 HIGH | stdlib v1.24.6 | status: fixed | fixed in 1.25.10, 1.26.3 | path: (none)
+usr/local/bin/gosu | CVE-2026-33818 HIGH | stdlib v1.24.6 | status: fixed | fixed in 1.25.13, 1.26.6, 1.27.0-rc.3 | path: (none)
+usr/local/bin/gosu | CVE-2026-39820 HIGH | stdlib v1.24.6 | status: fixed | fixed in 1.25.10, 1.26.3 | path: (none)
+usr/local/bin/gosu | CVE-2026-39821 HIGH | stdlib v1.24.6 | status: fixed | fixed in 1.25.13, 1.26.6, 1.27.0-rc.3 | path: (none)
+usr/local/bin/gosu | CVE-2026-39822 HIGH | stdlib v1.24.6 | status: fixed | fixed in 1.25.12, 1.26.5, 1.27.0-rc.2 | path: (none)
+usr/local/bin/gosu | CVE-2026-39836 HIGH | stdlib v1.24.6 | status: fixed | fixed in 1.25.10, 1.26.3 | path: (none)
+usr/local/bin/gosu | CVE-2026-42499 HIGH | stdlib v1.24.6 | status: fixed | fixed in 1.25.10, 1.26.3 | path: (none)
+usr/local/bin/gosu | CVE-2026-42504 HIGH | stdlib v1.24.6 | status: fixed | fixed in 1.25.11, 1.26.4 | path: (none)
+usr/local/bin/gosu | CVE-2026-56853 HIGH | stdlib v1.24.6 | status: fixed | fixed in 1.25.13, 1.26.6, 1.27.0-rc.3 | path: (none)
+usr/local/bin/gosu | CVE-2026-56858 HIGH | stdlib v1.24.6 | status: fixed | fixed in 1.25.13, 1.26.6, 1.27.0-rc.3 | path: (none)
+usr/local/bin/gosu | CVE-2026-56859 HIGH | stdlib v1.24.6 | status: fixed | fixed in 1.25.13, 1.26.6, 1.27.0-rc.3 | path: (none)
+usr/local/bin/gosu | CVE-2026-56860 HIGH | stdlib v1.24.6 | status: fixed | fixed in 1.25.13, 1.26.6, 1.27.0-rc.3 | path: (none)
+usr/local/bin/gosu | CVE-2026-56862 HIGH | stdlib v1.24.6 | status: fixed | fixed in 1.25.13, 1.26.6, 1.27.0-rc.3 | path: (none)
+usr/local/bin/gosu | CVE-2026-78667 HIGH | stdlib v1.24.6 | status: fixed | fixed in 1.26.9, 1.27.2 | path: (none)
+usr/local/bin/gosu | CVE-2026-78669 HIGH | stdlib v1.24.6 | status: fixed | fixed in 1.26.9, 1.27.2 | path: (none)
+usr/local/bin/gosu | CVE-2026-97031 HIGH | stdlib v1.24.6 | status: fixed | fixed in 1.26.9, 1.27.2 | path: (none)
+findings (HIGH or CRITICAL, fixed or not): 26
+2026-11-28T10:09:53Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-28T10:09:53Z	INFO	[secret] Secret scanning is enabled
+2026-11-28T10:09:53Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
+2026-11-28T10:09:53Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
+2026-11-28T10:09:53Z	INFO	Detected OS	family="ubuntu" version="24.04"
+2026-11-28T10:09:53Z	INFO	[ubuntu] Detecting vulnerabilities...	os_version="24.04" pkg_num=141
+2026-11-28T10:09:53Z	INFO	Number of language-specific files	num=1
+2026-11-28T10:09:53Z	INFO	[gobinary] Detecting vulnerabilities...
+2026-11-28T10:09:53Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+
+Report Summary
+
+┌──────────────────────────────────────────────────────────────────────────────────┬──────────┬─────────────────┬─────────┐
+│                                      Target                                      │   Type   │ Vulnerabilities │ Secrets │
+├──────────────────────────────────────────────────────────────────────────────────┼──────────┼─────────────────┼─────────┤
+│ mariadb:11.4.14@sha256:3142de550b6cd60c30636e2b260eb2f923fe10a5675e88dc86a8ea09- │  ubuntu  │        0        │    -    │
+│ eacda8c5 (ubuntu 24.04)                                                          │          │                 │         │
+├──────────────────────────────────────────────────────────────────────────────────┼──────────┼─────────────────┼─────────┤
+│ usr/local/bin/gosu                                                               │ gobinary │       26        │    -    │
+└──────────────────────────────────────────────────────────────────────────────────┴──────────┴─────────────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+For OSS Maintainers: VEX Notice
+--------------------------------
+If you're an OSS maintainer and Trivy has detected vulnerabilities in your project that you believe are not actually exploitable, consider issuing a VEX (Vulnerability Exploitability eXchange) statement.
+VEX allows you to communicate the actual status of vulnerabilities in your project, improving security transparency and reducing false positives for your users.
+Learn more and start using VEX: https://trivy.dev/docs/v0.76/guide/supply-chain/vex/repo#publishing-vex-documents
+
+To disable this notice, set the TRIVY_DISABLE_VEX_NOTICE environment variable.
+
+
+usr/local/bin/gosu (gobinary)
+=============================
+Total: 26 (HIGH: 25, CRITICAL: 1)
+
+┌─────────┬─────────────────┬──────────┬────────┬───────────────────┬──────────────────────────────┬──────────────────────────────────────────────────────────────┐
+│ Library │  Vulnerability  │ Severity │ Status │ Installed Version │        Fixed Version         │                            Title                             │
+├─────────┼─────────────────┼──────────┼────────┼───────────────────┼──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ stdlib  │ CVE-2025-68121  │ CRITICAL │ fixed  │ v1.24.6           │ 1.24.13, 1.25.7, 1.26.0-rc.3 │ crypto/tls: crypto/tls: Incorrect certificate validation     │
+│         │                 │          │        │                   │                              │ during TLS session resumption                                │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2025-68121                   │
+│         ├─────────────────┼──────────┤        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│         │ CVE-2025-61726  │ HIGH     │        │                   │ 1.24.12, 1.25.6              │ golang: net/url: Memory exhaustion in query parameter        │
+│         │                 │          │        │                   │                              │ parsing in net/url                                           │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2025-61726                   │
+│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│         │ CVE-2025-61729  │          │        │                   │ 1.24.11, 1.25.5              │ crypto/x509: golang: Denial of Service due to excessive      │
+│         │                 │          │        │                   │                              │ resource consumption via crafted...                          │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2025-61729                   │
+│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│         │ CVE-2026-111943 │          │        │                   │ 1.26.10, 1.27.3              │ crypto/x509: golang: crypto/x509: Man-in-the-middle attacks  │
+│         │                 │          │        │                   │                              │ via untrusted intermediate certificates                      │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-111943                  │
+│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│         │ CVE-2026-25679  │          │        │                   │ 1.25.8, 1.26.1               │ net/url: Incorrect parsing of IPv6 host literals in net/url  │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-25679                   │
+│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│         │ CVE-2026-27145  │          │        │                   │ 1.25.11, 1.26.4              │ crypto/x509: golang: golang crypto/x509: Denial of Service   │
+│         │                 │          │        │                   │                              │ via excessive processing of DNS...                           │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-27145                   │
+│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│         │ CVE-2026-32280  │          │        │                   │ 1.25.9, 1.26.2               │ crypto/x509: crypto/tls: golang: Go: Denial of Service       │
+│         │                 │          │        │                   │                              │ vulnerability in certificate chain building...               │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-32280                   │
+│         ├─────────────────┤          │        │                   │                              ├──────────────────────────────────────────────────────────────┤
+│         │ CVE-2026-32281  │          │        │                   │                              │ crypto/x509: golang: Go crypto/x509: Denial of Service via   │
+│         │                 │          │        │                   │                              │ inefficient certificate chain validation...                  │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-32281                   │
+│         ├─────────────────┤          │        │                   │                              ├──────────────────────────────────────────────────────────────┤
+│         │ CVE-2026-32283  │          │        │                   │                              │ crypto/tls: golang: Go crypto/tls: Denial of Service via     │
+│         │                 │          │        │                   │                              │ multiple TLS 1.3 key...                                      │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-32283                   │
+│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│         │ CVE-2026-33811  │          │        │                   │ 1.25.10, 1.26.3              │ net: golang: Go net package: Denial of Service via long      │
+│         │                 │          │        │                   │                              │ CNAME response...                                            │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-33811                   │
+│         ├─────────────────┤          │        │                   │                              ├──────────────────────────────────────────────────────────────┤
+│         │ CVE-2026-33814  │          │        │                   │                              │ net/http/internal/http2: golang: golang.org/x/net: Go        │
+│         │                 │          │        │                   │                              │ HTTP/2: Denial of Service via malformed                      │
+│         │                 │          │        │                   │                              │ SETTINGS_MAX_FRAME_SIZE frame...                             │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-33814                   │
+│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│         │ CVE-2026-33818  │          │        │                   │ 1.25.13, 1.26.6, 1.27.0-rc.3 │ encoding/asn1: golang: Go encoding/asn1: Denial of Service   │
+│         │                 │          │        │                   │                              │ via excessive recursion in Unmarshal...                      │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-33818                   │
+│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│         │ CVE-2026-39820  │          │        │                   │ 1.25.10, 1.26.3              │ net/mail: golang: Go net/mail: Denial of Service via crafted │
+│         │                 │          │        │                   │                              │ email inputs                                                 │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-39820                   │
+│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│         │ CVE-2026-39821  │          │        │                   │ 1.25.13, 1.26.6, 1.27.0-rc.3 │ golang.org/x/net/idna: golang: net/http:                     │
+│         │                 │          │        │                   │                              │ golang.org/x/net/idna: Privilege escalation via incorrect    │
+│         │                 │          │        │                   │                              │ Punycode label processing                                    │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-39821                   │
+│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│         │ CVE-2026-39822  │          │        │                   │ 1.25.12, 1.26.5, 1.27.0-rc.2 │ golang: Go os.Root: Symlink following vulnerability allows   │
+│         │                 │          │        │                   │                              │ directory traversal                                          │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-39822                   │
+│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│         │ CVE-2026-39836  │          │        │                   │ 1.25.10, 1.26.3              │ net: golang: Go net package: Denial of Service via NUL byte  │
+│         │                 │          │        │                   │                              │ in...                                                        │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-39836                   │
+│         ├─────────────────┤          │        │                   │                              ├──────────────────────────────────────────────────────────────┤
+│         │ CVE-2026-42499  │          │        │                   │                              │ net/mail: golang: net/mail: Denial of Service via            │
+│         │                 │          │        │                   │                              │ pathological email address parsing                           │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-42499                   │
+│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│         │ CVE-2026-42504  │          │        │                   │ 1.25.11, 1.26.4              │ mime: golang: Golang MIME: Denial of Service via             │
+│         │                 │          │        │                   │                              │ maliciously-crafted MIME header                              │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-42504                   │
+│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│         │ CVE-2026-56853  │          │        │                   │ 1.25.13, 1.26.6, 1.27.0-rc.3 │ net/http: golang: Go net/http: Unencrypted HTTP/2            │
+│         │                 │          │        │                   │                              │ connections vulnerable to Denial of Service...               │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-56853                   │
+│         ├─────────────────┤          │        │                   │                              ├──────────────────────────────────────────────────────────────┤
+│         │ CVE-2026-56858  │          │        │                   │                              │ html/template: golang: Go html/template: Cross-Site          │
+│         │                 │          │        │                   │                              │ Scripting via pathological input                             │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-56858                   │
+│         ├─────────────────┤          │        │                   │                              ├──────────────────────────────────────────────────────────────┤
+│         │ CVE-2026-56859  │          │        │                   │                              │ encoding/xml: golang: Go: Denial of Service via XML decoding │
+│         │                 │          │        │                   │                              │ recursion depth issue...                                     │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-56859                   │
+│         ├─────────────────┤          │        │                   │                              ├──────────────────────────────────────────────────────────────┤
+│         │ CVE-2026-56860  │          │        │                   │                              │ net/url: golang: golang net/url: Denial of Service from      │
+│         │                 │          │        │                   │                              │ quadratic complexity in path...                              │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-56860                   │
+│         ├─────────────────┤          │        │                   │                              ├──────────────────────────────────────────────────────────────┤
+│         │ CVE-2026-56862  │          │        │                   │                              │ crypto/tls: golang: Golang crypto/tls: Denial of Service via │
+│         │                 │          │        │                   │                              │ indefinite KeyUpdate messages                                │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-56862                   │
+│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│         │ CVE-2026-78667  │          │        │                   │ 1.26.9, 1.27.2               │ net/http: golang: golang: Denial of Service via crafted HTTP │
+│         │                 │          │        │                   │                              │ Range headers                                                │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-78667                   │
+│         ├─────────────────┤          │        │                   │                              ├──────────────────────────────────────────────────────────────┤
+│         │ CVE-2026-78669  │          │        │                   │                              │ net/http: net/http/internal/http2: golang.org/x/net/http2:   │
+│         │                 │          │        │                   │                              │ net/http: Denial of Service via excessive HTTP/2 SETTINGS    │
+│         │                 │          │        │                   │                              │ frames...                                                    │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-78669                   │
+│         ├─────────────────┤          │        │                   │                              ├──────────────────────────────────────────────────────────────┤
+│         │ CVE-2026-97031  │          │        │                   │                              │ crypto/tls: golang: crypto/tls: Denial of Service via        │
+│         │                 │          │        │                   │                              │ multiple ECH outer extension references...                   │
+│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-97031                   │
+└─────────┴─────────────────┴──────────┴────────┴───────────────────┴──────────────────────────────┴──────────────────────────────────────────────────────────────┘
+##[endgroup]
+##[group]trivy caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b (report only, no --ignore-unfixed)
+usr/bin/caddy | CVE-2026-116587 HIGH | github.com/go-jose/go-jose/v3 v3.0.5 | status: affected | fixed in (no fix yet) | path: (none)
+usr/bin/caddy | CVE-2026-78661 HIGH | golang.org/x/net v0.60.0 | status: fixed | fixed in 0.62.0 | path: (none)
+findings (HIGH or CRITICAL, fixed or not): 2
+2026-11-28T10:09:54Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-28T10:09:54Z	INFO	[secret] Secret scanning is enabled
+2026-11-28T10:09:54Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
+2026-11-28T10:09:54Z	INFO	[secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
+2026-11-28T10:09:54Z	INFO	Detected OS	family="alpine" version="3.24.4"
+2026-11-28T10:09:54Z	INFO	[alpine] Detecting vulnerabilities...	os_version="3.24" repository="3.24" pkg_num=32
+2026-11-28T10:09:54Z	INFO	Number of language-specific files	num=1
+2026-11-28T10:09:54Z	INFO	[gobinary] Detecting vulnerabilities...
+2026-11-28T10:09:54Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+
+Report Summary
+
+┌──────────────────────────────────────────────────────────────────────────────────┬──────────┬─────────────────┬─────────┐
+│                                      Target                                      │   Type   │ Vulnerabilities │ Secrets │
+├──────────────────────────────────────────────────────────────────────────────────┼──────────┼─────────────────┼─────────┤
+│ caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e8- │  alpine  │        0        │    -    │
+│ 4a75b (alpine 3.24.4)                                                            │          │                 │         │
+├──────────────────────────────────────────────────────────────────────────────────┼──────────┼─────────────────┼─────────┤
+│ usr/bin/caddy                                                                    │ gobinary │        2        │    -    │
+└──────────────────────────────────────────────────────────────────────────────────┴──────────┴─────────────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+For OSS Maintainers: VEX Notice
+--------------------------------
+If you're an OSS maintainer and Trivy has detected vulnerabilities in your project that you believe are not actually exploitable, consider issuing a VEX (Vulnerability Exploitability eXchange) statement.
+VEX allows you to communicate the actual status of vulnerabilities in your project, improving security transparency and reducing false positives for your users.
+Learn more and start using VEX: https://trivy.dev/docs/v0.76/guide/supply-chain/vex/repo#publishing-vex-documents
+
+To disable this notice, set the TRIVY_DISABLE_VEX_NOTICE environment variable.
+
+
+usr/bin/caddy (gobinary)
+========================
+Total: 2 (HIGH: 2, CRITICAL: 0)
+
+┌───────────────────────────────┬─────────────────┬──────────┬──────────┬───────────────────┬───────────────┬────────────────────────────────────────────────────────────┐
+│            Library            │  Vulnerability  │ Severity │  Status  │ Installed Version │ Fixed Version │                           Title                            │
+├───────────────────────────────┼─────────────────┼──────────┼──────────┼───────────────────┼───────────────┼────────────────────────────────────────────────────────────┤
+│ github.com/go-jose/go-jose/v3 │ CVE-2026-116587 │ HIGH     │ affected │ v3.0.5            │               │ github.com/go-jose/go-jose: go-jose: Denial of Service via │
+│                               │                 │          │          │                   │               │ crafted RSA parameters in JWKs                             │
+│                               │                 │          │          │                   │               │ https://avd.aquasec.com/nvd/cve-2026-116587                │
+├───────────────────────────────┼─────────────────┤          ├──────────┼───────────────────┼───────────────┼────────────────────────────────────────────────────────────┤
+│ golang.org/x/net              │ CVE-2026-78661  │          │ fixed    │ v0.60.0           │ 0.62.0        │ golang.org/x/net/html: golang.org/x/net/html: Denial of    │
+│                               │                 │          │          │                   │               │ Service via crafted HTML input                             │
+│                               │                 │          │          │                   │               │ https://avd.aquasec.com/nvd/cve-2026-78661                 │
+└───────────────────────────────┴─────────────────┴──────────┴──────────┴───────────────────┴───────────────┴────────────────────────────────────────────────────────────┘
+##[endgroup]
 Post job cleanup.
 Post job cleanup.
 [command]/usr/bin/git version
 git version 2.56.1
-Temporarily overriding HOME='/home/runner/work/_temp/026f466e-bd39-4d23-8269-3d961523e802' before making global git config changes
+Temporarily overriding HOME='/home/runner/work/_temp/ff7c5576-062b-4144-a502-e5a290fe5c70' before making global git config changes
 Adding repository directory to the temporary git global config as a safe directory
 [command]/usr/bin/git config --global --add safe.directory /home/runner/work/r0-pilot-requirements-tracker/r0-pilot-requirements-tracker
 Removing SSH command configuration

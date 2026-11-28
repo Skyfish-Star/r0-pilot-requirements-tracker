@@ -1,10 +1,11 @@
 # Check: compose_tests
 # Command: pytest tests/test_compose_stack.py -m compose --no-cov
-# Where: GitHub Actions CI (CD-01), run 46126333875 on commit cf77131, job 'images', 2026-11-28
+# Where: GitHub Actions CI (CD-01), run 46133533883 on commit 2a06254, job 'images', 2026-11-28
 # Result of the run: success
+# Source: the job log from the API, timestamps and colour codes removed; nothing else changed
 
 ##[group]Run pytest tests/test_compose_stack.py -m compose --no-cov -p no:cacheprovider
-^[[36;1mpytest tests/test_compose_stack.py -m compose --no-cov -p no:cacheprovider^[[0m
+pytest tests/test_compose_stack.py -m compose --no-cov -p no:cacheprovider
 shell: /usr/bin/bash -e {0}
 env:
   PYTHONDONTWRITEBYTECODE: 1
@@ -35,4 +36,4 @@ collected 4 items
 
 tests/test_compose_stack.py ....                                         [100%]
 
-============================== 4 passed in 52.29s ==============================
+============================== 4 passed in 51.42s ==============================
