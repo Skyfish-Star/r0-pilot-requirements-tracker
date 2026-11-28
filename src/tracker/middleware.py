@@ -70,13 +70,13 @@ class ConflictMiddleware:
 
 
 class ChunkedUploadGuardMiddleware:
-    """413 for an upload POST that arrives without a Content-Length (VD-27, ST-008, TC-135).
+    """413 for an upload POST that arrives without a Content-Length: defence in depth (VD-28).
 
-    The proxy sets a Content-Length on every upload body it buffered completely, so an upload POST
-    that reaches the app without one is a chunked body over the proxy's 10.5 MB limit. Django
-    reads no body without a Content-Length, so the CSRF check would refuse it with a misleading
-    403. This middleware stands in front of ``CsrfViewMiddleware`` and of everything that reads
-    ``request.POST`` or the body; it never reads the body and stores nothing.
+    The proxy refuses such a POST with 411 before the app is contacted (Caddyfile, D-30, ST-008,
+    TC-135), so this guard answers only if a request reaches the app by another route. Django
+    reads no body without a Content-Length, so the CSRF check would otherwise refuse it with a
+    misleading 403. This middleware stands in front of ``CsrfViewMiddleware`` and of everything
+    that reads ``request.POST`` or the body; it never reads the body and stores nothing.
     """
 
     def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:

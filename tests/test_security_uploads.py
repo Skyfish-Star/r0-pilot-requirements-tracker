@@ -336,8 +336,8 @@ def test_the_size_limit_at_its_boundary_and_the_sixth_file(
     # An EMPTY Content-Length (CONTENT_LENGTH="") makes Django read no body at all, so this step
     # proves only that an empty body stores nothing. It does not test a missing Content-Length
     # header: a chunked body without one, through the proxy, is tried by the stack test
-    # test_a_chunked_upload_without_a_content_length_meets_the_same_limits in
-    # tests/test_security_stack.py (ST-008).
+    # test_a_chunked_upload_without_a_content_length_is_411_at_any_size in
+    # tests/test_security_stack.py (ST-008, VD-28).
     body = _multipart(padded(png(), 10_000_001))
     headerless = client.generic(
         "POST",
@@ -360,12 +360,12 @@ def test_the_size_limit_at_its_boundary_and_the_sixth_file(
 def test_a_chunked_upload_without_a_content_length_is_413_not_403_and_stores_nothing(
     worker: WorkerStub, volume: Path
 ) -> None:
-    """VD-27, D-30, ST-008: an upload POST with ``Transfer-Encoding: chunked`` and no
-    Content-Length reaches the app only when it is over the proxy's buffer. With the CSRF check on
-    (and no token sent, as a body that Django cannot read gives) the answer is the guard's 413
-    with the size message, not the CSRF 403, for a signed-in user and for an anonymous visitor
-    (the 413 replaces the redirect to the login; nothing is stored either way). No attachment
-    row, no upload attempt, no file and no audit entry result."""
+    """VD-27, D-30, ST-008: the app's guard, defence in depth since VD-28 (the proxy answers 411
+    first). An upload POST with ``Transfer-Encoding: chunked`` and no Content-Length that reaches
+    the app, with the CSRF check on (and no token sent, as a body that Django cannot read gives),
+    gets the guard's 413 with the size message, not the CSRF 403, for a signed-in user and for an
+    anonymous visitor (the 413 replaces the redirect to the login; nothing is stored either way).
+    No attachment row, no upload attempt, no file and no audit entry result."""
     tri = triager()
     item = make_item(reporter())
     path = f"/items/{item.pk}/attachments"

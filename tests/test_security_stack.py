@@ -689,81 +689,128 @@ def test_an_11_mb_upload_is_cut_by_the_proxy_with_the_fixed_headers() -> None:
     fixed_headers(answer)
 
 
-@pytest.mark.tc("TC-135")
-def test_a_chunked_upload_without_a_content_length_meets_the_same_limits() -> None:
-    """ST-008, THR-017, TC-135 "with and without a Content-Length header". The body goes through
-    the proxy as ``Transfer-Encoding: chunked`` in 64 KiB blocks and with no Content-Length, so
-    only the proxy's buffer (10.5 MB) and the app's own cap (10,000,000 bytes) can stop it: an
-    11 MB body gets 413 with the size message, the fixed headers and HSTS (from the proxy or, as
-    Caddy streams a body over its buffer, from the app's guard, VD-27, D-30), and nothing is
-    stored; a valid PNG padded to 10,000,001
-    bytes gets the app's 413 ``msg.upload_size`` and leaves no row and no file; one of exactly
-    10,000,000 bytes is accepted, which proves that the app read the body."""
-    import io
+class UploadCase:
+    """A new item of the Triager, its upload path and the means to count what an upload stored."""
 
-    from PIL import Image
+    def __init__(self) -> None:
+        import io
 
-    tri = stack.logged_in("tri")
-    created = tri.post_form(
-        "/items/new",
-        {
-            "title": f"Chunked-{os.urandom(3).hex()}",
-            "description": "Generated description",
-            "type": "requirement",
-            "priority": "Medium",
-        },
-        token_from="/items/new",
-    )
-    assert created.status == 302
-    item_path = urlsplit(str(created.header("Location") or "")).path
-    assert re.fullmatch(r"/items/\d+/", item_path), item_path
-    item_id = item_path.strip("/").split("/")[-1]
-    attach = f"{item_path}attachments"
+        from PIL import Image
 
-    def rows() -> int:
-        count = stack.root_sql(f"SELECT COUNT(*) FROM tracker.attachment WHERE item_id = {item_id}")  # noqa: S608
+        self.tri = stack.logged_in("tri")
+        created = self.tri.post_form(
+            "/items/new",
+            {
+                "title": f"Upload-{os.urandom(3).hex()}",
+                "description": "Generated description",
+                "type": "requirement",
+                "priority": "Medium",
+            },
+            token_from="/items/new",
+        )
+        assert created.status == 302
+        self.item_path = urlsplit(str(created.header("Location") or "")).path
+        assert re.fullmatch(r"/items/\d+/", self.item_path), self.item_path
+        self.item_id = self.item_path.strip("/").split("/")[-1]
+        self.attach = f"{self.item_path}attachments"
+        small = io.BytesIO()
+        Image.new("RGB", (16, 16), (10, 20, 30)).save(small, format="PNG")
+        self.valid = small.getvalue()
+        self.rows_before, self.files_before = self.rows(), attachment_files()
+
+    def rows(self) -> int:
+        count = stack.root_sql(
+            f"SELECT COUNT(*) FROM tracker.attachment WHERE item_id = {self.item_id}"  # noqa: S608
+        )
         return int(count.strip())
 
-    small = io.BytesIO()
-    Image.new("RGB", (16, 16), (10, 20, 30)).save(small, format="PNG")
-    valid = small.getvalue()
+    def padded(self, size: int) -> bytes:
+        """A valid PNG followed by zero bytes up to exactly ``size`` bytes."""
+        return self.valid + bytes(size - len(self.valid))
 
-    def padded(size: int) -> bytes:
-        return valid + bytes(size - len(valid))
+    def stored_nothing(self) -> bool:
+        return self.rows() == self.rows_before and attachment_files() == self.files_before
 
-    rows_before, files_before = rows(), attachment_files()
 
-    # (a) 11 MB, no Content-Length: 413 (VD-27: Caddy streams what does not fit its buffer, so
-    # the 413 comes from the app's guard, which never reads the body; the proxy adds its headers).
-    cut = tri.request(
+@pytest.mark.tc("TC-135")
+def test_a_chunked_upload_without_a_content_length_is_411_at_any_size() -> None:
+    """ST-008, THR-017, TC-135 "with and without a Content-Length header", VD-28, D-30. The body
+    goes through the proxy as ``Transfer-Encoding: chunked`` in 64 KiB blocks with no
+    Content-Length. Caddy 2.11.9 forwards such a body without a Content-Length even when it fits
+    its buffer and streams one that does not, so the proxy refuses every one of them, at any size,
+    with 411 and the body "411 Length Required", the fixed headers and HSTS, before the app is
+    contacted. Nothing is stored: the row and file counts do not change."""
+    case = UploadCase()
+    token = case.tri.csrf_token(case.item_path)
+    answers = {
+        "11 MB": case.tri.request(
+            "POST",
+            case.attach,
+            body=os.urandom(11_000_000),
+            headers={"Content-Type": "application/octet-stream"},
+            chunked=True,
+        ),
+        "10,000,001 bytes": case.tri.upload(
+            case.attach,
+            "over.png",
+            case.padded(10_000_001),
+            "image/png",
+            token=token,
+            chunked=True,
+        ),
+        "10,000,000 bytes": case.tri.upload(
+            case.attach,
+            "exact.png",
+            case.padded(10_000_000),
+            "image/png",
+            token=token,
+            chunked=True,
+        ),
+    }
+    for label, answer in answers.items():
+        assert answer.status == 411, (label, answer.status, answer.text[-300:])
+        assert answer.text.strip() == "411 Length Required", (label, answer.text[-300:])
+        fixed_headers(answer)
+        assert hsts_max_age(answer) >= 31_536_000, label
+        assert case.stored_nothing(), label
+
+
+@pytest.mark.tc("TC-135")
+def test_the_upload_size_limits_with_a_content_length_through_the_proxy() -> None:
+    """TC-135 with a Content-Length header (VD-28 keeps these limits): an 11 MB body is cut by the
+    proxy (413, fixed headers, HSTS; also ``test_an_11_mb_upload_is_cut_by_the_proxy_with_the_
+    fixed_headers`` and ``test_hsts_is_on_the_proxys_own_413_and_404_answers``); a valid PNG padded
+    to 10,000,001 bytes, which fits the proxy's 10.5 MB, gets the app's 413 ``msg.upload_size``
+    and nothing is stored; one of exactly 10,000,000 bytes is accepted (302), one row and one
+    file."""
+    case = UploadCase()
+    cut = case.tri.request(
         "POST",
-        attach,
+        case.attach,
         body=os.urandom(11_000_000),
         headers={"Content-Type": "application/octet-stream"},
-        chunked=True,
     )
     assert cut.status == 413, (cut.status, cut.text[-300:])
     fixed_headers(cut)
     assert hsts_max_age(cut) >= 31_536_000
-    assert html.unescape(TEXT["msg.upload_size"]) in html.unescape(cut.text)
-    assert rows() == rows_before and attachment_files() == files_before
+    assert case.stored_nothing()
 
-    # (b) a valid PNG of 10,000,001 bytes in a multipart body under 10.5 MB: the app's 413.
-    token = tri.csrf_token(item_path)
-    over = tri.upload(
-        attach, "over.png", padded(10_000_001), "image/png", token=token, chunked=True
+    token = case.tri.csrf_token(case.item_path)
+    over = case.tri.upload(
+        case.attach, "over.png", case.padded(10_000_001), "image/png", token=token
     )
     assert over.status == 413, (over.status, over.text[-300:])
     assert html.unescape(TEXT["msg.upload_size"]) in html.unescape(over.text)
-    assert rows() == rows_before and attachment_files() == files_before
+    fixed_headers(over)
+    assert case.stored_nothing()
 
-    # (c) exactly 10,000,000 bytes: accepted, so the body was really read through the chunks.
-    token = tri.csrf_token(item_path)
-    exact = tri.upload(
-        attach, "exact.png", padded(10_000_000), "image/png", token=token, chunked=True
+    token = case.tri.csrf_token(case.item_path)
+    exact = case.tri.upload(
+        case.attach, "exact.png", case.padded(10_000_000), "image/png", token=token
     )
     assert exact.status == 302, (exact.status, exact.text[-300:], upload_diagnostics())
-    assert rows() == rows_before + 1 and len(attachment_files() - files_before) == 1
+    assert case.rows() == case.rows_before + 1
+    assert len(attachment_files() - case.files_before) == 1
 
 
 @pytest.mark.tc("TC-288")

@@ -3,8 +3,10 @@
 The proxy sets a Content-Length on every upload body it buffered completely. A chunked body over
 its 10.5 MB buffer is streamed to the app without one (Caddy 2.11.9), and Django would read no body
 and let the CSRF check answer 403. ``ChunkedUploadGuardMiddleware`` answers 413 with
-``msg.upload_size`` before that check and without reading the body. These tests need no database;
-the test through the test client, with the CSRF check on, is in ``test_security_uploads.py``.
+``msg.upload_size`` before that check and without reading the body. Since VD-28 the proxy
+answers 411 to such a request first, and this guard is defence in depth. These tests need no
+database; the test through the test client, with the CSRF check on, is in
+``test_security_uploads.py``.
 """
 
 from __future__ import annotations

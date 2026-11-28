@@ -155,6 +155,22 @@ http://:8080 {
 
 	# Uploads: 10.5 MB (the 10,000,000-byte file plus the form), buffered completely before the
 	# app is contacted, so a slow upload does not hold an app thread (ADR-014).
+	#
+	# An upload without a Content-Length (chunked over HTTP/1.1, or a body of unknown length over
+	# HTTP/2 and HTTP/3) is refused with 411 before the app is contacted, at any size: Caddy 2.11.9
+	# forwards such a body without a Content-Length even when it fits the buffer, and streams what
+	# does not fit, so the size cap could be bypassed (D-30, ST-008, VD-28, ADR-014). Browsers
+	# always send a Content-Length with a form upload. The security headers and HSTS come from the
+	# site-level imports above, as for the 404 of /healthz.
+	@upload_no_length {
+		method POST
+		path_regexp ^/items/[0-9]+/attachments$
+		header !Content-Length
+	}
+	handle @upload_no_length {
+		respond "411 Length Required" 411
+	}
+
 	@upload {
 		method POST
 		path_regexp ^/items/[0-9]+/attachments$
