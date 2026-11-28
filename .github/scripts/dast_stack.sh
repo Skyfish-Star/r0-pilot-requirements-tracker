@@ -59,10 +59,19 @@ chmod 0777 "$dast" # the scanner runs as another user and writes its reports her
 excluded_routes='.*/(logout|account/(password|mfa/.*|sessions/.*)|manage/users/[0-9]+/(role|disable|enable|reset-password|reset-mfa|unlock|anonymise)).*'
 export DAST_EXCLUDES="-config globalexcludeurl.url_list.url(0).description=dast-state-changing -config globalexcludeurl.url_list.url(0).enabled=true -config globalexcludeurl.url_list.url(0).regex=$excluded_routes"
 
-# ZAP options that slow a signed-in run (a -config pair each). The spider thread count and the wait
-# between its requests, and one AJAX browser that waits between events. Option names that this ZAP
+# ZAP options that slow a signed-in run (a -config pair each). Run 46136655750 on 11bc8f9 showed that
+# slowing the spiders alone was not enough: the Admin run still made 735 requests, 134 of them
+# answered 429. In that run's list the first 100 requests are the plain spider (GET only), the next
+# 200 are the AJAX spider submitting the forms (POST /items/N/priority, status, assignee, move),
+# and requests 301 to 450 (134 of them 429) follow with no pause: the 300 requests of one
+# minute were used up at once, so the AJAX browser sent more than 430 requests in one minute and
+# ignored its event wait. The list has no time stamps; the order and the 429 block are the
+# evidence. So the rate is now limited inside ZAP for every component that sends requests (spiders,
+# the AJAX browser through the ZAP proxy, the passive scan's fetches): the rate limit rule of the
+# network add-on, 2 requests a second to the target host (120 a minute, a margin of 2.5 under the
+# 300 of SEC-045), as well as the spider options of the first attempt. Option names that this ZAP
 # does not know are ignored by ZAP, so the guard (check_throttle) is what proves the effect.
-zap_throttle="-config spider.thread=1 -config spider.threadCount=1 -config spider.requestWaitTime=400 -config ajaxSpider.numberOfBrowsers=1 -config ajaxSpider.eventWait=1500 -config ajaxSpider.reloadWait=1500"
+zap_throttle="-config network.rateLimit.rules.rule(0).description=dast-sec-045 -config network.rateLimit.rules.rule(0).enabled=true -config network.rateLimit.rules.rule(0).matchString=$TRACKER_PUBLIC_HOST -config network.rateLimit.rules.rule(0).requestsPerSecond=2 -config network.rateLimit.rules.rule(0).groupBy=host -config spider.thread=1 -config spider.threadCount=1 -config spider.requestWaitTime=400 -config ajaxSpider.numberOfBrowsers=1 -config ajaxSpider.eventWait=1500 -config ajaxSpider.reloadWait=1500"
 export DAST_THROTTLE="$zap_throttle"
 # A signed-in run fails when more than this share of its requests got 429 (SEC-045).
 max_throttled_percent=3
