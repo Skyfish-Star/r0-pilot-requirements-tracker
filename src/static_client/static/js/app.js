@@ -3,6 +3,11 @@
 (function () {
   "use strict";
 
+  // D-23 (VD-24): htmx must keep no page snapshot (historyCacheSize is 0 in the htmx-config meta
+  // of base.html). Remove any snapshot an earlier page or version left in this tab, so the page
+  // shown after logout holds none. Storage can be blocked, so a failure is ignored.
+  try { window.sessionStorage.removeItem("htmx-history-cache"); } catch (ignore) { /* blocked */ }
+
   // Times (NFR-012): show the browser's zone, keep the UTC text as title and fallback.
   function localiseTimes(root) {
     root.querySelectorAll("time[datetime]").forEach(function (el) {

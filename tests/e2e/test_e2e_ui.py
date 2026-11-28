@@ -29,6 +29,7 @@ from e2e_support import (
 )
 from e2e_trace import Tracer, diagnosed
 from playwright.sync_api import Error as PlaywrightError
+from playwright.sync_api import Page
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 import stack_support as stack
@@ -594,3 +595,84 @@ def test_back_after_logout_shows_no_item_data_and_the_next_request_lands_on_logi
     page.goto("/items/")  # the next request
     assert page.url.split("?")[0].endswith("/login")
     assert page.locator("h1:has-text('Log in')").count() == 1
+
+
+# --- TC-091 (VD-24, D-23): Back across an htmx history entry after a logout -------------------
+
+STORAGE_DUMP = """() => {
+    const out = {};
+    for (let i = 0; i < window.sessionStorage.length; i += 1) {
+        const key = window.sessionStorage.key(i);
+        out[key] = window.sessionStorage.getItem(key);
+    }
+    return out;
+}"""
+
+
+def session_storage(page: Page) -> dict[str, str]:
+    """Every key and value in the tab's sessionStorage (the page must be on the app's origin)."""
+    dump = page.evaluate(STORAGE_DUMP)
+    assert isinstance(dump, dict)
+    return {str(key): str(value) for key, value in dump.items()}
+
+
+def assert_no_page_snapshot(page: Page, title: str, step: str) -> None:
+    """htmx keeps no page snapshot and nothing with the item's data is in sessionStorage."""
+    stored = session_storage(page)
+    assert "htmx-history-cache" not in stored, f"{step}: sessionStorage has htmx-history-cache"
+    for key, value in stored.items():
+        assert title not in value, f"{step}: sessionStorage key {key!r} holds the item title"
+        assert "item-list" not in value, f"{step}: sessionStorage key {key!r} holds a page"
+
+
+@pytest.mark.tc("TC-091")
+def test_back_across_an_htmx_history_entry_after_logout_shows_no_item_data_and_keeps_no_snapshot(
+    open_page: Any,
+) -> None:
+    """The item list filter pushes a URL with htmx (hx-push-url). Before D-23 htmx kept a snapshot
+    of the page in sessionStorage, which survived the logout until the tab closed (ZAP 120000,
+    SEC-073, THR-034, ABU-037). With the history cache off: the key is absent right after the
+    filter, and after the logout Back across the htmx entry shows no item data and sessionStorage
+    still holds no snapshot. The test signs in with its own session, because the logout ends it."""
+    page = open_page(None)
+    user_login(page, "rep")
+    title = f"Htmx-back-{secrets.token_hex(4)}"
+    capture_item(page, title)
+
+    page.goto("/items/")
+    assert title in page.locator("#item-list").inner_text(), "the list did not show the new item"
+    # The filter: htmx fetches the list and pushes the URL with the filter into the history.
+    page.get_by_label("Type", exact=True).select_option("requirement")
+    page.get_by_role("button", name="Apply filter").click()
+    page.wait_for_url(re.compile(r"/items/\?.*type=requirement"))
+    assert title in page.locator("#item-list").inner_text(), "the filtered list lost the item"
+    # Cache size 0: leaving the page left no snapshot, and no stored value holds the item.
+    assert_no_page_snapshot(page, title, "after the filter")
+
+    # What a snapshot would have held: the display name of the menu and the page's CSRF token.
+    menu_name = page.locator("details.account-menu summary").inner_text().strip()
+    old_token = page.locator("meta[name='csrf-token']").get_attribute("content")
+    assert menu_name and old_token
+
+    log_out(page)
+    assert_no_page_snapshot(page, title, "after the logout")
+    requests: list[str] = []
+    page.on("request", lambda request: requests.append(request.url))
+
+    # Back to the htmx history entry (the filtered list), then once more to the unfiltered list.
+    for step in ("first Back", "second Back"):
+        page.go_back()
+        page.wait_for_load_state("load")
+        # A restored snapshot would show the list at once; a fresh request lands on the login.
+        with contextlib.suppress(PlaywrightTimeoutError):
+            page.wait_for_selector("form[action='/login']", timeout=5000)
+        assert title not in page.locator("body").inner_text(), f"{step} showed the item title"
+        assert page.locator("#item-list").count() == 0, f"{step} showed the item list"
+        assert page.locator("form[action='/login']").count() == 1, f"{step}: no login page"
+        assert menu_name not in page.locator("body").inner_text(), f"{step} showed the name"
+        assert page.locator("meta[name='csrf-token']").count() == 0 or (
+            page.locator("meta[name='csrf-token']").get_attribute("content") != old_token
+        ), f"{step} still holds the old CSRF token"
+        assert requests, f"{step} made no request to the server"
+        requests.clear()
+        assert_no_page_snapshot(page, title, step)

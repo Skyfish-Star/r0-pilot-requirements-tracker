@@ -26,6 +26,14 @@
 # same cookie: a session that ended during the run fails this script. dast_requests.py writes the
 # requests the proxy saw during each run (method, path, status; no query string, no header) to
 # NAME-requests.txt, so the report can say which URLs were fetched.
+#
+# Throttle (ST-001 follow-up): the app limits a session to 300 requests a minute (SEC-045) and the
+# limit is not raised for the scan. In the first signed-in runs the Admin run got 429 on 259 of 369
+# requests, so most of its surface was never scanned signed in. The signed-in runs now ask ZAP for
+# one spider thread, a wait between spider requests and one slow AJAX browser (zap_throttle
+# below), and after each signed-in run check_throttle fails this script when more than
+# max_throttled_percent of the requests the proxy saw were answered 429. A scan that was throttled
+# cannot pass silently.
 # Reports go to $RUNNER_TEMP/dast. ZAP exit codes: 0 pass, 1 a FAIL rule, 2 only WARN rules,
 # 3 any other failure. A WARN is printed as a workflow warning and triaged in the validation
 # report; a FAIL or a ZAP error fails this script (after all three runs are done).
@@ -50,6 +58,14 @@ chmod 0777 "$dast" # the scanner runs as another user and writes its reports her
 # session belongs to. A Java regular expression on the whole URL, with no space in it.
 excluded_routes='.*/(logout|account/(password|mfa/.*|sessions/.*)|manage/users/[0-9]+/(role|disable|enable|reset-password|reset-mfa|unlock|anonymise)).*'
 export DAST_EXCLUDES="-config globalexcludeurl.url_list.url(0).description=dast-state-changing -config globalexcludeurl.url_list.url(0).enabled=true -config globalexcludeurl.url_list.url(0).regex=$excluded_routes"
+
+# ZAP options that slow a signed-in run (a -config pair each). The spider thread count and the wait
+# between its requests, and one AJAX browser that waits between events. Option names that this ZAP
+# does not know are ignored by ZAP, so the guard (check_throttle) is what proves the effect.
+zap_throttle="-config spider.thread=1 -config spider.threadCount=1 -config spider.requestWaitTime=400 -config ajaxSpider.numberOfBrowsers=1 -config ajaxSpider.eventWait=1500 -config ajaxSpider.reloadWait=1500"
+export DAST_THROTTLE="$zap_throttle"
+# A signed-in run fails when more than this share of its requests got 429 (SEC-045).
+max_throttled_percent=3
 
 # A truststore with the CI root alone, for the JVM of ZAP. Its password is generated and unused by
 # the scanner (a trust store can be read without it).
@@ -85,7 +101,28 @@ scrub_file() {
 # filters of the Caddyfile). Needs the same environment as the stack steps of the workflow.
 proxy_access_log() {
     (cd "$root" && docker compose --file compose.yaml --file .github/stack/compose.ci.yaml \
-        exec -T proxy sh -c 'cat /var/log/caddy/access.log*')
+        exec -T proxy sh -c "$(cat "$root/.github/scripts/proxy_access_log.sh")")
+}
+
+# check_throttle NAME: the share of 429 among the requests of a signed-in run (NAME-requests.txt).
+# The list holds the rolled and compressed log files too (Caddy rolls the log at 1 MiB into
+# access-<time>.log.gz, which the old pattern access.log* did not match, so the start of a run
+# could be missing from the list). An empty list fails as well: the run cannot be judged.
+check_throttle() {
+    local total throttled
+    total=$(grep -Ec '^[0-9]{3} ' "$dast/$1-requests.txt" || true)
+    throttled=$(grep -Ec '^429 ' "$dast/$1-requests.txt" || true)
+    printf 'throttle check %s: %s of %s requests answered 429 (limit %s percent)
+'         "$1" "$throttled" "$total" "$max_throttled_percent"
+    if [ "$total" -eq 0 ]; then
+        printf '::error::%s: the proxy log shows no request of the run
+' "$1"
+        failed=1
+    elif [ $((throttled * 100)) -gt $((total * max_throttled_percent)) ]; then
+        printf '::error::%s: %s of %s requests were throttled with 429 (SEC-045); the run did not scan signed in; slow ZAP more
+'             "$1" "$throttled" "$total"
+        failed=1
+    fi
 }
 
 # run_zap NAME TARGET [COOKIE]: one baseline run. The cookie, if any, is replaced into every
@@ -104,12 +141,12 @@ run_zap() {
     set +e
     # The single quotes keep $0, $1 and $DAST_COOKIE for the shell inside the container.
     # shellcheck disable=SC2016
-    docker run --rm --network host --add-host "$TRACKER_PUBLIC_HOST:127.0.0.1" --env JAVA_TOOL_OPTIONS --env DAST_COOKIE --env DAST_EXCLUDES \
+    docker run --rm --network host --add-host "$TRACKER_PUBLIC_HOST:127.0.0.1" --env JAVA_TOOL_OPTIONS --env DAST_COOKIE --env DAST_EXCLUDES --env DAST_THROTTLE \
         --volume "$dast:/zap/wrk:rw" --volume "$trust:/trust:ro" \
         "$zap_image" sh -c '
             if [ -n "$DAST_COOKIE" ]; then
                 zap-baseline.py -t "$0" -r "$1.html" -J "$1.json" -m 3 -j \
-                    -z "$DAST_EXCLUDES -config replacer.full_list(0).description=session -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Cookie -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=$DAST_COOKIE"
+                    -z "$DAST_EXCLUDES $DAST_THROTTLE -config replacer.full_list(0).description=session -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Cookie -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=$DAST_COOKIE"
             else
                 zap-baseline.py -t "$0" -r "$1.html" -J "$1.json" -m 3
             fi' "$target" "$name" 2>&1 | scrub "$value" | tee "$dast/$name.txt"
@@ -122,6 +159,7 @@ run_zap() {
     # What the proxy saw during this run: method, path and status of each request.
     proxy_access_log | python3 "$root/.github/scripts/dast_requests.py" "$began" >"$dast/$name-requests.txt" || true
     tail -n 12 "$dast/$name-requests.txt" || true
+    if [ -n "$cookie" ]; then check_throttle "$name"; fi
     case "$code" in
     0) printf 'ZAP %s: pass\n' "$name" ;;
     2) printf '::warning::ZAP %s: WARN rules fired; triage them in the validation report\n' "$name" ;;

@@ -144,7 +144,7 @@ SEC-059,security,Only the listed personal fields are stored,MOD-004;MOD-005;DAT-
 SEC-060,security,Anonymisation replaces names with a placeholder deletes credential data and keeps role and disabled state,MOD-010;API-030;DAT-001;DAT-002,THR-029;THR-044,TC-164,pass
 SEC-061,security,Anonymisation request and action written to the audit log by internal ID,MOD-009;MOD-010;API-030;DAT-007,THR-029,TC-163,pass
 SEC-062,security,Items and attachments are never deleted automatically,MOD-007;MOD-013;API-040;DAT-004;DAT-005;DAT-006,THR-057,TC-150;TC-246,pass
-SEC-063,security,No known high or critical vulnerability in dependencies and base image at release,MOD-015;API-045,THR-030;THR-046;THR-054;THR-068;THR-072,TC-193,fail
+SEC-063,security,No known high or critical vulnerability in dependencies and base image at release,MOD-015;API-045,THR-030;THR-046;THR-054;THR-068;THR-072,TC-193,accepted-risk
 SEC-064,security,Last Admin MFA reset only by operator command in the container with no web path and audit-logged,MOD-011;API-034;DAT-007,THR-032;THR-041,TC-032,pass
 SEC-065,security,Every account re-enable is audit-logged,MOD-005;MOD-009;API-026;DAT-007,THR-033,TC-051,pass
 SEC-066,security,Backups kept for 30 days (proposed to confirm at G1) and older ones removed,MOD-012;API-042,THR-038;THR-057;THR-069,TC-175,pass
@@ -154,7 +154,7 @@ SEC-069,security,Audit retention job runs under an identity the app cannot use,M
 SEC-070,security,Wrong TOTP or recovery codes count toward lockout and per-address throttle,MOD-004;API-004;DAT-001;DAT-002;DAT-009;DAT-010;DAT-011,THR-006,TC-028;TC-219,pass
 SEC-071,security,Access logs with client addresses kept at most 30 days,MOD-013;MOD-014;API-041,THR-027,TC-196,pass
 SEC-072,security,Image decoding limited by pixels frames and time,MOD-008;API-044,THR-017;THR-054,TC-141;TC-221;TC-222;TC-317;TC-318;TC-330,pass
-SEC-073,security,Authenticated responses carry Cache-Control no-store,MOD-001,THR-007;THR-034,TC-091;TC-250,pass
+SEC-073,security,Authenticated responses carry Cache-Control no-store,MOD-001,THR-007;THR-034,TC-091;TC-250,fail
 SEC-074,security,Request fields not on the endpoint allowlist are ignored and never stored,MOD-005;MOD-006,THR-010,TC-083,pass
 SEC-075,security,Login does equal hashing work for unknown locked and disabled accounts,MOD-004;API-003,THR-002,TC-015,pass
 SEC-076,security,A session token is invalid after logout,MOD-003;API-005;DAT-008;UC-007;SCR-005,THR-008,TC-004,pass

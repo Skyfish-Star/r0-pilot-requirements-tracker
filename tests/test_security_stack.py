@@ -555,6 +555,13 @@ def png_with_text(text: str) -> bytes:
     return output.getvalue()
 
 
+# The shell text that reads the active and the rolled (and gzipped) access log files; the DAST
+# script uses the same file.
+ACCESS_LOG_SCRIPT = (
+    Path(__file__).resolve().parents[1] / ".github" / "scripts" / "proxy_access_log.sh"
+)
+
+
 def access_addresses(access: bytes) -> list[str]:
     """Every ``remote_ip`` and ``client_ip`` value of the JSON lines of the proxy's access log."""
     found: list[str] = []
@@ -640,7 +647,7 @@ def test_no_secret_or_personal_value_is_in_any_log() -> None:
         "proxy",
         "sh",
         "-c",
-        "cat /var/log/caddy/access.log*",
+        ACCESS_LOG_SCRIPT.read_text(encoding="utf-8"),
         check=False,
         binary=True,
     ).stdout
