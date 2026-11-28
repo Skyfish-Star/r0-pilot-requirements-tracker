@@ -66,6 +66,23 @@ chmod 0777 "$dast" # the scanner runs as another user and writes its reports her
 excluded_routes='.*/(logout|account/(password|mfa/.*|sessions/.*)|manage/users/[0-9]+/(role|disable|enable|reset-password|reset-mfa|unlock|anonymise)).*'
 export DAST_EXCLUDES="-config globalexcludeurl.url_list.url(0).description=dast-state-changing -config globalexcludeurl.url_list.url(0).enabled=true -config globalexcludeurl.url_list.url(0).regex=$excluded_routes"
 
+# ZAP options of the signed-in runs (SEC-045, ST-001). The names are read from the source of the
+# add-ons of ZAP 2.17.0, the version of the pinned image (the ZAP report says "@version": "2.17.0"):
+#   zap-extensions addOns/network .../ratelimit/RateLimitOptions.java: the keys network.ratelimit.rules
+#     .rule(N).{description,enabled,matchStr,regex,reqsPerSec,groupBy}; matchStr is compared with the
+#     host name only, regex defaults to true (so it is set to false), groupBy is RULE or HOST, and
+#     RateLimitRule.appliesToInitiator returns true, so the rule slows every component (the spider,
+#     the passive scan's fetches). The first guess (network.rateLimit.*, matchString,
+#     requestsPerSecond) had other names and did nothing (run 46138961002).
+#   zap-extensions addOns/spider .../SpiderParam.java: spider.thread (at least 1) and
+#     spider.postform; the old spider.requestwait is removed in this version, so the spider has no
+#     delay option, and the rate limit rule is the only throttle. postform false stops the spider
+#     from submitting POST forms (the 409, 400 and 302 answers of the Admin run were its POSTs of
+#     priority, status, assignee, move and attachments), which ST-001 keeps out of a signed-in run.
+# 3 requests a second to the host is at most 180 a minute, a margin of 120 under the 300 of SEC-045.
+zap_throttle="-config network.ratelimit.rules.rule(0).description=dast-sec-045 -config network.ratelimit.rules.rule(0).enabled=true -config network.ratelimit.rules.rule(0).regex=false -config network.ratelimit.rules.rule(0).matchStr=$TRACKER_PUBLIC_HOST -config network.ratelimit.rules.rule(0).reqsPerSec=3 -config network.ratelimit.rules.rule(0).groupBy=HOST -config spider.thread=1 -config spider.postform=false"
+export DAST_THROTTLE="$zap_throttle"
+
 # A signed-in run fails when more than this share of its requests got 429 (SEC-045).
 max_throttled_percent=3
 
@@ -88,6 +105,7 @@ export JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStore=/trust/ca.p12 -Djavax.net.s
 
 docker pull --quiet "$zap_image" >/dev/null
 printf 'ZAP image: %s\n' "$zap_image"
+docker run --rm "$zap_image" zap.sh -version 2>&1 | tail -n 1 || true
 
 failed=0
 
@@ -114,15 +132,14 @@ check_throttle() {
     local total throttled
     total=$(grep -Ec '^[0-9]{3} ' "$dast/$1-requests.txt" || true)
     throttled=$(grep -Ec '^429 ' "$dast/$1-requests.txt" || true)
-    printf 'throttle check %s: %s of %s requests answered 429 (limit %s percent)
-'         "$1" "$throttled" "$total" "$max_throttled_percent"
+    printf 'throttle check %s: %s of %s requests answered 429 (limit %s percent)\n' \
+        "$1" "$throttled" "$total" "$max_throttled_percent"
     if [ "$total" -eq 0 ]; then
-        printf '::error::%s: the proxy log shows no request of the run
-' "$1"
+        printf '::error::%s: the proxy log shows no request of the run\n' "$1"
         failed=1
     elif [ $((throttled * 100)) -gt $((total * max_throttled_percent)) ]; then
-        printf '::error::%s: %s of %s requests were throttled with 429 (SEC-045); the run did not scan signed in; slow ZAP more
-'             "$1" "$throttled" "$total"
+        printf '::error::%s: %s of %s requests were throttled with 429 (SEC-045); the run did not scan signed in; slow ZAP more\n' \
+            "$1" "$throttled" "$total"
         failed=1
     fi
 }
@@ -143,12 +160,12 @@ run_zap() {
     set +e
     # The single quotes keep $0, $1 and $DAST_COOKIE for the shell inside the container.
     # shellcheck disable=SC2016
-    docker run --rm --network host --add-host "$TRACKER_PUBLIC_HOST:127.0.0.1" --env JAVA_TOOL_OPTIONS --env DAST_COOKIE --env DAST_EXCLUDES \
+    docker run --rm --network host --add-host "$TRACKER_PUBLIC_HOST:127.0.0.1" --env JAVA_TOOL_OPTIONS --env DAST_COOKIE --env DAST_EXCLUDES --env DAST_THROTTLE \
         --volume "$dast:/zap/wrk:rw" --volume "$trust:/trust:ro" \
         "$zap_image" sh -c '
             if [ -n "$DAST_COOKIE" ]; then
                 zap-baseline.py -t "$0" -r "$1.html" -J "$1.json" -m 3 \
-                    -z "$DAST_EXCLUDES -config replacer.full_list(0).description=session -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Cookie -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=$DAST_COOKIE"
+                    -z "$DAST_EXCLUDES $DAST_THROTTLE -config replacer.full_list(0).description=session -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Cookie -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=$DAST_COOKIE"
             else
                 zap-baseline.py -t "$0" -r "$1.html" -J "$1.json" -m 3
             fi' "$target" "$name" 2>&1 | scrub "$value" | tee "$dast/$name.txt"
