@@ -1,6 +1,6 @@
 # Check: stack_fresh
 # Command: pytest tests/test_security_stack.py -m stack -k fresh_stack (system tests on the fresh stack)
-# Where: GitHub Actions CI (CD-01), run 46148741802 on commit 54658da, job 'stack', 2026-11-28
+# Where: GitHub Actions CI (CD-01), run 46151211951 on commit 6384788, job 'stack', 2026-11-28
 # Result of the run: success
 # Source: the job log from the API, timestamps and colour codes removed; nothing else changed
 
@@ -37,4 +37,4 @@ collected 24 items / 23 deselected / 1 selected
 
 tests/test_security_stack.py .                                           [100%]
 
-======================= 1 passed, 23 deselected in 2.55s =======================
+======================= 1 passed, 23 deselected in 2.12s =======================

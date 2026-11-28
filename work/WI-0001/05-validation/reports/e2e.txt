@@ -1,6 +1,6 @@
 # Check: e2e
 # Command: pytest tests/e2e -m e2e --browser chromium --browser firefox --base-url https://$TRACKER_PUBLIC_HOST:8443 (profile e2e)
-# Where: GitHub Actions CI (CD-01), run 46148741802 on commit 54658da, job 'stack', 2026-11-28
+# Where: GitHub Actions CI (CD-01), run 46151211951 on commit 6384788, job 'stack', 2026-11-28
 # Result of the run: success
 # Source: the job log from the API, timestamps and colour codes removed; nothing else changed
 
@@ -44,4 +44,4 @@ tests/e2e/test_e2e_a11y.py .                                             [ 53%]
 tests/e2e/test_e2e_journeys.py .                                         [ 56%]
 tests/e2e/test_e2e_ui.py ..............                                  [100%]
 
-======================== 32 passed in 144.29s (0:02:24) ========================
+======================== 32 passed in 128.56s (0:02:08) ========================

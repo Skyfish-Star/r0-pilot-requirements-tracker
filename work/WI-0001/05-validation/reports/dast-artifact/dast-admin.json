@@ -1,8 +1,8 @@
 {
 	"@programName": "ZAP",
 	"@version": "2.17.0",
-	"@generated": "Sat, 28 Nov 2026 13:39:03",
-	"created": "2026-11-28T13:39:03.858395936Z",
+	"@generated": "Sat, 28 Nov 2026 14:06:15",
+	"created": "2026-11-28T14:06:15.372391142Z",
 	"insights":[
 		{
 			"level": "Low",
@@ -10,15 +10,7 @@
 			"site": "",
 			"key": "insight.log.error",
 			"description": "ZAP errors logged - see the zap.log file for details",
-			"statistic": "332"
-		},
-		{
-			"level": "Low",
-			"reason": "Warning",
-			"site": "",
-			"key": "insight.log.warn",
-			"description": "ZAP warnings logged - see the zap.log file for details",
-			"statistic": "2"
+			"statistic": "233"
 		},
 		{
 			"level": "Info",
@@ -26,7 +18,7 @@
 			"site": "",
 			"key": "insight.network.failure",
 			"description": "Percentage of network failures",
-			"statistic": "37"
+			"statistic": "48"
 		},
 		{
 			"level": "Info",
@@ -34,7 +26,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.code.2xx",
 			"description": "Percentage of responses with status code 2xx",
-			"statistic": "29"
+			"statistic": "84"
 		},
 		{
 			"level": "Info",
@@ -42,7 +34,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.code.3xx",
 			"description": "Percentage of responses with status code 3xx",
-			"statistic": "12"
+			"statistic": "14"
 		},
 		{
 			"level": "Info",
@@ -50,7 +42,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.code.4xx",
 			"description": "Percentage of responses with status code 4xx",
-			"statistic": "57"
+			"statistic": "1"
 		},
 		{
 			"level": "Info",
@@ -58,7 +50,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.ctype.image/png",
 			"description": "Percentage of endpoints with content type image/png",
-			"statistic": "1"
+			"statistic": "4"
 		},
 		{
 			"level": "Info",
@@ -74,7 +66,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.ctype.text/html",
 			"description": "Percentage of endpoints with content type text/html",
-			"statistic": "97"
+			"statistic": "94"
 		},
 		{
 			"level": "Info",
@@ -90,7 +82,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.method.GET",
 			"description": "Percentage of endpoints with method GET",
-			"statistic": "58"
+			"statistic": "83"
 		},
 		{
 			"level": "Info",
@@ -98,7 +90,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.method.POST",
 			"description": "Percentage of endpoints with method POST",
-			"statistic": "41"
+			"statistic": "16"
 		},
 		{
 			"level": "Info",
@@ -106,7 +98,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.total",
 			"description": "Count of total endpoints",
-			"statistic": "521"
+			"statistic": "237"
 		},
 		{
 			"level": "Info",
@@ -135,7 +127,7 @@
 					"desc": "<p>A private IP (such as 10.x.x.x, 172.x.x.x, 192.168.x.x) or an Amazon EC2 private hostname (for example, ip-10-0-56-78) has been found in the HTTP response body. This information might be helpful for further attacks targeting internal systems.</p>",
 					"instances":[ 
 						{
-							"id": "17",
+							"id": "16",
 							"uri": "https://tracker.localhost:8443/manage/audit",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/audit",
 							"method": "GET",
@@ -145,8 +137,8 @@
 							"otherinfo": "10.231.10.1\n"
 						},
 						{
-							"id": "100",
-							"uri": "https://tracker.localhost:8443/manage/audit?page=3",
+							"id": "30",
+							"uri": "https://tracker.localhost:8443/manage/audit?page=2",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/audit (page)",
 							"method": "GET",
 							"param": "",
@@ -162,7 +154,7 @@
 					"reference": "<p>https://datatracker.ietf.org/doc/html/rfc1918</p>",
 					"cweid": "497",
 					"wascid": "13",
-					"sourceid": "200"
+					"sourceid": "126"
 				},
 				{
 					"pluginid": "10027",
@@ -175,7 +167,7 @@
 					"desc": "<p>The response appears to contain suspicious comments which may help an attacker.</p>",
 					"instances":[ 
 						{
-							"id": "28",
+							"id": "29",
 							"uri": "https://tracker.localhost:8443/static/js/app.js",
 							"nodeName": "https:\/\/tracker.localhost:8443\/static\/js\/app.js",
 							"method": "GET",
@@ -185,7 +177,7 @@
 							"otherinfo": "The following pattern was used: \\bFROM\\b and was detected in likely comment: \"// and its position is worked out from the settled rows. Pointer only: the handle is a button,\", see evidence field for the suspicious comment/snippet."
 						},
 						{
-							"id": "27",
+							"id": "28",
 							"uri": "https://tracker.localhost:8443/static/js/app.js",
 							"nodeName": "https:\/\/tracker.localhost:8443\/static\/js\/app.js",
 							"method": "GET",
@@ -202,7 +194,7 @@
 					"reference": "",
 					"cweid": "615",
 					"wascid": "13",
-					"sourceid": "485"
+					"sourceid": "258"
 				},
 				{
 					"pluginid": "10015",
@@ -225,7 +217,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "10",
+							"id": "8",
 							"uri": "https://tracker.localhost:8443/items/",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/",
 							"method": "GET",
@@ -295,7 +287,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "12",
+							"id": "11",
 							"uri": "https://tracker.localhost:8443/items/",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/",
 							"method": "GET",
@@ -305,7 +297,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "21",
+							"id": "19",
 							"uri": "https://tracker.localhost:8443/items/new",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/new",
 							"method": "GET",
@@ -325,7 +317,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "19",
+							"id": "21",
 							"uri": "https://tracker.localhost:8443/manage/audit",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/audit",
 							"method": "GET",
@@ -335,7 +327,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "16",
+							"id": "17",
 							"uri": "https://tracker.localhost:8443/manage/status",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/status",
 							"method": "GET",
@@ -345,7 +337,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "14",
+							"id": "12",
 							"uri": "https://tracker.localhost:8443/manage/users",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/users",
 							"method": "GET",
@@ -405,7 +397,7 @@
 					"desc": "<p>This check looks at user-supplied input in query string parameters and POST data to identify where certain HTML attribute values might be controlled. This provides hot-spot detection for XSS (cross-site scripting) that will require further review by a security analyst to determine exploitability.</p>",
 					"instances":[ 
 						{
-							"id": "25",
+							"id": "26",
 							"uri": "https://tracker.localhost:8443/items/?status=New&type=requirement",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/ (status,type)",
 							"method": "GET",
@@ -415,7 +407,7 @@
 							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttps://tracker.localhost:8443/items/?status=New&type=requirement\n\nappears to include user input in:\na(n) [option] tag [value] attribute\n\nThe user input found was:\nstatus=New\n\nThe user-controlled value was:\nnew"
 						},
 						{
-							"id": "26",
+							"id": "27",
 							"uri": "https://tracker.localhost:8443/items/?status=New&type=requirement",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/ (status,type)",
 							"method": "GET",
@@ -425,7 +417,7 @@
 							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttps://tracker.localhost:8443/items/?status=New&type=requirement\n\nappears to include user input in:\na(n) [option] tag [value] attribute\n\nThe user input found was:\ntype=requirement\n\nThe user-controlled value was:\nrequirement"
 						},
 						{
-							"id": "33",
+							"id": "35",
 							"uri": "https://tracker.localhost:8443/manage/audit?action=login_success&from=2026-11-28&to=2026-11-28",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/audit (action,from,to)",
 							"method": "GET",
@@ -435,7 +427,7 @@
 							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttps://tracker.localhost:8443/manage/audit?action=login_success&from=2026-11-28&to=2026-11-28\n\nappears to include user input in:\na(n) [option] tag [value] attribute\n\nThe user input found was:\naction=login_success\n\nThe user-controlled value was:\nlogin_success"
 						},
 						{
-							"id": "29",
+							"id": "31",
 							"uri": "https://tracker.localhost:8443/manage/audit?action=login_success&from=2026-11-28&to=2026-11-28",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/audit (action,from,to)",
 							"method": "GET",
@@ -445,7 +437,7 @@
 							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttps://tracker.localhost:8443/manage/audit?action=login_success&from=2026-11-28&to=2026-11-28\n\nappears to include user input in:\na(n) [input] tag [value] attribute\n\nThe user input found was:\nfrom=2026-11-28\n\nThe user-controlled value was:\n2026-11-28"
 						},
 						{
-							"id": "30",
+							"id": "32",
 							"uri": "https://tracker.localhost:8443/manage/audit?action=login_success&from=2026-11-28&to=2026-11-28",
 							"nodeName": "https:\/\/tracker.localhost:8443\/manage\/audit (action,from,to)",
 							"method": "GET",
@@ -462,7 +454,7 @@
 					"reference": "<p>https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html</p>",
 					"cweid": "20",
 					"wascid": "20",
-					"sourceid": "484"
+					"sourceid": "257"
 				}
 			]
 		}

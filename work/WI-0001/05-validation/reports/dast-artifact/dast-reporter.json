@@ -1,8 +1,8 @@
 {
 	"@programName": "ZAP",
 	"@version": "2.17.0",
-	"@generated": "Sat, 28 Nov 2026 13:33:15",
-	"created": "2026-11-28T13:33:15.839515789Z",
+	"@generated": "Sat, 28 Nov 2026 14:03:25",
+	"created": "2026-11-28T14:03:25.528885310Z",
 	"insights":[
 		{
 			"level": "Low",
@@ -10,15 +10,7 @@
 			"site": "",
 			"key": "insight.log.error",
 			"description": "ZAP errors logged - see the zap.log file for details",
-			"statistic": "43"
-		},
-		{
-			"level": "Low",
-			"reason": "Warning",
-			"site": "",
-			"key": "insight.log.warn",
-			"description": "ZAP warnings logged - see the zap.log file for details",
-			"statistic": "1"
+			"statistic": "50"
 		},
 		{
 			"level": "Info",
@@ -26,7 +18,7 @@
 			"site": "",
 			"key": "insight.network.failure",
 			"description": "Percentage of network failures",
-			"statistic": "39"
+			"statistic": "43"
 		},
 		{
 			"level": "Info",
@@ -34,7 +26,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.code.2xx",
 			"description": "Percentage of responses with status code 2xx",
-			"statistic": "88"
+			"statistic": "90"
 		},
 		{
 			"level": "Info",
@@ -50,7 +42,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.code.4xx",
 			"description": "Percentage of responses with status code 4xx",
-			"statistic": "7"
+			"statistic": "4"
 		},
 		{
 			"level": "Info",
@@ -74,7 +66,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.ctype.text/html",
 			"description": "Percentage of endpoints with content type text/html",
-			"statistic": "78"
+			"statistic": "77"
 		},
 		{
 			"level": "Info",
@@ -90,7 +82,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.method.GET",
 			"description": "Percentage of endpoints with method GET",
-			"statistic": "95"
+			"statistic": "96"
 		},
 		{
 			"level": "Info",
@@ -98,7 +90,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.method.POST",
 			"description": "Percentage of endpoints with method POST",
-			"statistic": "4"
+			"statistic": "3"
 		},
 		{
 			"level": "Info",
@@ -106,7 +98,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.total",
 			"description": "Count of total endpoints",
-			"statistic": "65"
+			"statistic": "63"
 		}
 	],
 	"site":[ 
@@ -197,7 +189,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "9",
+							"id": "8",
 							"uri": "https://tracker.localhost:8443/items/6/",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/6\/",
 							"method": "GET",
@@ -237,7 +229,7 @@
 					"desc": "<p>The given response has been identified as containing a session management token. The 'Other Info' field contains a set of header tokens that can be used in the Header Based Session Management Method. If the request is in a context which has a Session Management Method set to \"Auto-Detect\" then this rule will change the session management to use the tokens identified.</p>",
 					"instances":[ 
 						{
-							"id": "4",
+							"id": "3",
 							"uri": "https://tracker.localhost:8443/",
 							"nodeName": "https:\/\/tracker.localhost:8443\/",
 							"method": "GET",
@@ -277,7 +269,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "20",
+							"id": "21",
 							"uri": "https://tracker.localhost:8443/items/22/",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/22\/",
 							"method": "GET",
@@ -307,7 +299,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "12",
+							"id": "13",
 							"uri": "https://tracker.localhost:8443/items/new",
 							"nodeName": "https:\/\/tracker.localhost:8443\/items\/new",
 							"method": "GET",
@@ -317,7 +309,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "7",
+							"id": "6",
 							"uri": "https://tracker.localhost:8443/robots.txt",
 							"nodeName": "https:\/\/tracker.localhost:8443\/robots.txt",
 							"method": "GET",
@@ -327,7 +319,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "6",
+							"id": "9",
 							"uri": "https://tracker.localhost:8443/sitemap.xml",
 							"nodeName": "https:\/\/tracker.localhost:8443\/sitemap.xml",
 							"method": "GET",

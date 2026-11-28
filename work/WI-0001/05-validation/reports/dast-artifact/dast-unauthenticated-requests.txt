@@ -1,14 +1,14 @@
-302 GET / t=13:31:42
-200 GET /login t=13:31:42
-302 GET / t=13:31:42
-404 GET /robots.txt t=13:31:42
-404 GET /sitemap.xml t=13:31:42
-200 GET /login t=13:31:42
-200 GET /static/css/app.css t=13:31:42
-200 GET /static/css/bootstrap.min.css t=13:31:42
-200 GET /static/js/htmx.min.js t=13:31:42
-200 GET /static/js/app.js t=13:31:42
-200 POST /login t=13:31:43
+302 GET / t=14:01:59
+200 GET /login t=14:01:59
+404 GET /robots.txt t=14:01:59
+302 GET / t=14:01:59
+404 GET /sitemap.xml t=14:01:59
+200 GET /static/css/app.css t=14:01:59
+200 GET /login t=14:01:59
+200 GET /static/css/bootstrap.min.css t=14:01:59
+200 GET /static/js/htmx.min.js t=14:01:59
+200 GET /static/js/app.js t=14:01:59
+200 POST /login t=14:01:59
 requests: 11 by status: {200: 7, 302: 2, 404: 2}
 most requests in one clock minute: 11 (the app allows 300 a session, SEC-045)
 GET requests answered 302: 2
