@@ -159,7 +159,7 @@ CMD ["python", "-m", "imgworker", "serve"]
 # ---------------------------------------------------------------------------------------------
 # backup: the MariaDB image of the same series as the server, so mariadb-dump matches the
 # server (ADR-009). Python 3 runs the job; age and minisign come from the fetch stage.
-FROM mariadb:11.4.13@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b AS backup
+FROM mariadb:11.4.14@sha256:3142de550b6cd60c30636e2b260eb2f923fe10a5675e88dc86a8ea09eacda8c5 AS backup
 # hadolint ignore=DL3008
 RUN apt-get update \
     && apt-get install -y --no-install-recommends python3 \

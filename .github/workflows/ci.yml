@@ -199,7 +199,7 @@ jobs:
       - name: Pull the upstream images by digest
         run: |
           set -euo pipefail
-          docker pull mariadb:11.4.13@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b
+          docker pull mariadb:11.4.14@sha256:3142de550b6cd60c30636e2b260eb2f923fe10a5675e88dc86a8ea09eacda8c5
           docker pull caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
 
       - name: Build the three images
@@ -307,7 +307,7 @@ jobs:
           for image in "tracker-app:$TRACKER_RELEASE" "tracker-imgworker:$TRACKER_RELEASE" "tracker-backup:$TRACKER_RELEASE"; do
             scan "$image" gate
           done
-          for image in mariadb:11.4.13@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b \
+          for image in mariadb:11.4.14@sha256:3142de550b6cd60c30636e2b260eb2f923fe10a5675e88dc86a8ea09eacda8c5 \
             caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b; do
             scan "$image" report
           done
@@ -324,7 +324,7 @@ jobs:
             "tracker-app:$TRACKER_RELEASE"
             "tracker-imgworker:$TRACKER_RELEASE"
             "tracker-backup:$TRACKER_RELEASE"
-            mariadb:11.4.13@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b
+            mariadb:11.4.14@sha256:3142de550b6cd60c30636e2b260eb2f923fe10a5675e88dc86a8ea09eacda8c5
             caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
           )
           for image in "${images[@]}"; do
@@ -402,7 +402,7 @@ jobs:
       - name: Pull the upstream images by digest
         run: |
           set -euo pipefail
-          docker pull mariadb:11.4.13@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b
+          docker pull mariadb:11.4.14@sha256:3142de550b6cd60c30636e2b260eb2f923fe10a5675e88dc86a8ea09eacda8c5
           docker pull caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
