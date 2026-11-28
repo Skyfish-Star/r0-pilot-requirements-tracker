@@ -20,19 +20,26 @@
 #
 # The signed-in runs keep their session (ST-001): the spider must not submit the routes that end
 # or change the session it holds (log out, end other sessions, change the password, enrol, and the
-# account actions of the Admin), so ZAP gets a global exclusion for them. The AJAX spider (-j) runs
-# in the two signed-in runs too, because the plain spider cannot follow the hx-get and hx-post of
-# the HTMX pages. After each signed-in run dast_session.py --check opens the role's page with the
+# account actions of the Admin), so ZAP gets a global exclusion for them. The signed-in runs use the
+# plain spider only. They had the AJAX spider (-j) before, and it was dropped (ST-001): in CI runs
+# 46136655750 and 46138961002 the AJAX spider's browser sent more than 430 requests inside one
+# minute (the Admin run: 134 and then 295 requests answered 429, SEC-045, against the 300 a minute
+# the app allows a session; the order of the request list shows the plain spider's 100 GET requests,
+# then about 200 form submissions by the AJAX browser, then the 429 block), no ZAP option slowed it,
+# and it submits state-changing forms (priority, status, assignee, move, attachments), which ST-001
+# keeps out of a signed-in run. Every hx-post of the pages is a form with a plain action, and the
+# one hx-get (the item list filter) is a plain GET form, so the plain spider reaches the same URLs
+# through links and GET forms. After each signed-in run dast_session.py --check opens the role's page with the
 # same cookie: a session that ended during the run fails this script. dast_requests.py writes the
 # requests the proxy saw during each run (method, path, status; no query string, no header) to
 # NAME-requests.txt, so the report can say which URLs were fetched.
 #
 # Throttle (ST-001 follow-up): the app limits a session to 300 requests a minute (SEC-045) and the
 # limit is not raised for the scan. In the first signed-in runs the Admin run got 429 on 259 of 369
-# requests, so most of its surface was never scanned signed in. The signed-in runs now ask ZAP for
-# one spider thread, a wait between spider requests and one slow AJAX browser (zap_throttle
-# below), and after each signed-in run check_throttle fails this script when more than
-# max_throttled_percent of the requests the proxy saw were answered 429. A scan that was throttled
+# requests, so most of its surface was never scanned signed in. Guessed slower ZAP options and a ZAP
+# rate limit rule did not work (run 46138961002: 295 of 688), so the AJAX spider is gone, and
+# after each signed-in run check_throttle fails this script when more than max_throttled_percent
+# of the requests the proxy saw were answered 429. A scan that was throttled
 # cannot pass silently.
 # Reports go to $RUNNER_TEMP/dast. ZAP exit codes: 0 pass, 1 a FAIL rule, 2 only WARN rules,
 # 3 any other failure. A WARN is printed as a workflow warning and triaged in the validation
@@ -59,20 +66,6 @@ chmod 0777 "$dast" # the scanner runs as another user and writes its reports her
 excluded_routes='.*/(logout|account/(password|mfa/.*|sessions/.*)|manage/users/[0-9]+/(role|disable|enable|reset-password|reset-mfa|unlock|anonymise)).*'
 export DAST_EXCLUDES="-config globalexcludeurl.url_list.url(0).description=dast-state-changing -config globalexcludeurl.url_list.url(0).enabled=true -config globalexcludeurl.url_list.url(0).regex=$excluded_routes"
 
-# ZAP options that slow a signed-in run (a -config pair each). Run 46136655750 on 11bc8f9 showed that
-# slowing the spiders alone was not enough: the Admin run still made 735 requests, 134 of them
-# answered 429. In that run's list the first 100 requests are the plain spider (GET only), the next
-# 200 are the AJAX spider submitting the forms (POST /items/N/priority, status, assignee, move),
-# and requests 301 to 450 (134 of them 429) follow with no pause: the 300 requests of one
-# minute were used up at once, so the AJAX browser sent more than 430 requests in one minute and
-# ignored its event wait. The list has no time stamps; the order and the 429 block are the
-# evidence. So the rate is now limited inside ZAP for every component that sends requests (spiders,
-# the AJAX browser through the ZAP proxy, the passive scan's fetches): the rate limit rule of the
-# network add-on, 2 requests a second to the target host (120 a minute, a margin of 2.5 under the
-# 300 of SEC-045), as well as the spider options of the first attempt. Option names that this ZAP
-# does not know are ignored by ZAP, so the guard (check_throttle) is what proves the effect.
-zap_throttle="-config network.rateLimit.rules.rule(0).description=dast-sec-045 -config network.rateLimit.rules.rule(0).enabled=true -config network.rateLimit.rules.rule(0).matchString=$TRACKER_PUBLIC_HOST -config network.rateLimit.rules.rule(0).requestsPerSecond=2 -config network.rateLimit.rules.rule(0).groupBy=host -config spider.thread=1 -config spider.threadCount=1 -config spider.requestWaitTime=400 -config ajaxSpider.numberOfBrowsers=1 -config ajaxSpider.eventWait=1500 -config ajaxSpider.reloadWait=1500"
-export DAST_THROTTLE="$zap_throttle"
 # A signed-in run fails when more than this share of its requests got 429 (SEC-045).
 max_throttled_percent=3
 
@@ -136,7 +129,7 @@ check_throttle() {
 
 # run_zap NAME TARGET [COOKIE]: one baseline run. The cookie, if any, is replaced into every
 # request as the Cookie header through the ZAP replacer; it stays in the DAST_COOKIE variable.
-# With a cookie the run also has the global exclusions and the AJAX spider (ST-001).
+# With a cookie the run also has the global exclusions (ST-001).
 run_zap() {
     local name=$1 target=$2 cookie=${3:-} code=0 value="" began
     if [ -n "$cookie" ]; then
@@ -150,12 +143,12 @@ run_zap() {
     set +e
     # The single quotes keep $0, $1 and $DAST_COOKIE for the shell inside the container.
     # shellcheck disable=SC2016
-    docker run --rm --network host --add-host "$TRACKER_PUBLIC_HOST:127.0.0.1" --env JAVA_TOOL_OPTIONS --env DAST_COOKIE --env DAST_EXCLUDES --env DAST_THROTTLE \
+    docker run --rm --network host --add-host "$TRACKER_PUBLIC_HOST:127.0.0.1" --env JAVA_TOOL_OPTIONS --env DAST_COOKIE --env DAST_EXCLUDES \
         --volume "$dast:/zap/wrk:rw" --volume "$trust:/trust:ro" \
         "$zap_image" sh -c '
             if [ -n "$DAST_COOKIE" ]; then
-                zap-baseline.py -t "$0" -r "$1.html" -J "$1.json" -m 3 -j \
-                    -z "$DAST_EXCLUDES $DAST_THROTTLE -config replacer.full_list(0).description=session -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Cookie -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=$DAST_COOKIE"
+                zap-baseline.py -t "$0" -r "$1.html" -J "$1.json" -m 3 \
+                    -z "$DAST_EXCLUDES -config replacer.full_list(0).description=session -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Cookie -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=$DAST_COOKIE"
             else
                 zap-baseline.py -t "$0" -r "$1.html" -J "$1.json" -m 3
             fi' "$target" "$name" 2>&1 | scrub "$value" | tee "$dast/$name.txt"
