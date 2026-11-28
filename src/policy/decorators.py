@@ -12,6 +12,7 @@ from collections.abc import Callable
 from typing import Any, Final
 from urllib.parse import urlencode, urlsplit
 
+from django.conf import settings
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 
@@ -38,13 +39,30 @@ def _page_the_user_was_on(request: HttpRequest) -> str:
     return safe_next(candidate)
 
 
+def session_has_ended(request: HttpRequest) -> bool:
+    """True when the browser sent a session cookie but no live session exists for it (VD-17).
+
+    A request without the cookie (a first visit) is never "ended". Reading ``get`` only loads the
+    session: it creates no session and sets no cookie. After a miss, or a ``flush()`` earlier in
+    the same request, ``session_key`` is None while the cookie was sent. A live anonymous session
+    (the login page's CSRF session) keeps its key and so is not "ended".
+    """
+    if settings.SESSION_COOKIE_NAME not in request.COOKIES:
+        return False
+    session = getattr(request, "session", None)
+    if session is None:
+        return True
+    session.get("uid")  # make sure a lazy session has been loaded (a miss clears the key)
+    return session.session_key is None
+
+
 def login_redirect(request: HttpRequest) -> HttpResponse:
     """302 to the login page, or 401 with ``HX-Redirect`` for an HTMX request (REQ-057)."""
-    query = {"reason": "session_expired"}
+    query: dict[str, str] = {"reason": "session_expired"} if session_has_ended(request) else {}
     target = _page_the_user_was_on(request)
     if target != "/":
         query = {"next": target, **query}
-    location = f"{LOGIN_PATH}?{urlencode(query)}"
+    location = f"{LOGIN_PATH}?{urlencode(query)}" if query else LOGIN_PATH
     if is_htmx(request):
         response = HttpResponse(status=401)
         response["HX-Redirect"] = location

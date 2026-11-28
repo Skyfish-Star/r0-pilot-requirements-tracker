@@ -10,7 +10,8 @@ value is generated. ``urls_accounts`` is the real URL configuration plus one tes
 from __future__ import annotations
 
 import re
-from datetime import UTC, datetime
+import time
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
@@ -50,6 +51,7 @@ from items_support import (
 )
 from privacy.service import anonymise
 from sessions_app.models import Session
+from sessions_app.store import SessionStore
 from tracker.errors import conflict_messages
 from tracker.messages import fill
 
@@ -826,7 +828,9 @@ def test_a_login_post_without_a_csrf_token_still_gets_403_not_a_redirect() -> No
 def test_next_after_an_expired_session_only_comes_through_safe_next() -> None:
     tri = triager()
     item = make_item(tri, title="next kept")
+    # D-17 / VD-17: the browser sends a session cookie whose row is gone (the expired case)
     client = new_client(raise_request_exception=False, enforce_csrf_checks=True)
+    client.cookies["__Host-sessionid"] = "stale" * 8
     path = f"/items/{item.pk}/edit"
     for source in (
         "https://testserver//evil.example/x",
@@ -838,6 +842,78 @@ def test_next_after_an_expired_session_only_comes_through_safe_next() -> None:
         assert response["Location"] == "/login?reason=session_expired", source
     # an unknown route is never routed, so CSRF does not run and it stays a 404
     assert client.post("/no/such/route", {}).status_code == 404
+
+
+@pytest.mark.tc("TC-069")
+def test_a_first_visit_without_a_session_cookie_is_sent_to_the_login_without_the_reason() -> None:
+    """D-17 / VD-17 (REQ-057): no cookie means no session-expired message, browser and HTMX."""
+    item = make_item(triager(), title="first visit")
+    client = new_client(raise_request_exception=False)
+    browser = client.get("/items/")
+    htmx = client.get(f"/items/{item.pk}/", HTTP_HX_REQUEST="true")
+    assert (browser.status_code, browser["Location"]) == (302, "/login?next=%2Fitems%2F")
+    assert htmx.status_code == 401
+    assert htmx["HX-Redirect"] == f"/login?next=%2Fitems%2F{item.pk}%2F"
+    assert "__Host-sessionid" not in browser.cookies and "__Host-sessionid" not in htmx.cookies
+    assert text("msg.session_expired") not in body_of(new_client().get(browser["Location"]))
+
+
+@pytest.mark.tc("TC-069")
+def test_a_live_anonymous_session_is_sent_to_the_login_without_the_reason() -> None:
+    """D-17 / VD-17: the login page creates a live anonymous session; it is not an expiry."""
+    client = new_client(raise_request_exception=False)
+    assert client.get("/login").status_code == 200
+    assert "__Host-sessionid" in client.cookies
+    response = client.get("/items/")
+    assert (response.status_code, response["Location"]) == (302, "/login?next=%2Fitems%2F")
+    htmx = client.get("/items/", HTTP_HX_REQUEST="true")
+    assert (htmx.status_code, htmx["HX-Redirect"]) == (401, "/login?next=%2Fitems%2F")
+
+
+@pytest.mark.tc("TC-069")
+def test_a_stale_session_cookie_is_sent_to_the_login_with_the_reason() -> None:
+    """D-17 / VD-17: a key with no row, and a row whose expire_date has passed."""
+    tri = triager()
+    expired_key = session_for(tri)
+    Session.objects.filter(session_key=expired_key).update(
+        expire_date=datetime.now(UTC) - timedelta(seconds=1)
+    )
+    for key in ("unknown" * 5, expired_key):
+        client = new_client(raise_request_exception=False)
+        client.cookies["__Host-sessionid"] = key
+        response = client.get("/items/")
+        assert response["Location"] == "/login?next=%2Fitems%2F&reason=session_expired", key
+        htmx = client.get("/items/", HTTP_HX_REQUEST="true")
+        assert htmx["HX-Redirect"] == "/login?next=%2Fitems%2F&reason=session_expired", key
+
+
+@pytest.mark.tc("TC-069")
+def test_a_signed_in_session_past_the_idle_limit_is_sent_to_the_login_with_the_reason() -> None:
+    """D-17 / VD-17: 30 minutes idle (SESSION_COOKIE_AGE) ended the signed-in session."""
+    tri = triager()
+    key = session_for(tri)
+    client = signed_in_client(tri, key=key, raise_request_exception=False)
+    assert client.get("/items/").status_code == 200
+    Session.objects.filter(session_key=key).update(
+        expire_date=datetime.now(UTC) - timedelta(minutes=1)
+    )
+    response = client.get("/items/")
+    assert response["Location"] == "/login?next=%2Fitems%2F&reason=session_expired"
+
+
+@pytest.mark.tc("TC-069")
+def test_a_session_past_the_absolute_timeout_is_sent_to_the_login_with_the_reason() -> None:
+    """D-17 / VD-17: the middleware flushes the session in the same request; the cookie was sent."""
+    tri = triager()
+    key = session_for(tri)
+    stored = Session.objects.get(session_key=key)
+    data = SessionStore().decode(stored.session_data)
+    data["login_at"] = int(time.time()) - 12 * 3600 - 60
+    Session.objects.filter(session_key=key).update(session_data=SessionStore().encode(data))
+    client = signed_in_client(tri, key=key, raise_request_exception=False)
+    response = client.get("/items/")
+    assert response["Location"] == "/login?next=%2Fitems%2F&reason=session_expired"
+    assert not Session.objects.filter(session_key=key).exists()
 
 
 def test_the_edit_form_shows_the_stored_values_and_the_hidden_version() -> None:

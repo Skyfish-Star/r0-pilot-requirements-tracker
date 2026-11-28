@@ -31,6 +31,7 @@ from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 import stack_support as stack
 from tracker.errors import MESSAGES
+from tracker.messages import TEXT
 
 pytestmark = pytest.mark.e2e
 
@@ -538,3 +539,19 @@ def test_the_empty_capture_form_shows_the_error_summary_and_the_field_message(
     assert "Title is required." in summary.inner_text()
     assert page.locator("#err_title").inner_text().strip() == "Title is required."
     assert page.url.endswith("/items/new")
+
+
+# --- D-17 (UAT step 1; REQ-057, TC-069) --------------------------------------------------------
+
+
+@pytest.mark.tc("TC-069")
+def test_a_first_visit_shows_the_login_page_without_the_session_expired_notice(
+    open_page: Any,
+) -> None:
+    """D-17 / VD-17: a fresh browser context (no cookie) opens the start page."""
+    page = open_page(None)
+    page.goto("/")
+    page.wait_for_selector("form[action='/login']")
+    assert page.url.split("?")[0].endswith("/login")
+    assert "session_expired" not in page.url
+    assert TEXT["msg.session_expired"] not in page.locator("body").inner_text()
