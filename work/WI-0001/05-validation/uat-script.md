@@ -98,10 +98,12 @@ Note on behaviour as built: if you move the same item twice from two windows wit
 
 Use only the keyboard: Tab, Shift+Tab, Enter, Space, Escape and the arrow keys. Do not touch the mouse. Log in as Tessa (Triager) because she can move rows. Make sure there are at least two items of the same priority in the list and none is Completed for the upload step (use the items from TC-215, and capture one more with the keyboard in step 51). Run steps 46 to 59 completely in Chrome, then completely in Firefox, then completely in Edge. Write the result of each step as `Chrome: pass or fail, Firefox: pass or fail, Edge: pass or fail`.
 
+**Re-run under decision VD-20 (this replaces the three-browser instruction above).** Run steps 11, 14, 15, 22, 37, 41, 42, 57 and 46 to 59 again in Microsoft Edge only, on the final build. Write the new result in Notes as "Re-run <date> (Edge): pass" or "Re-run <date> (Edge): fail", and keep the old note. Chrome and Firefox are not run by a person; this is an accepted risk (VD-20).
+
 | Step | TC | Action | Expected | Result | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 46 | TC-206 | Open the start page. Press Tab once. | A link "Skip to main content" appears and has a visible focus ring. | pass| |
-| 47 | TC-206 | Press Tab to reach "Login name", type `tessa.sample`, Tab, type the password, Tab to "Log in", press Enter. | Each field and the button show a visible focus ring. You are logged in and the item list opens. | pass|  |
+| 46 | TC-206 | Open the start page. The cursor is already in "Login name". Press Shift+Tab once. | A link "Skip to main content" appears and has a visible focus ring. | pass| |
+| 47 | TC-206 | Press Tab to reach "Login name" (or press it again if the cursor is already there), type `tessa.sample`, Tab, type the password, Tab to "Log in", press Enter. | Each field and the button show a visible focus ring. You are logged in and the item list opens. | pass|  |
 | 48 | TC-206 | Press Tab through the header: product name, "Items", "Capture item", the account menu. Then back with Shift+Tab. | Every link and the menu are reached in a sensible order, each with a visible focus ring. Nothing traps the focus. | pass| |
 | 49 | TC-206 | Tab to the account menu (it shows Tessa's display name). Press Enter or Space. | The menu opens and shows "Change password", "Authenticator app", "Log out other sessions" and "Log out". | pass| |
 | 50 | TC-206 | Press Escape. | The menu closes and the focus returns to the menu title. | pass| |
@@ -111,7 +113,7 @@ Use only the keyboard: Tab, Shift+Tab, Enter, Space, Escape and the arrow keys. 
 | 54 | TC-206 | Tab to the "Down" button of the first High row. Press Enter. | The row moves down by one place. Focus stays on the same row's button. | pass| |
 | 55 | TC-206 | With the focus on a row's "Up" or "Down" button, press the Up arrow key and then the Down arrow key. | The row moves one place each time. At the top of the level, "Up" says "Already at the top of High." and changes nothing. | pass|  |
 | 56 | TC-206 | Tab to the title of an item and press Enter. | The item page opens. | pass| |
-| 57 | TC-206 | Tab to "Start work" and press Space. | The status changes to In progress and the focus stays usable. | pass|  |
+| 57 | TC-206 | On the item page of an item with status New (for example "Sample: keyboard item"), Tab to "Move to In progress" in "Status" and press Space. | The status changes to In progress. The page shows "Status changed to In progress." and the focus stays usable. | pass|  |
 | 58 | TC-206 | Tab to "Image file", press Enter or Space and pick your picture with the keyboard in the file dialog, then Tab to "Upload" and press Enter. | The attachment is listed with the message "Attachment uploaded." | pass|  |
 | 59 | TC-206 | Open the account menu and press Escape; then choose "Log out" with Tab and Enter. | You are logged out with "You have been logged out." No keyboard trap occurred anywhere. | pass|  |
 

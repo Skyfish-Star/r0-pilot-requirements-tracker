@@ -115,17 +115,17 @@ sequenceDiagram
   participant D as MariaDB
   U->>P: POST /login (login name, password) over TLS
   P->>A: same request, X-Forwarded-For set by proxy
-  A->>A: client_address(); per-address throttle check (refuse before hashing)
+  A->>A: client_address()#59; per-address throttle check (refuse before hashing)
   A->>D: load user by login name (parameterised)
   A->>A: one Argon2id verify (dummy hash if unknown, locked or disabled)
   alt wrong, unknown, locked, disabled or throttled
-    A->>D: failure counters; audit entry (address, target id if exists)
+    A->>D: failure counters#59; audit entry (address, target id if exists)
     A-->>U: identical generic refusal
   else password ok and MFA enrolled
     A->>D: pending-login record (5 min, no privileges)
     A-->>U: TOTP page
     U->>A: POST code or recovery code
-    A->>D: verify code, step not reused; wrong code counts toward lockout and throttle
+    A->>D: verify code, step not reused#59; wrong code counts toward lockout and throttle
     A->>D: new session row, delete pending, audit success
     A-->>U: Set-Cookie __Host-sessionid Secure HttpOnly SameSite=Lax
   else password ok, no MFA (Reporter, Triager)
@@ -144,11 +144,11 @@ sequenceDiagram
   participant D as MariaDB
   U->>A: POST change (session cookie, CSRF token)
   A->>A: session valid (idle 30 min, absolute 12 h), rate limit, CSRF, policy can(user, action, item)
-  A->>A: form allowlist drops unknown fields; status machine table
-  A->>D: BEGIN; lock level rows; UPDATE ... WHERE id and version (compare and increment); renumber ranks 1..n
+  A->>A: form allowlist drops unknown fields#59; status machine table
+  A->>D: BEGIN#59; lock level rows#59; UPDATE ... WHERE id and version (compare and increment)#59; renumber ranks 1..n
   A->>D: INSERT audit row (same transaction)
   A->>D: COMMIT
-  A-->>U: HTMX fragment or page; stale version gives reload message
+  A-->>U: HTMX fragment or page#59; stale version gives reload message
 ```
 
 ### Attachment upload and download
@@ -163,14 +163,14 @@ sequenceDiagram
   participant D as MariaDB
   U->>P: POST /items/id/attachments (multipart, at most 10.5 MB)
   P->>A: forwarded
-  A->>A: authorise per attachment rights; count under 5; upload rate under 30 per hour; quota and free space; byte cap 10,000,000
-  A->>W: bytes over unix socket; limits 10 s CPU, 448 MiB, 25 Mpixel, 200 frames; reply length, format code and magic number checked by the app
+  A->>A: authorise per attachment rights#59; count under 5#59; upload rate under 30 per hour#59; quota and free space#59; byte cap 10,000,000
+  A->>W: bytes over unix socket#59; limits 10 s CPU, 448 MiB, 25 Mpixel, 200 frames#59; reply length, format code and magic number checked by the app
   W-->>A: re-encoded image without metadata, or refusal
   A->>V: write uuid4 name under /data/attachments
   A->>D: attachment row, audit entry, item updated date
   A-->>U: item page with attachment listed
   U->>A: GET /attachments/aid/inline or /download
-  A->>D: authenticated; row where id and item match, else 404
+  A->>D: authenticated#59; row where id and item match, else 404
   A->>V: read file
   A-->>U: allowlisted Content-Type, nosniff, Content-Disposition, no-store
 ```
@@ -184,12 +184,12 @@ sequenceDiagram
   participant D as MariaDB
   participant L as Volume ledger
   Ad->>A: POST create account or reset password
-  A->>A: Admin only; validate fields; CSRF
+  A->>A: Admin only#59; validate fields#59; CSRF
   A->>A: generate temporary password (secrets, about 95 bits)
-  A->>D: store Argon2id hash, expiry 24 h, must_change; delete sessions on reset; audit
+  A->>D: store Argon2id hash, expiry 24 h, must_change#59; delete sessions on reset#59; audit
   A-->>Ad: temporary password in the response body once, Cache-Control no-store
   Ad->>A: POST anonymise (disabled account only)
-  A->>D: BEGIN; placeholder names; delete credentials, TOTP, recovery hashes, sessions; anonymised=true; audit (IDs only)
+  A->>D: BEGIN#59; placeholder names#59; delete credentials, TOTP, recovery hashes, sessions#59; anonymised=true#59; audit (IDs only)
   A->>D: COMMIT
   A->>L: append user id and date (only after the commit succeeded)
 ```
@@ -203,10 +203,10 @@ sequenceDiagram
   participant D as MariaDB
   O->>A: docker compose exec app manage.py create_first_admin
   A->>D: refuse if an enabled Admin exists
-  A->>D: create Admin, generated temporary password hash, expiry 24 h; audit (actor operator)
+  A->>D: create Admin, generated temporary password hash, expiry 24 h#59; audit (actor operator)
   A-->>O: temporary password printed once on the console
   O->>A: docker compose exec app manage.py reset_mfa LOGIN
-  A->>D: delete TOTP and recovery codes, delete sessions; audit (actor operator)
+  A->>D: delete TOTP and recovery codes, delete sessions#59; audit (actor operator)
 ```
 
 ### Nightly backup
@@ -220,11 +220,11 @@ sequenceDiagram
   participant T as backup_status
   B->>S: free-space check (stop and warn below 10 GB)
   B->>D: full mariadb-dump --single-transaction (account backup)
-  B->>V: tar only new or changed attachment files (new full set every 30 days, AD-15); copy of ledger
-  B->>B: manifest with counts, sha256, sequence number, previous manifest hash; minisign signature
+  B->>V: tar only new or changed attachment files (new full set every 30 days, AD-15)#59; copy of ledger
+  B->>B: manifest with counts, sha256, sequence number, previous manifest hash#59; minisign signature
   B->>S: age -r public key, write .part then rename
   B->>S: delete dumps older than 30 days and chains superseded by a newer chain that is 30 days old
-  B->>T: write backup.json (time, result); failure also to log
+  B->>T: write backup.json (time, result)#59; failure also to log
 ```
 
 ### Restore
@@ -237,11 +237,11 @@ sequenceDiagram
   participant V as attachments and ledger
   participant A as App
   O->>O: stop proxy, app, maintenance
-  O->>S: copy dump day D and the attachment chain (base plus increments); on a trusted machine verify signatures and sha256, decrypt with the private identity kept off the NAS
-  O->>D: stream plaintext into scratch DB, compare counts with manifest; then into live tracker schema; drop scratch DB
-  O->>V: stream attachments base then increments; ledger merged by union, never overwritten
+  O->>S: copy dump day D and the attachment chain (base plus increments)#59; on a trusted machine verify signatures and sha256, decrypt with the private identity kept off the NAS
+  O->>D: stream plaintext into scratch DB, compare counts with manifest#59; then into live tracker schema#59; drop scratch DB
+  O->>V: stream attachments base then increments#59; ledger merged by union, never overwritten
   O->>A: manage.py post_restore (delete sessions, re-apply anonymisations and later security events, clear purge queue, audit)
-  O->>A: start app; app answers 503 until every ledger entry is applied
+  O->>A: start app#59; app answers 503 until every ledger entry is applied
 ```
 
 ## Data stores
