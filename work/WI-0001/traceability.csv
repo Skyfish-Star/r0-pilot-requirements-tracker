@@ -1,7 +1,7 @@
 id,type,description,design_refs,threat_ids,test_case_ids,verified
 REQ-001,functional,User logs in with login name and password,MOD-003;MOD-004;API-003;ADR-002;DAT-001;UC-001;SCR-001,THR-001,TC-001;TC-002,pass
 REQ-002,functional,Logged-in user can log out,MOD-003;API-005;DAT-008;UC-007;SCR-005,THR-008,TC-003,pass
-REQ-003,functional,User captures an item with title description type and priority,MOD-006;API-010;DAT-004;UC-008;SCR-007,,TC-093;TC-215;TC-232;TC-276,
+REQ-003,functional,User captures an item with title description type and priority,MOD-006;API-010;DAT-004;UC-008;SCR-007,,TC-093;TC-215;TC-232;TC-276,pass
 REQ-004,functional,Capture refused when a required field is missing or invalid,MOD-006;API-010;DAT-004;UC-008;SCR-007,,TC-094,pass
 REQ-005,functional,New item gets status New automatically,MOD-006;API-010;DAT-004;UC-008;SCR-007,,TC-095,pass
 REQ-006,functional,Reporter and created date are set by the system,MOD-006;API-010;DAT-004;UC-008;SCR-007,THR-010,TC-083;TC-096,pass
@@ -14,13 +14,13 @@ REQ-012,functional,List can be filtered by status,MOD-006;API-009;DAT-004;UC-009
 REQ-013,functional,List can be filtered by type,MOD-006;API-009;DAT-004;UC-009;SCR-006,,TC-103,pass
 REQ-014,functional,Triager or Admin changes the priority of an item,MOD-002;MOD-006;API-014;DAT-003;DAT-004;UC-014;SCR-008,,TC-106,pass
 REQ-015,functional,Item whose priority changes is placed last in its new level,MOD-006;API-014;DAT-003;DAT-004;UC-014;SCR-006;SCR-008,,TC-107,pass
-REQ-016,functional,Triager or Admin sets manual rank by dragging within a priority level,MOD-006;MOD-016;API-016;DAT-004;UC-015;SCR-006,,TC-108;TC-109;TC-215;TC-264,
+REQ-016,functional,Triager or Admin sets manual rank by dragging within a priority level,MOD-006;MOD-016;API-016;DAT-004;UC-015;SCR-006,,TC-108;TC-109;TC-215;TC-264,pass
 REQ-017,functional,Triager or Admin sets or clears the assignee,MOD-002;MOD-006;API-015;DAT-004;UC-017;SCR-008,,TC-054,pass
 REQ-018,functional,Assignee set by Triager or Admin must be an enabled user,MOD-006;API-015;DAT-004;UC-017;SCR-008,,TC-053;TC-261,pass
-REQ-019,functional,Triager or Admin moves item from New to In progress,MOD-002;MOD-006;API-013;DAT-004;UC-018;SCR-008,,TC-074;TC-115;TC-215;TC-278,
-REQ-020,functional,Triager or Admin moves item from In progress to Ready for testing,MOD-002;MOD-006;API-013;DAT-004;UC-018;SCR-008,,TC-074;TC-116;TC-215,
+REQ-019,functional,Triager or Admin moves item from New to In progress,MOD-002;MOD-006;API-013;DAT-004;UC-018;SCR-008,,TC-074;TC-115;TC-215;TC-278,pass
+REQ-020,functional,Triager or Admin moves item from In progress to Ready for testing,MOD-002;MOD-006;API-013;DAT-004;UC-018;SCR-008,,TC-074;TC-116;TC-215,pass
 REQ-021,functional,Assignee moves own item from In progress to Ready for testing,MOD-002;MOD-006;API-013;DAT-004;UC-018;SCR-008,,TC-074;TC-117,pass
-REQ-022,functional,Triager or Admin moves item from Ready for testing to Completed,MOD-002;MOD-006;API-013;DAT-004;UC-018;SCR-008,,TC-074;TC-118;TC-215,
+REQ-022,functional,Triager or Admin moves item from Ready for testing to Completed,MOD-002;MOD-006;API-013;DAT-004;UC-018;SCR-008,,TC-074;TC-118;TC-215,pass
 REQ-023,functional,Triager or Admin moves item from Ready for testing back to In progress,MOD-002;MOD-006;API-013;DAT-004;UC-018;SCR-008,,TC-074;TC-119,pass
 REQ-024,functional,Triager or Admin reopens Completed item to New keeping priority and rank,MOD-002;MOD-006;API-013;DAT-004;UC-018;SCR-008,,TC-074;TC-120,pass
 REQ-025,functional,Any other status move is refused and leaves the item unchanged,MOD-002;MOD-006;API-013;DAT-004;UC-018;SCR-008;SCR-016,THR-010,TC-074;TC-080;TC-121;TC-262;TC-315,pass
@@ -28,26 +28,26 @@ REQ-026,functional,Reporter edits own items only while they are New,MOD-002;MOD-
 REQ-027,functional,Triager or Admin edits title description type and bug details of any item,MOD-002;MOD-006;API-012;UC-011;SCR-008;SCR-009,,TC-074;TC-123;TC-277,pass
 REQ-028,functional,Assignee edits description and bug details of own item while not Completed,MOD-002;MOD-006;API-012;UC-011;SCR-008;SCR-009,THR-011,TC-074;TC-124,pass
 REQ-029,functional,Save based on an out-of-date item version is refused,MOD-006;API-012;API-013;API-014;API-015;API-016;API-017;DAT-004;UC-012;SCR-008;SCR-009;SCR-016,THR-043,TC-125;TC-126;TC-267,pass
-REQ-030,functional,User with upload rights attaches an image to an item,MOD-007;API-018;DAT-005;UC-019;SCR-010;DAT-015,,TC-131;TC-215;TC-244;TC-245;TC-279;TC-329;TC-331;TC-332;TC-333,
+REQ-030,functional,User with upload rights attaches an image to an item,MOD-007;API-018;DAT-005;UC-019;SCR-010;DAT-015,,TC-131;TC-215;TC-244;TC-245;TC-279;TC-329;TC-331;TC-332;TC-333,pass
 REQ-031,functional,Item holds at most 5 attachments,MOD-007;API-018;DAT-005;UC-019;SCR-010,THR-017,TC-132;TC-244;TC-255;TC-329;TC-340,pass
 REQ-032,functional,File that is not an allowed image is refused with a fixed message,MOD-007;MOD-008;API-018;API-044;UC-019;SCR-010,THR-016,TC-133;TC-254,pass
 REQ-033,functional,Any logged-in user views the attachments of any item,MOD-007;API-011;API-019;API-020;DAT-005;UC-010;UC-020;SCR-008;SCR-010,THR-013,TC-144,pass
 REQ-034,functional,Triager or Admin removes any attachment from an item,MOD-007;API-021;DAT-005;DAT-006;UC-021;SCR-010,,TC-145;TC-280;TC-285;TC-333,pass
-REQ-035,functional,Admin creates an account with login name display name and role,MOD-005;API-023;DAT-001;UC-022;SCR-012;SCR-013;DAT-014,,TC-033;TC-216;TC-237;TC-334,
+REQ-035,functional,Admin creates an account with login name display name and role,MOD-005;API-023;DAT-001;UC-022;SCR-012;SCR-013;DAT-014,,TC-033;TC-216;TC-237;TC-334,pass
 REQ-036,functional,Admin changes the role of an account,MOD-005;API-024;DAT-001;UC-023;SCR-011,,TC-044;TC-281;TC-338,pass
 REQ-037,functional,Admin disables an account,MOD-001;MOD-005;API-025;API-047;DAT-001;UC-023;SCR-011;SCR-017;DAT-014,THR-026,TC-043;TC-128;TC-238;TC-242;TC-270;TC-336;TC-338,pass
 REQ-038,functional,Last enabled Admin cannot be disabled or demoted,MOD-005;API-024;API-025;DAT-001;UC-023;SCR-011,,TC-045;TC-046;TC-263;TC-322;TC-336;TC-338;TC-340,pass
-REQ-039,functional,Admin resets a password and sees the generated temporary password once,MOD-004;MOD-005;API-027;API-047;DAT-001;UC-024;SCR-011;SCR-013;SCR-017;DAT-014,THR-007,TC-035;TC-127;TC-128;TC-216;TC-239;TC-243,
-REQ-040,functional,Temporary password forces a new password first and for an Admin not yet enrolled then TOTP enrolment,MOD-004;API-003;API-006;API-007;DAT-001;UC-003;UC-004;SCR-003;SCR-004,THR-004,TC-019;TC-216;TC-253,
+REQ-039,functional,Admin resets a password and sees the generated temporary password once,MOD-004;MOD-005;API-027;API-047;DAT-001;UC-024;SCR-011;SCR-013;SCR-017;DAT-014,THR-007,TC-035;TC-127;TC-128;TC-216;TC-239;TC-243,pass
+REQ-040,functional,Temporary password forces a new password first and for an Admin not yet enrolled then TOTP enrolment,MOD-004;API-003;API-006;API-007;DAT-001;UC-003;UC-004;SCR-003;SCR-004,THR-004,TC-019;TC-216;TC-253,pass
 REQ-041,functional,Logged-in user changes own password by giving the current password,MOD-004;API-006;DAT-001;UC-006;SCR-003,THR-053,TC-038;TC-275,pass
 REQ-042,functional,Admin unlocks a locked account,MOD-005;API-029;DAT-001;UC-025;SCR-011,THR-003,TC-047,pass
-REQ-043,functional,Admin anonymises personal data of a disabled account keeping role and disabled state,MOD-001;MOD-005;MOD-010;API-030;API-047;DAT-001;UC-026;SCR-011;SCR-017;DAT-014,THR-029;THR-044,TC-048;TC-128;TC-216;TC-241;TC-335;TC-337,
+REQ-043,functional,Admin anonymises personal data of a disabled account keeping role and disabled state,MOD-001;MOD-005;MOD-010;API-030;API-047;DAT-001;UC-026;SCR-011;SCR-017;DAT-014,THR-029;THR-044,TC-048;TC-128;TC-216;TC-241;TC-335;TC-337,pass
 REQ-044,functional,Items keep reporter and assignee references after anonymisation,MOD-006;MOD-010;API-011;DAT-001;DAT-004;UC-010;UC-026;SCR-006;SCR-008,THR-029,TC-049,pass
 REQ-045,functional,Reporter or Triager optionally enrols TOTP MFA,MOD-004;API-007;DAT-001;UC-005;SCR-004,,TC-022;TC-217;TC-250;TC-251;TC-252;TC-269,pass
 REQ-046,functional,Admin reads the audit log,MOD-009;API-031;DAT-007;UC-027;SCR-014,,TC-058;TC-326,pass
 REQ-047,functional,Admin re-enables a disabled account that is not anonymised,MOD-005;API-026;DAT-001;UC-023;SCR-011,THR-033,TC-050,pass
 REQ-048,functional,Login with TOTP enrolled needs a valid TOTP code or unused recovery code after the password,MOD-004;API-004;DAT-001;DAT-002;DAT-009;UC-002;SCR-002,THR-004,TC-018;TC-324;TC-325,pass
-REQ-049,functional,Admin without TOTP enrols at first login before any other function,MOD-004;API-007;DAT-001;UC-004;SCR-004,THR-004,TC-020;TC-216;TC-253,
+REQ-049,functional,Admin without TOTP enrols at first login before any other function,MOD-004;API-007;DAT-001;UC-004;SCR-004,THR-004,TC-020;TC-216;TC-253,pass
 REQ-050,functional,10 recovery codes shown once at TOTP enrolment,MOD-004;API-007;DAT-002;UC-004;UC-005;SCR-004,THR-006,TC-025;TC-250,pass
 REQ-051,functional,Admin resets the MFA of any other account in the web app and never their own,MOD-001;MOD-005;API-028;API-047;DAT-001;DAT-002;UC-025;SCR-011;SCR-017;DAT-014,THR-032,TC-029;TC-128;TC-240,pass
 REQ-052,functional,New item gets the last rank in its priority level,MOD-006;API-010;DAT-003;DAT-004;UC-008;SCR-006;SCR-007,,TC-114;TC-339,pass
@@ -77,7 +77,7 @@ NFR-004,non-functional,Availability at least 99 percent per month with defined m
 NFR-005,non-functional,Recovery point objective of 24 hours,MOD-012;API-042,THR-038;THR-039,TC-178,deployment
 NFR-006,non-functional,Recovery time objective of 4 hours,MOD-011;MOD-012;API-035;API-036;API-046;DAT-012,THR-038;THR-042,TC-176,deployment
 NFR-007,non-functional,Works in current and previous major Chrome Firefox Edge and Safari on desktop,SCR-001;SCR-002;SCR-003;SCR-004;SCR-005;SCR-006;SCR-007;SCR-008;SCR-009;SCR-010;SCR-011;SCR-012;SCR-013;SCR-014;SCR-015;SCR-016;SCR-017,,TC-204,accepted-risk
-NFR-008,non-functional,Main pages meet WCAG 2.1 level AA with defined keyboard pass,MOD-016;SCR-001;SCR-002;SCR-003;SCR-004;SCR-005;SCR-006;SCR-007;SCR-008;SCR-009;SCR-010;SCR-011;SCR-012;SCR-013;SCR-014;SCR-015;SCR-016;SCR-017,,TC-205;TC-206;TC-207;TC-208;TC-233;TC-284,
+NFR-008,non-functional,Main pages meet WCAG 2.1 level AA with defined keyboard pass,MOD-016;SCR-001;SCR-002;SCR-003;SCR-004;SCR-005;SCR-006;SCR-007;SCR-008;SCR-009;SCR-010;SCR-011;SCR-012;SCR-013;SCR-014;SCR-015;SCR-016;SCR-017,,TC-205;TC-206;TC-207;TC-208;TC-233;TC-284,accepted-risk
 NFR-010,non-functional,Data persists when containers are recreated,MOD-015;DAT-013,,TC-197;TC-234;TC-328,deployment
 NFR-011,non-functional,Stack starts from one compose file with one command and a configuration document,MOD-015;API-045,THR-040,TC-198;TC-328,deployment
 NFR-012,non-functional,Times stored in UTC and shown in browser time zone with UTC value available,MOD-016;API-011;API-031;DAT-001;DAT-004;DAT-007;UC-009;UC-010;UC-027;SCR-006;SCR-008;SCR-014,,TC-209;TC-326,pass

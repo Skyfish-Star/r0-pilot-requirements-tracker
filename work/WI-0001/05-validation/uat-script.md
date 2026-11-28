@@ -66,7 +66,7 @@ The login names above are examples. You may choose others, but use the same name
 | 25 | TC-216 | Press "Anonymise" in Zed Sample's row. On the confirmation page, do not tick the box, and press "Confirm Anonymise". | The message "Tick "I confirm" to anonymise this account." appears and nothing changes. | pass| |
 | 26 | TC-216 | Tick "I confirm" and press "Confirm Anonymise" again. | You return to the user list with "The account has been updated." The row shows a placeholder name instead of "Zed Sample" and the state "Disabled, anonymised". | pass|  |
 | 27 | TC-216 | Try to log in as `zed.sample` in the private window (log out as Ada first) with the temporary password from step 22. | "Login failed. Check your login name and password and try again." The same text is shown for any reason a login fails. | pass| |
-| 28 | TC-216 | Record your overall verdict for the Admin journey in Notes: could you do it without help? | The journey (create an account, reset a password, log in as that account, change the password, anonymise a disabled account, enrol an Admin) was completed without help, or the problems are noted. | accepted| completed without  help. |
+| 28 | TC-216 | Record your overall verdict for the Admin journey in Notes: could you do it without help? | The journey (create an account, reset a password, log in as that account, change the password, anonymise a disabled account, enrol an Admin) was completed without help, or the problems are noted. | pass| completed without  help. |
 
 ## TC-215: Reporter and Triager journey (capture with a screenshot, rank, move from New to Completed)
 
@@ -90,7 +90,7 @@ Use Ada Sample (Reporter) in the private window, and Tessa Sample (Triager) in t
 | 42 | TC-215 | In "Status" press "Move to Completed". | The status becomes Completed. The only status button now offered is "Move to New". | pass| |
 | 43 | TC-215 | In the Ada window, open the same item. | The item shows status Completed and the message "You can view this item but not change it." There is no Edit link, no status buttons and no "Remove" button for Ada. | pass| |
 | 44 | TC-215 | In the Tessa window, in "Status" press "Move to New". | The status returns to New, and the priority High and the rank are kept. | pass| The button is labeled "Move to New", which is better.|
-| 45 | TC-215 | Record your overall verdict in Notes: could you capture, rank and move the item from New to Completed without help? | The journey was completed without help, or the problems are noted. | accepted| completed without  help |
+| 45 | TC-215 | Record your overall verdict in Notes: could you capture, rank and move the item from New to Completed without help? | The journey was completed without help, or the problems are noted. | pass| completed without  help |
 
 Note on behaviour as built: if you move the same item twice from two windows with an old page, the second move gets "Someone else changed this item. Reload to see the latest version. Your changes were not saved." rather than "That status change is not allowed." (CD-07). This is only seen when two people act at once and is not a step here.
 

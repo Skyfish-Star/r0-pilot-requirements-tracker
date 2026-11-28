@@ -1,6 +1,6 @@
 # Check: e2e
 # Command: pytest tests/e2e -m e2e --browser chromium --browser firefox --base-url https://$TRACKER_PUBLIC_HOST:8443 (profile e2e)
-# Where: GitHub Actions CI (CD-01), run 46044642729 on commit fb34e76, job 'stack', 2026-11-27
+# Where: GitHub Actions CI (CD-01), run 46126333875 on commit cf77131, job 'stack', 2026-11-28
 # Result of the run: success
 
 ##[group]Run pytest tests/e2e -m e2e --browser chromium --browser firefox --base-url "https://$TRACKER_PUBLIC_HOST:8443" --screenshot only-on-failure --output "$RUNNER_TEMP/e2e-results" --no-cov -p no:cacheprovider
@@ -29,18 +29,18 @@ env:
 ##[endgroup]
 ============================= test session starts ==============================
 platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0
-baseurl: https://tracker.localhost:8443
 django: version: 5.2.19, settings: tracker.settings_test (from ini)
+baseurl: https://tracker.localhost:8443
 rootdir: /home/runner/work/r0-pilot-requirements-tracker/r0-pilot-requirements-tracker
 configfile: pyproject.toml
-plugins: base-url-2.1.0, platformdirs-4.14.8, cov-7.1.0, django-4.14.0, playwright-0.10.0
-collected 22 items
+plugins: django-4.14.0, platformdirs-4.14.8, playwright-0.10.0, cov-7.1.0, base-url-2.1.0
+collected 28 items
 
-tests/e2e/test_e2e_a11y.py .                                             [  4%]
-tests/e2e/test_e2e_journeys.py .                                         [  9%]
-tests/e2e/test_e2e_ui.py .........                                       [ 50%]
-tests/e2e/test_e2e_a11y.py .                                             [ 54%]
-tests/e2e/test_e2e_journeys.py .                                         [ 59%]
-tests/e2e/test_e2e_ui.py .........                                       [100%]
+tests/e2e/test_e2e_a11y.py .                                             [  3%]
+tests/e2e/test_e2e_journeys.py .                                         [  7%]
+tests/e2e/test_e2e_ui.py ............                                    [ 50%]
+tests/e2e/test_e2e_a11y.py .                                             [ 53%]
+tests/e2e/test_e2e_journeys.py .                                         [ 57%]
+tests/e2e/test_e2e_ui.py ............                                    [100%]
 
-======================== 22 passed in 115.65s (0:01:55) ========================
+======================== 28 passed in 114.70s (0:01:54) ========================

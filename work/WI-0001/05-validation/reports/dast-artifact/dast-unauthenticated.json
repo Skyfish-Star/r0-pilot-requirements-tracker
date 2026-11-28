@@ -1,8 +1,8 @@
 {
 	"@programName": "ZAP",
 	"@version": "2.17.0",
-	"@generated": "Fri, 27 Nov 2026 18:00:33",
-	"created": "2026-11-27T18:00:33.906686730Z",
+	"@generated": "Sat, 28 Nov 2026 08:45:14",
+	"created": "2026-11-28T08:45:14.444643657Z",
 	"insights":[
 		{
 			"level": "Low",
@@ -18,7 +18,7 @@
 			"site": "",
 			"key": "insight.network.failure",
 			"description": "Percentage of network failures",
-			"statistic": "45"
+			"statistic": "47"
 		},
 		{
 			"level": "Info",
@@ -26,7 +26,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.code.2xx",
 			"description": "Percentage of responses with status code 2xx",
-			"statistic": "72"
+			"statistic": "70"
 		},
 		{
 			"level": "Info",
@@ -34,7 +34,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.code.3xx",
 			"description": "Percentage of responses with status code 3xx",
-			"statistic": "9"
+			"statistic": "10"
 		},
 		{
 			"level": "Info",
@@ -42,7 +42,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.code.4xx",
 			"description": "Percentage of responses with status code 4xx",
-			"statistic": "18"
+			"statistic": "20"
 		},
 		{
 			"level": "Info",
@@ -50,7 +50,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.ctype.text/css",
 			"description": "Percentage of endpoints with content type text/css",
-			"statistic": "20"
+			"statistic": "22"
 		},
 		{
 			"level": "Info",
@@ -58,7 +58,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.ctype.text/html",
 			"description": "Percentage of endpoints with content type text/html",
-			"statistic": "60"
+			"statistic": "55"
 		},
 		{
 			"level": "Info",
@@ -66,7 +66,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.ctype.text/javascript",
 			"description": "Percentage of endpoints with content type text/javascript",
-			"statistic": "20"
+			"statistic": "22"
 		},
 		{
 			"level": "Info",
@@ -74,7 +74,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.method.GET",
 			"description": "Percentage of endpoints with method GET",
-			"statistic": "90"
+			"statistic": "88"
 		},
 		{
 			"level": "Info",
@@ -82,7 +82,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.method.POST",
 			"description": "Percentage of endpoints with method POST",
-			"statistic": "10"
+			"statistic": "11"
 		},
 		{
 			"level": "Info",
@@ -90,7 +90,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.endpoint.total",
 			"description": "Count of total endpoints",
-			"statistic": "10"
+			"statistic": "9"
 		},
 		{
 			"level": "Info",
@@ -98,7 +98,7 @@
 			"site": "https://tracker.localhost:8443",
 			"key": "insight.response.slow",
 			"description": "Percentage of slow responses",
-			"statistic": "9"
+			"statistic": "10"
 		}
 	],
 	"site":[ 
@@ -119,24 +119,24 @@
 					"desc": "<p>The given request has been identified as an authentication request. The 'Other Info' field contains a set of key=value lines which identify any relevant fields. If the request is in a context which has an Authentication Method set to \"Auto-Detect\" then this rule will change the authentication to match the request identified.</p>",
 					"instances":[ 
 						{
-							"id": "8",
+							"id": "6",
 							"uri": "https://tracker.localhost:8443/login",
 							"nodeName": "https:\/\/tracker.localhost:8443\/login ()(csrfmiddlewaretoken,login_name,next,password)",
 							"method": "POST",
 							"param": "login_name",
 							"attack": "",
 							"evidence": "password",
-							"otherinfo": "userParam=login_name\nuserValue=ZAP\npasswordParam=password\nreferer=https://tracker.localhost:8443/login?reason=session_expired\ncsrfToken=csrfmiddlewaretoken"
+							"otherinfo": "userParam=login_name\nuserValue=ZAP\npasswordParam=password\nreferer=https://tracker.localhost:8443/login\ncsrfToken=csrfmiddlewaretoken"
 						}
 					],
 					"count": "1",
 					"systemic": false,
 					"solution": "<p>This is an informational alert rather than a vulnerability and so there is nothing to fix.</p>",
-					"otherinfo": "<p>userParam=login_name</p><p>userValue=ZAP</p><p>passwordParam=password</p><p>referer=https://tracker.localhost:8443/login?reason=session_expired</p><p>csrfToken=csrfmiddlewaretoken</p>",
+					"otherinfo": "<p>userParam=login_name</p><p>userValue=ZAP</p><p>passwordParam=password</p><p>referer=https://tracker.localhost:8443/login</p><p>csrfToken=csrfmiddlewaretoken</p>",
 					"reference": "<p>https://www.zaproxy.org/docs/desktop/addons/authentication-helper/auth-req-id/</p>",
 					"cweid": "-1",
 					"wascid": "-1",
-					"sourceid": "25"
+					"sourceid": "23"
 				},
 				{
 					"pluginid": "10027",
@@ -149,7 +149,7 @@
 					"desc": "<p>The response appears to contain suspicious comments which may help an attacker.</p>",
 					"instances":[ 
 						{
-							"id": "7",
+							"id": "5",
 							"uri": "https://tracker.localhost:8443/static/js/app.js",
 							"nodeName": "https:\/\/tracker.localhost:8443\/static\/js\/app.js",
 							"method": "GET",
@@ -159,7 +159,7 @@
 							"otherinfo": "The following pattern was used: \\bFROM\\b and was detected in likely comment: \"// and its position is worked out from the settled rows. Pointer only: the handle is a button,\", see evidence field for the suspicious comment/snippet."
 						},
 						{
-							"id": "6",
+							"id": "4",
 							"uri": "https://tracker.localhost:8443/static/js/app.js",
 							"nodeName": "https:\/\/tracker.localhost:8443\/static\/js\/app.js",
 							"method": "GET",
@@ -176,7 +176,7 @@
 					"reference": "",
 					"cweid": "615",
 					"wascid": "13",
-					"sourceid": "22"
+					"sourceid": "18"
 				},
 				{
 					"pluginid": "10015",
@@ -207,19 +207,9 @@
 							"attack": "",
 							"evidence": "",
 							"otherinfo": ""
-						},
-						{
-							"id": "3",
-							"uri": "https://tracker.localhost:8443/login?reason=session_expired",
-							"nodeName": "https:\/\/tracker.localhost:8443\/login (reason)",
-							"method": "GET",
-							"param": "cache-control",
-							"attack": "",
-							"evidence": "",
-							"otherinfo": ""
 						}
 					],
-					"count": "3",
+					"count": "2",
 					"systemic": false,
 					"solution": "<p>For secure content, ensure the cache-control HTTP header is set with \"no-cache, no-store, must-revalidate\". If an asset should be cached consider setting the directives \"public, max-age, immutable\".</p>",
 					"otherinfo": "",
@@ -249,7 +239,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "4",
+							"id": "3",
 							"uri": "https://tracker.localhost:8443/login",
 							"nodeName": "https:\/\/tracker.localhost:8443\/login",
 							"method": "GET",
@@ -259,17 +249,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						},
 						{
-							"id": "5",
-							"uri": "https://tracker.localhost:8443/login?reason=session_expired",
-							"nodeName": "https:\/\/tracker.localhost:8443\/login (reason)",
-							"method": "GET",
-							"param": "__Host-sessionid",
-							"attack": "",
-							"evidence": "__Host-sessionid",
-							"otherinfo": "cookie:__Host-sessionid"
-						},
-						{
-							"id": "9",
+							"id": "7",
 							"uri": "https://tracker.localhost:8443/login",
 							"nodeName": "https:\/\/tracker.localhost:8443\/login ()(csrfmiddlewaretoken,login_name,next,password)",
 							"method": "POST",
@@ -279,7 +259,7 @@
 							"otherinfo": "cookie:__Host-sessionid"
 						}
 					],
-					"count": "4",
+					"count": "3",
 					"systemic": false,
 					"solution": "<p>This is an informational alert rather than a vulnerability and so there is nothing to fix.</p>",
 					"otherinfo": "<p>cookie:__Host-sessionid</p>",

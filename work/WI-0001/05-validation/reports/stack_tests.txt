@@ -1,6 +1,6 @@
 # Check: stack_tests
 # Command: pytest tests/test_security_stack.py -m stack -k "not fresh_stack" (system tests against the running stack)
-# Where: GitHub Actions CI (CD-01), run 46044642729 on commit fb34e76, job 'stack', 2026-11-27
+# Where: GitHub Actions CI (CD-01), run 46126333875 on commit cf77131, job 'stack', 2026-11-28
 # Result of the run: success
 
 ##[group]Run pytest tests/test_security_stack.py -m stack -k "not fresh_stack" --no-cov -p no:cacheprovider
@@ -31,9 +31,9 @@ platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0
 django: version: 5.2.19, settings: tracker.settings_test (from ini)
 rootdir: /home/runner/work/r0-pilot-requirements-tracker/r0-pilot-requirements-tracker
 configfile: pyproject.toml
-plugins: base-url-2.1.0, platformdirs-4.14.8, cov-7.1.0, django-4.14.0, playwright-0.10.0
+plugins: django-4.14.0, platformdirs-4.14.8, playwright-0.10.0, cov-7.1.0, base-url-2.1.0
 collected 19 items / 1 deselected / 18 selected
 
 tests/test_security_stack.py ..................                          [100%]
 
-================= 18 passed, 1 deselected in 74.77s (0:01:14) ==================
+================= 18 passed, 1 deselected in 64.34s (0:01:04) ==================
