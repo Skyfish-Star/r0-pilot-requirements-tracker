@@ -29,6 +29,7 @@ import statistics
 import time
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -600,8 +601,12 @@ def test_no_secret_or_personal_value_is_in_any_log() -> None:
     assert created.status == 302
     # The upload of the case (VA-006): a marker in the file name and another in the file content
     # (an uncompressed PNG text chunk, so the bytes of the request hold it in clear).
-    item_path = str(created.header("Location") or "")
-    assert re.fullmatch(r"/items/\d+/", item_path), item_path
+    # The redirect after the capture carries the confirmation notice (designed): the path is
+    # asserted exactly and the query is exactly that notice.
+    location = urlsplit(str(created.header("Location") or ""))
+    item_path = location.path
+    assert re.fullmatch(r"/items/\d+/", item_path), location.geturl()
+    assert location.query == "notice=item_created", location.geturl()
     upload_name, upload_content = f"Upload-{mark}.png", f"Content-{mark}-" + os.urandom(6).hex()
     uploaded = rep.upload(
         f"{item_path}attachments",
@@ -875,6 +880,109 @@ def file_of(manifest: dict[str, Any], role: str) -> str:
     return str(next(entry["name"] for entry in manifest["files"] if role == entry["role"]))
 
 
+def run_backup_on_demand() -> Any:
+    """Run one backup night in the backup container as it runs at night; retry while the lock of a
+    run in progress (the catch-up backup of the start) is taken. Returns the finished process."""
+    for _ in range(24):
+        done = stack.compose(
+            "exec",
+            "-T",
+            "backup",
+            "python3",
+            "/deploy/backup_job.py",
+            "run",
+            "--on-demand",
+            check=False,
+        )
+        if done.returncode == 0:
+            return done
+        assert "another run is active" in done.stderr, (done.stdout, done.stderr[-600:])
+        time.sleep(5)
+    pytest.fail("the on-demand backup could not start: the lock stayed taken")
+
+
+def attachment_files() -> set[str]:
+    """Every stored attachment file (``aa/<uuid>.<ext>``) of the volume, listed by the app."""
+    listing = stack.compose(
+        "exec",
+        "-T",
+        "app",
+        "find",
+        "/data/attachments",
+        "-type",
+        "f",
+        "-printf",
+        "%P\n",
+    ).stdout
+    return {line for line in str(listing).splitlines() if line}
+
+
+def upload_one_attachment() -> str:
+    """Upload a valid PNG through the proxy as the Triager; return the stored path relative to the
+    volume (the one file that is new)."""
+    before = attachment_files()
+    tri = stack.logged_in("tri")
+    item = stack.seed()["items"][2]
+    token = tri.csrf_token(f"/items/{item}/")
+    sent = tri.upload(
+        f"/items/{item}/attachments",
+        f"Perm-{os.urandom(4).hex()}.png",
+        png_with_text("volume-permission-case"),
+        "image/png",
+        token=token,
+    )
+    assert sent.status == 302, (sent.status, sent.text[-300:])
+    new = attachment_files() - before
+    assert len(new) == 1, new
+    return next(iter(new))
+
+
+def stat_in(service: str, path: str) -> str:
+    """``stat -c '%u:%g %a'`` of a path, inside a service container."""
+    done = stack.compose("exec", "-T", service, "stat", "-c", "%u:%g %a", path)
+    return str(done.stdout).strip()
+
+
+@pytest.mark.tc("TC-138")
+def test_the_attachment_volume_keeps_group_10120_and_setgid_so_the_backup_can_read_an_upload(
+    tmp_path: Path,
+) -> None:
+    """D-21 (SEC-054, ADR-011): the volume root and ``incoming`` are 10001:10120 with mode 2770
+    once the stack is up; a shard directory made by an upload is 10001:10120 2770 and the stored
+    file has group 10120 and mode 640; the backup service (10003, read-only mount) lists and
+    reads it; a backup run exits 0 and the manifest of that night lists the file in its catalog."""
+    assert stat_in("app", "/data/attachments") == "10001:10120 2770"
+    assert stat_in("app", "/data/attachments/incoming") == "10001:10120 2770"
+
+    stored = upload_one_attachment()
+    shard, name = stored.split("/", 1)
+    assert re.fullmatch(r"[0-9a-f]{2}", shard), stored
+    assert stat_in("app", f"/data/attachments/{shard}") == "10001:10120 2770"
+    assert stat_in("app", f"/data/attachments/{stored}") == "10001:10120 640"
+
+    # The backup service, as 10003 with its read-only mount, lists the shard and reads the file.
+    reader = (
+        "import os; "
+        f"listed = {name!r} in os.listdir('/data/attachments/{shard}'); "
+        f"size = len(open('/data/attachments/{stored}', 'rb').read()); "
+        "print(os.getuid(), listed, size)"
+    )
+    seen = stack.compose("exec", "-T", "backup", "python3", "-c", reader).stdout.split()
+    assert seen[:2] == ["10003", "True"] and int(seen[2]) > 0, seen
+
+    done = run_backup_on_demand()
+    assert done.returncode == 0, done.stderr
+    copy = tmp_path / "set"
+    copy.mkdir()
+    backup = Path(os.environ["TRACKER_BACKUP_DIR"])
+    stack.run(["sudo", "cp", "-a", f"{backup}/.", str(copy)])
+    stack.run(["sudo", "chown", "-R", f"{os.getuid()}:{os.getgid()}", str(copy)])
+    last = manifests_of(copy)[-1]
+    catalog = json.loads((copy / file_of(last, "catalog")).read_text("utf-8"))
+    assert stored in catalog["files"], sorted(catalog["files"])[:5]
+    assert int(last["counts"]["attachment_files"]) == len(catalog["files"])
+
+
 @pytest.mark.tc("TC-179")
 def test_restore_verify_with_the_real_tools_passes_a_good_set_and_refuses_the_bad_ones(
     tmp_path: Path,
@@ -887,29 +995,17 @@ def test_restore_verify_with_the_real_tools_passes_a_good_set_and_refuses_the_ba
     taken from another file and a wrong offline fingerprint. A refused restore starts no sink."""
     backup = Path(os.environ["TRACKER_BACKUP_DIR"])
     keys = stack.stack_dir() / "keys"
+    # An explicit upload through the proxy, so that the backup of this test always has a stored
+    # attachment to read and cannot pass on the seed alone (D-21).
+    upload_one_attachment()
     deadline = time.monotonic() + 240
     while not stack.run(
         ["sudo", "find", str(backup), "-name", "manifest-*.json"], binary=True
     ).stdout.strip():
         assert time.monotonic() < deadline, "the catch-up backup wrote no manifest"
         time.sleep(5)
-    for _ in range(24):  # a second night, so that the chain has two manifests (an increment)
-        done = stack.compose(
-            "exec",
-            "-T",
-            "backup",
-            "python3",
-            "/deploy/backup_job.py",
-            "run",
-            "--on-demand",
-            check=False,
-        )
-        if done.returncode == 0:
-            break
-        assert "another run is active" in done.stderr, (done.stdout, done.stderr[-600:])
-        time.sleep(5)
-    else:
-        pytest.fail("the on-demand backup could not start: the lock stayed taken")
+    # A second night, so that the chain has two manifests (an increment).
+    run_backup_on_demand()
 
     good = tmp_path / "good"
     good.mkdir()

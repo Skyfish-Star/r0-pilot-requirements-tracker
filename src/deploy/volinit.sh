@@ -17,8 +17,14 @@ fix() { # directory owner group mode
         printf 'volinit: %s is not mounted\n' "$dir" >&2
         exit 1
     fi
-    chown "$owner:$group" "$dir"
+    # chmod by root without CAP_FSETID drops the setgid bit of a directory whose group root is not
+    # in (D-03, D-21). The mode is therefore set while the group is root's own, and the group is
+    # set afterwards (chown keeps the setgid bit of a directory). Without it, the shard
+    # directories the app creates in the attachment volume get the app's group, not 10120, and the
+    # backup job cannot read them.
+    chown "$owner:0" "$dir"
     chmod "$mode" "$dir"
+    chown "$owner:$group" "$dir"
 }
 
 

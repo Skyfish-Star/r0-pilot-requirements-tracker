@@ -140,8 +140,9 @@ services:
     image: *app-image
     user: "10001:10001"
     # Secrets: django_secret_key, app_encryption_key, db_app_password, recovery_code_key.
-    # Volumes: backup_status (read), imgsock (connect).
-    group_add: ["10101", "10102", "10103", "10105", "10122", "10123"]
+    # Volumes: attachments (group 10120: the app is its owner, and chmod of a shard directory then
+    # keeps setgid; D-21), backup_status (read), imgsock (connect).
+    group_add: ["10101", "10102", "10103", "10105", "10120", "10122", "10123"]
     entrypoint: ["/deploy/entrypoint.sh"]
     command: ["gunicorn", "--config", "deploy/gunicorn.conf.py", "tracker.wsgi:application"]
     environment:
