@@ -1,6 +1,6 @@
 # Check: regression_unit_tests
 # Command: pytest --cov=src --cov-report=term-missing (unit_tests; the regression run: unit, integration, security and network tests)
-# Where: GitHub Actions CI (CD-01), run 46133533883 on commit 2a06254, job 'checks', 2026-11-28
+# Where: GitHub Actions CI (CD-01), run 46148741802 on commit 54658da, job 'checks', 2026-11-28
 # Result of the run: success
 # Source: the job log from the API, timestamps and colour codes removed; nothing else changed
 
@@ -28,8 +28,8 @@ django: version: 5.2.19, settings: tracker.settings_test (from ini)
 rootdir: /home/runner/work/r0-pilot-requirements-tracker/r0-pilot-requirements-tracker
 configfile: pyproject.toml
 testpaths: tests
-plugins: django-4.14.0, platformdirs-4.14.8, playwright-0.10.0, cov-7.1.0, base-url-2.1.0
-collected 1366 items
+plugins: base-url-2.1.0, platformdirs-4.14.8, cov-7.1.0, django-4.14.0, playwright-0.10.0
+collected 1367 items
 
 tests/test_accounts_schema.py ..............                             [  1%]
 tests/test_attachments_schema.py ............                            [  1%]
@@ -69,7 +69,7 @@ tests/test_usermgmt.py ..........................................        [ 45%]
 tests/test_usermgmt_actions.py .....................................     [ 48%]
 tests/e2e/test_e2e_a11y.py s                                             [ 48%]
 tests/e2e/test_e2e_journeys.py s                                         [ 48%]
-tests/e2e/test_e2e_ui.py sssssssssssss                                   [ 49%]
+tests/e2e/test_e2e_ui.py ssssssssssssss                                  [ 49%]
 tests/test_audit_viewer_units.py .........                               [ 50%]
 tests/test_accounts_mfa_units.py ....................                    [ 51%]
 tests/test_accounts_units.py ..........................                  [ 53%]
@@ -89,7 +89,7 @@ tests/test_imgworker_sockperm.py ...                                     [ 67%]
 tests/test_items_forms.py .............................................. [ 71%]
 ....................                                                     [ 72%]
 tests/test_items_rank_units.py ......................................... [ 75%]
-......                                                                   [ 75%]
+......                                                                   [ 76%]
 tests/test_jsonlog_and_secretfile.py .........                           [ 76%]
 tests/test_maintenance_connections.py .                                  [ 76%]
 tests/test_maintenance_units.py .................                        [ 77%]
@@ -240,7 +240,7 @@ src/sessions_app/migrations/__init__.py                                0      0 
 src/sessions_app/models.py                                            26      2      0      0    92%   30, 47
 src/sessions_app/service.py                                           18      0      0      0   100%
 src/sessions_app/store.py                                             71      8     12      1    89%   53, 60-61, 70-71, 92-93, 114
-src/sessions_app/tokens.py                                            52      2     12      2    94%   58, 90
+src/sessions_app/tokens.py                                            52      5     12      1    88%   58, 88-91
 src/static_client/__init__.py                                          0      0      0      0   100%
 src/static_client/apps.py                                              4      0      0      0   100%
 src/tracker/__init__.py                                                0      0      0      0   100%
@@ -268,22 +268,23 @@ src/usermgmt/guard.py                                                 12      1 
 src/usermgmt/status.py                                                26      0      4      0   100%
 src/usermgmt/views.py                                                110      2     34      2    97%   180, 218
 --------------------------------------------------------------------------------------------------------------
-TOTAL                                                               5718    642   1388    110    88%
+TOTAL                                                               5718    645   1388    109    88%
 =========================== short test summary info ============================
 SKIPPED [1] tests/e2e/test_e2e_a11y.py:33: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
 SKIPPED [1] tests/e2e/test_e2e_journeys.py:53: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
-SKIPPED [1] tests/e2e/test_e2e_ui.py:50: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
-SKIPPED [1] tests/e2e/test_e2e_ui.py:99: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
-SKIPPED [1] tests/e2e/test_e2e_ui.py:122: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
-SKIPPED [1] tests/e2e/test_e2e_ui.py:176: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
-SKIPPED [1] tests/e2e/test_e2e_ui.py:234: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
-SKIPPED [1] tests/e2e/test_e2e_ui.py:307: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
-SKIPPED [1] tests/e2e/test_e2e_ui.py:361: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
-SKIPPED [1] tests/e2e/test_e2e_ui.py:412: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
-SKIPPED [1] tests/e2e/test_e2e_ui.py:484: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
+SKIPPED [1] tests/e2e/test_e2e_ui.py:51: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
+SKIPPED [1] tests/e2e/test_e2e_ui.py:100: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
+SKIPPED [1] tests/e2e/test_e2e_ui.py:123: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
+SKIPPED [1] tests/e2e/test_e2e_ui.py:177: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
+SKIPPED [1] tests/e2e/test_e2e_ui.py:235: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
+SKIPPED [1] tests/e2e/test_e2e_ui.py:308: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
+SKIPPED [1] tests/e2e/test_e2e_ui.py:362: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
+SKIPPED [1] tests/e2e/test_e2e_ui.py:413: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
+SKIPPED [1] tests/e2e/test_e2e_ui.py:485: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
 SKIPPED [2] tests/e2e/test_e2e_ui.py: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
-SKIPPED [1] tests/e2e/test_e2e_ui.py:549: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
-SKIPPED [1] tests/e2e/test_e2e_ui.py:565: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
+SKIPPED [1] tests/e2e/test_e2e_ui.py:550: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
+SKIPPED [1] tests/e2e/test_e2e_ui.py:566: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
+SKIPPED [1] tests/e2e/test_e2e_ui.py:628: needs the CI stack and a browser; set TRACKER_E2E_TESTS=1
 SKIPPED [1] tests/test_compose_stack.py:187: needs the compose stack; set TRACKER_COMPOSE_TESTS=1 (CD-04)
 SKIPPED [1] tests/test_compose_stack.py:210: needs the compose stack; set TRACKER_COMPOSE_TESTS=1 (CD-04)
 SKIPPED [2] tests/test_compose_stack.py: needs the compose stack; set TRACKER_COMPOSE_TESTS=1 (CD-04)
@@ -299,16 +300,16 @@ SKIPPED [1] tests/test_security_stack.py:399: needs the CI stack; set TRACKER_ST
 SKIPPED [1] tests/test_security_stack.py:457: needs the CI stack; set TRACKER_STACK_TESTS=1
 SKIPPED [1] tests/test_security_stack.py:467: needs the CI stack; set TRACKER_STACK_TESTS=1
 SKIPPED [1] tests/test_security_stack.py:493: needs the CI stack; set TRACKER_STACK_TESTS=1
-SKIPPED [1] tests/test_security_stack.py:578: needs the CI stack; set TRACKER_STACK_TESTS=1
-SKIPPED [1] tests/test_security_stack.py:671: needs the CI stack; set TRACKER_STACK_TESTS=1
-SKIPPED [1] tests/test_security_stack.py:685: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:585: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:678: needs the CI stack; set TRACKER_STACK_TESTS=1
 SKIPPED [1] tests/test_security_stack.py:692: needs the CI stack; set TRACKER_STACK_TESTS=1
-SKIPPED [1] tests/test_security_stack.py:700: needs the CI stack; set TRACKER_STACK_TESTS=1
-SKIPPED [1] tests/test_security_stack.py:718: needs the CI stack; set TRACKER_STACK_TESTS=1
-SKIPPED [1] tests/test_security_stack.py:777: needs the CI stack; set TRACKER_STACK_TESTS=1
-SKIPPED [1] tests/test_security_stack.py:946: needs the CI stack; set TRACKER_STACK_TESTS=1
-SKIPPED [1] tests/test_security_stack.py:986: needs the CI stack; set TRACKER_STACK_TESTS=1
-SKIPPED [1] tests/test_security_stack.py:1156: needs the CI stack; set TRACKER_STACK_TESTS=1
-SKIPPED [1] tests/test_security_stack.py:1211: needs the CI stack; set TRACKER_STACK_TESTS=1
-SKIPPED [1] tests/test_security_stack.py:1253: needs the CI stack; set TRACKER_STACK_TESTS=1
-================= 1323 passed, 43 skipped in 192.12s (0:03:12) =================
+SKIPPED [1] tests/test_security_stack.py:699: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:707: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:725: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:784: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:953: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:993: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:1163: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:1218: needs the CI stack; set TRACKER_STACK_TESTS=1
+SKIPPED [1] tests/test_security_stack.py:1260: needs the CI stack; set TRACKER_STACK_TESTS=1
+================= 1323 passed, 44 skipped in 249.62s (0:04:09) =================

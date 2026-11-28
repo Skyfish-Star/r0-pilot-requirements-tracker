@@ -1,5 +1,5 @@
 Using the Automation Framework
-Total of 431 URLs
+Total of 444 URLs
 PASS: Vulnerable JS Library (Powered by Retire.js) [10003]
 PASS: In Page Banner Information Leak [10009]
 PASS: Cookie No HttpOnly Flag [10010]
@@ -60,13 +60,15 @@ PASS: Loosely Scoped Cookie [90033]
 WARN-NEW: Re-examine Cache-control Directives [10015] x 5 
 	https://tracker.localhost:8443/ (200 OK)
 	https://tracker.localhost:8443/items/ (200 OK)
-	https://tracker.localhost:8443/items/new (200 OK)
 	https://tracker.localhost:8443/manage/audit (200 OK)
+	https://tracker.localhost:8443/manage/status (200 OK)
 	https://tracker.localhost:8443/manage/users/ (200 OK)
 WARN-NEW: Information Disclosure - Suspicious Comments [10027] x 2 
 	https://tracker.localhost:8443/static/js/app.js (200 OK)
 	https://tracker.localhost:8443/static/js/app.js (200 OK)
-WARN-NEW: User Controllable HTML Element Attribute (Potential XSS) [10031] x 3 
+WARN-NEW: User Controllable HTML Element Attribute (Potential XSS) [10031] x 5 
+	https://tracker.localhost:8443/items/?status=New&type=requirement (200 OK)
+	https://tracker.localhost:8443/items/?status=New&type=requirement (200 OK)
 	https://tracker.localhost:8443/manage/audit?action=login_success&from=2026-11-28&to=2026-11-28 (200 OK)
 	https://tracker.localhost:8443/manage/audit?action=login_success&from=2026-11-28&to=2026-11-28 (200 OK)
 	https://tracker.localhost:8443/manage/audit?action=login_success&from=2026-11-28&to=2026-11-28 (200 OK)
@@ -78,5 +80,5 @@ WARN-NEW: Session Management Response Identified [10112] x 10
 	https://tracker.localhost:8443/manage/audit (200 OK)
 WARN-NEW: Private IP Disclosure [2] x 2 
 	https://tracker.localhost:8443/manage/audit (200 OK)
-	https://tracker.localhost:8443/manage/audit?page=2 (200 OK)
+	https://tracker.localhost:8443/manage/audit?page=3 (200 OK)
 FAIL-NEW: 0	FAIL-INPROG: 0	WARN-NEW: 5	WARN-INPROG: 0	INFO: 0	IGNORE: 0	PASS: 57

@@ -1,371 +1,568 @@
-409 POST /items/25/priority
-409 POST /items/25/assignee
-409 POST /items/25/status
-409 POST /items/19/status
-400 POST /items/25/attachments
-409 POST /items/19/priority
-409 POST /items/19/assignee
-400 POST /items/19/attachments
-200 GET /items/26/edit
-200 GET /items/34/edit
-409 POST /items/34/status
-200 POST /manage/users/new
-409 POST /items/26/status
-409 POST /items/34/priority
-409 POST /items/26/priority
-200 GET /items/1/edit
-200 GET /items/1/attachments/1/download
-400 POST /items/26/attachments
-200 GET /items/1/attachments/1/inline
-409 POST /items/26/assignee
-409 POST /items/34/assignee
-400 POST /items/34/attachments
-409 POST /items/1/status
-409 POST /items/1/priority
-400 POST /items/1/attachments
-409 POST /items/1/assignee
-302 POST /items/1/attachments/1/remove
-200 GET /items/2/attachments/2/inline
-200 GET /items/2/attachments/2/download
-200 GET /items/2/edit
-200 GET /items/4/edit
-200 GET /items/3/edit
-200 GET /items/4/attachments/3/inline
-200 GET /items/4/attachments/3/download
-200 GET /items/3/attachments/4/download
-200 GET /items/3/attachments/5/download
-200 GET /items/3/attachments/5/inline
-200 GET /items/3/attachments/4/inline
-409 POST /items/2/status
-409 POST /items/4/status
-409 POST /items/4/priority
-409 POST /items/4/assignee
-409 POST /items/2/priority
-409 POST /items/2/assignee
-302 POST /items/4/attachments/3/remove
-400 POST /items/2/attachments
-302 POST /items/2/attachments/2/remove
-400 POST /items/4/attachments
-409 POST /items/3/status
-409 POST /items/3/priority
-409 POST /items/3/assignee
-302 POST /items/3/attachments/4/remove
-400 POST /items/3/attachments
-302 POST /items/3/attachments/5/remove
-200 GET /items/20/edit
-200 GET /items/5/edit
-200 GET /items/29/edit
-409 POST /items/20/status
-409 POST /items/5/priority
-409 POST /items/5/status
-409 POST /items/29/status
-409 POST /items/29/priority
-409 POST /items/29/assignee
-400 POST /items/5/attachments
-409 POST /items/5/assignee
-200 GET /items/14/edit
-409 POST /items/20/priority
-400 POST /items/29/attachments
-409 POST /items/20/assignee
-400 POST /items/20/attachments
-409 POST /items/14/priority
-409 POST /items/14/status
-409 POST /items/14/assignee
-200 GET /items/7/edit
-409 POST /items/7/status
-400 POST /items/14/attachments
-200 GET /items/8/edit
-409 POST /items/7/assignee
-409 POST /items/7/priority
-409 POST /items/8/status
-409 POST /items/8/priority
-409 POST /items/8/assignee
-400 POST /items/7/attachments
-400 POST /items/8/attachments
-404 GET /script
-200 GET /items/9/edit
-409 POST /items/9/status
-200 GET /items/15/edit
-409 POST /items/9/priority
-409 POST /items/9/assignee
-400 POST /items/9/attachments
-409 POST /items/15/status
-409 POST /items/15/assignee
-409 POST /items/15/priority
-200 GET /items/13/edit
-400 POST /items/15/attachments
-409 POST /items/13/status
-409 POST /items/13/priority
-200 GET /items/16/edit
-400 POST /items/13/attachments
-200 GET /items/17/edit
-409 POST /items/13/assignee
-200 GET /items/18/edit
-409 POST /items/17/status
-200 GET /items/22/edit
-429 POST /items/22/status
-429 POST /items/17/assignee
-409 POST /items/17/priority
-429 POST /items/16/status
-429 POST /items/22/attachments
-429 POST /items/16/priority
-429 POST /items/22/priority
-429 POST /items/22/assignee
-429 POST /items/17/attachments
-429 POST /items/16/assignee
-429 POST /items/18/status
-429 POST /items/16/attachments
-429 POST /items/18/priority
-429 POST /items/18/attachments
-429 POST /items/23/status
-429 GET /items/23/edit
-429 POST /items/18/assignee
-429 POST /items/23/priority
-429 POST /items/23/attachments
-429 POST /items/23/assignee
-429 GET /items/24/edit
-429 GET /items/30/edit
-429 POST /items/30/status
-429 POST /items/30/assignee
-429 POST /items/30/priority
-429 POST /items/24/status
-429 POST /items/30/attachments
-429 POST /items/24/priority
-429 POST /items/24/assignee
-429 POST /items/24/attachments
-429 GET /items/28/edit
-429 POST /items/28/status
-429 GET /items/33/edit
-429 POST /items/28/priority
-429 GET /items/32/edit
-429 POST /items/28/assignee
-429 POST /items/28/attachments
-429 POST /items/32/status
-429 GET /items/31/edit
-429 POST /items/32/priority
-429 POST /items/32/assignee
-429 POST /items/33/status
-429 POST /items/33/priority
-429 POST /items/32/attachments
-429 POST /items/31/status
-429 POST /items/31/priority
-429 POST /items/33/assignee
-429 POST /items/31/assignee
-429 POST /items/31/attachments
-429 POST /items/33/attachments
-429 GET /items/36/
-429 GET /manage/audit
-429 GET /items/36/
-429 POST /items/6/edit
-429 POST /items/21/edit
-429 GET /items/6/status
-429 GET /items/35/move
-429 GET /items/6/priority
-429 GET /items/21/status
-429 GET /items/6/assignee
-429 GET /items/6/attachments
-429 GET /items/21/assignee
-429 GET /items/21/attachments
-429 GET /items/21/priority
-429 GET /items/25/move
-429 GET /items/19/move
-429 GET /items/11/move
-429 GET /items/10/move
-429 GET /items/26/move
-429 POST /items/35/edit
-429 GET /items/34/move
-429 GET /items/35/status
-429 POST /items/27/edit
-429 GET /items/27/priority
-429 GET /items/27/status
-429 GET /items/35/priority
-429 GET /items/27/assignee
-429 GET /items/35/attachments
-429 GET /items/35/assignee
-429 GET /items/27/attachments
-429 GET /items/5/move
-429 GET /items/3/move
-429 POST /items/10/edit
-429 GET /items/4/move
-429 GET /items/20/move
-429 GET /items/10/status
-429 GET /items/10/priority
-429 GET /items/10/assignee
-429 GET /items/10/attachments
-429 POST /items/12/edit
-429 GET /items/7/move
-429 GET /items/12/status
-429 GET /items/8/move
-429 GET /items/12/priority
-429 GET /items/9/move
-429 GET /items/12/attachments
-429 GET /items/12/assignee
-429 GET /items/15/move
-429 GET /items/13/move
-429 GET /items/16/move
-429 POST /items/11/edit
-429 GET /items/17/move
-429 GET /items/11/status
-429 GET /items/18/move
-429 GET /items/11/priority
-429 GET /items/11/assignee
-429 GET /items/22/move
-429 GET /items/11/attachments
-429 GET /items/24/move
-429 GET /items/23/move
-429 GET /items/30/move
-429 GET /items/32/move
-429 GET /items/31/move
-429 GET /items/28/move
-429 GET /items/25/priority
-429 POST /items/25/edit
-429 GET /items/25/status
-429 POST /items/19/edit
-429 GET /items/25/assignee
-429 GET /items/25/attachments
-429 GET /items/19/status
-429 GET /items/19/assignee
-429 GET /items/19/attachments
-429 GET /items/19/priority
-429 POST /items/34/edit
-429 POST /items/26/edit
-429 GET /items/34/status
-429 GET /items/26/priority
-429 GET /items/26/status
-429 POST /items/1/edit
-429 GET /items/34/priority
-429 GET /items/26/attachments
-429 GET /items/34/assignee
-429 GET /items/26/assignee
-429 GET /items/34/attachments
-429 GET /items/1/
-429 GET /items/1/status
-429 GET /items/1/assignee
-429 GET /items/1/priority
-429 POST /items/2/edit
-429 GET /items/1/attachments
-429 POST /items/4/edit
-429 POST /items/3/edit
-429 GET /items/2/status
-429 GET /items/4/priority
-429 GET /items/4/assignee
-429 GET /items/4/status
-429 GET /items/2/priority
-429 GET /items/2/assignee
-429 GET /items/2/
-429 GET /items/2/attachments
-429 GET /items/4/
-429 GET /items/3/priority
-429 GET /items/4/attachments
-429 GET /items/3/assignee
-429 GET /items/3/status
-429 GET /items/3/attachments
-429 GET /items/3/
-429 GET /items/20/status
-429 POST /items/20/edit
-429 POST /items/29/edit
-429 POST /items/5/edit
-429 GET /items/5/priority
-429 GET /items/5/status
-429 GET /items/29/priority
-429 GET /items/29/status
-429 GET /items/29/assignee
-429 GET /items/5/attachments
-429 GET /items/29/attachments
-429 GET /items/5/assignee
-429 POST /items/14/edit
-429 GET /items/20/priority
-429 GET /items/20/assignee
-429 GET /items/14/status
-429 GET /items/14/priority
-429 GET /items/14/assignee
-429 GET /items/20/attachments
-429 GET /items/7/status
-429 POST /items/7/edit
-429 GET /items/14/attachments
-429 GET /items/7/assignee
-429 POST /items/8/edit
-429 GET /items/7/priority
-429 GET /items/8/priority
-429 GET /items/8/status
-429 GET /items/8/assignee
-429 GET /items/7/attachments
-429 GET /items/8/attachments
-429 POST /items/9/edit
-429 GET /items/9/status
-429 POST /items/15/edit
-429 GET /items/9/priority
-429 GET /items/9/assignee
-429 GET /items/9/attachments
-429 GET /items/15/status
-429 GET /items/15/assignee
-429 GET /items/13/status
-429 GET /items/15/priority
-429 GET /items/15/attachments
-429 POST /items/13/edit
-429 GET /items/13/priority
-429 GET /items/13/attachments
-429 POST /items/16/edit
-429 POST /items/17/edit
-429 GET /items/17/status
-429 GET /items/13/assignee
-429 POST /items/18/edit
-429 GET /items/22/status
-429 POST /items/22/edit
-429 GET /items/17/assignee
-429 GET /items/16/status
-429 GET /login
-429 GET /items/16/priority
-429 GET /items/22/priority
-429 GET /items/17/priority
-429 GET /items/22/attachments
-429 GET /items/22/assignee
-429 GET /items/18/status
-429 GET /items/17/attachments
-429 GET /items/16/assignee
-429 GET /items/18/priority
-429 GET /items/16/attachments
-429 GET /items/23/status
-429 GET /items/18/attachments
-429 GET /items/23/priority
-429 GET /items/23/attachments
-429 GET /items/18/assignee
-429 GET /items/23/assignee
-429 GET /items/30/status
-429 GET /items/30/assignee
-429 GET /items/30/priority
-429 GET /items/24/status
-429 GET /items/30/attachments
-429 GET /items/24/assignee
-429 GET /items/24/priority
-429 GET /items/24/attachments
-429 GET /items/28/status
-429 GET /items/28/assignee
-429 GET /items/28/attachments
-429 GET /items/28/priority
-429 GET /items/32/status
-429 GET /items/33/status
-429 GET /items/32/priority
-429 GET /items/32/assignee
-429 GET /items/33/priority
-429 GET /items/32/attachments
-429 GET /items/31/status
-429 GET /items/31/priority
-429 GET /items/31/assignee
-429 GET /items/33/assignee
-429 GET /items/31/attachments
-429 GET /items/33/attachments
-429 GET /
-200 GET /static/css/bootstrap.min.css
-200 GET /static/js/htmx.min.js
-200 GET /static/css/app.css
-200 GET /static/js/app.js
-429 GET /favicon.ico
-429 GET /login
-429 GET /favicon.ico
-429 GET /
-429 GET /favicon.ico
-429 GET /login
-429 GET /favicon.ico
-requests: 369 by status: {200: 34, 302: 5, 400: 17, 404: 1, 409: 53, 429: 259}
+302 POST /login t=13:33:23
+200 GET /login/code t=13:33:23
+302 POST /login/code t=13:33:23
+200 GET /manage/users/ t=13:33:23
+200 GET /manage/users/ t=13:33:52
+200 GET / t=13:33:52
+200 GET / t=13:33:53
+404 GET /manage t=13:33:53
+404 GET /sitemap.xml t=13:33:53
+404 GET /robots.txt t=13:33:54
+200 GET /items/ t=13:33:54
+200 GET /manage/users/ t=13:33:54
+301 GET /manage/users t=13:33:55
+200 GET /manage/status t=13:33:55
+200 GET /manage/audit t=13:33:55
+200 GET /items/new t=13:33:56
+200 GET /items/37/ t=13:33:56
+200 GET /items/22/ t=13:33:56
+200 GET /items/6/ t=13:33:57
+200 GET /items/10/ t=13:33:57
+200 GET /items/12/ t=13:33:57
+200 GET /items/28/ t=13:33:58
+200 GET /items/20/ t=13:33:58
+200 GET /items/19/ t=13:33:58
+200 GET /items/11/ t=13:33:59
+200 GET /items/35/ t=13:33:59
+200 GET /items/27/ t=13:33:59
+200 GET /items/26/ t=13:34:00
+200 GET /items/2/ t=13:34:00
+200 GET /items/1/ t=13:34:00
+200 GET /items/36/ t=13:34:01
+200 GET /items/5/ t=13:34:01
+200 GET /items/4/ t=13:34:01
+200 GET /items/3/ t=13:34:02
+200 GET /items/14/ t=13:34:02
+200 GET /items/30/ t=13:34:02
+200 GET /items/21/ t=13:34:03
+200 GET /items/9/ t=13:34:03
+200 GET /items/8/ t=13:34:03
+200 GET /items/7/ t=13:34:04
+200 GET /items/16/ t=13:34:04
+200 GET /items/13/ t=13:34:04
+200 GET /items/15/ t=13:34:05
+200 GET /items/23/ t=13:34:05
+200 GET /items/18/ t=13:34:05
+200 GET /items/17/ t=13:34:06
+200 GET /items/31/ t=13:34:06
+200 GET /items/25/ t=13:34:06
+200 GET /items/24/ t=13:34:07
+200 GET /items/33/ t=13:34:07
+200 GET /items/32/ t=13:34:07
+200 GET /items/29/ t=13:34:08
+200 GET /static/css/app.css t=13:34:08
+200 GET /static/css/bootstrap.min.css t=13:34:08
+200 GET /items/34/ t=13:34:09
+200 GET /items/ t=13:34:09
+200 GET /static/js/app.js t=13:34:09
+200 GET /static/js/htmx.min.js t=13:34:10
+302 POST /items/22/move t=13:34:10
+302 POST /items/6/move t=13:34:10
+409 POST /items/6/move t=13:34:11
+302 POST /items/37/move t=13:34:11
+409 POST /items/37/move t=13:34:11
+409 POST /items/22/move t=13:34:12
+302 POST /items/12/move t=13:34:12
+302 POST /items/28/move t=13:34:12
+409 POST /items/28/move t=13:34:13
+302 POST /items/10/move t=13:34:13
+409 POST /items/10/move t=13:34:13
+409 POST /items/12/move t=13:34:14
+302 POST /items/19/move t=13:34:14
+302 POST /items/11/move t=13:34:14
+409 POST /items/11/move t=13:34:15
+302 POST /items/20/move t=13:34:15
+409 POST /items/20/move t=13:34:15
+409 POST /items/19/move t=13:34:16
+302 POST /items/27/move t=13:34:16
+302 POST /items/26/move t=13:34:16
+409 POST /items/26/move t=13:34:17
+302 POST /items/35/move t=13:34:17
+409 POST /items/35/move t=13:34:17
+409 POST /items/27/move t=13:34:18
+302 POST /items/1/move t=13:34:18
+302 POST /items/36/move t=13:34:18
+302 POST /items/36/move t=13:34:19
+302 POST /items/2/move t=13:34:19
+409 POST /items/2/move t=13:34:19
+302 POST /items/1/move t=13:34:20
+302 POST /items/4/move t=13:34:20
+302 POST /items/3/move t=13:34:20
+409 POST /items/3/move t=13:34:21
+302 POST /items/5/move t=13:34:21
+409 POST /items/5/move t=13:34:21
+409 POST /items/4/move t=13:34:22
+302 POST /items/30/move t=13:34:22
+302 POST /items/21/move t=13:34:22
+409 POST /items/21/move t=13:34:23
+302 POST /items/14/move t=13:34:23
+409 POST /items/14/move t=13:34:23
+302 POST /items/30/move t=13:34:24
+302 POST /items/8/move t=13:34:24
+302 POST /items/7/move t=13:34:24
+409 POST /items/7/move t=13:34:25
+302 POST /items/9/move t=13:34:25
+409 POST /items/9/move t=13:34:25
+409 POST /items/8/move t=13:34:26
+302 POST /items/13/move t=13:34:26
+302 POST /items/15/move t=13:34:26
+409 POST /items/15/move t=13:34:27
+302 POST /items/16/move t=13:34:27
+409 POST /items/16/move t=13:34:27
+409 POST /items/13/move t=13:34:28
+302 POST /items/18/move t=13:34:28
+302 POST /items/17/move t=13:34:28
+409 POST /items/17/move t=13:34:29
+302 POST /items/23/move t=13:34:29
+409 POST /items/23/move t=13:34:29
+409 POST /items/18/move t=13:34:30
+302 POST /items/25/move t=13:34:30
+302 POST /items/24/move t=13:34:30
+409 POST /items/24/move t=13:34:31
+302 POST /items/31/move t=13:34:31
+409 POST /items/31/move t=13:34:31
+409 POST /items/25/move t=13:34:32
+302 POST /items/32/move t=13:34:32
+302 POST /items/29/move t=13:34:32
+409 POST /items/29/move t=13:34:33
+302 POST /items/33/move t=13:34:33
+409 POST /items/33/move t=13:34:33
+409 POST /items/32/move t=13:34:34
+200 GET /manage/users/new t=13:34:34
+302 POST /items/34/move t=13:34:34
+409 POST /items/34/move t=13:34:35
+200 GET /manage/users/16/confirm/reset-mfa t=13:34:35
+200 GET /manage/users/16/confirm/reset-password t=13:34:35
+200 GET /manage/users/16/confirm/disable t=13:34:36
+200 GET /manage/users/21/confirm/reset-mfa t=13:34:36
+200 GET /manage/users/21/confirm/reset-password t=13:34:36
+200 GET /manage/users/21/confirm/disable t=13:34:37
+200 GET /manage/users/20/confirm/reset-mfa t=13:34:37
+200 GET /manage/users/20/confirm/reset-password t=13:34:37
+200 GET /manage/users/20/confirm/disable t=13:34:38
+200 GET /manage/users/15/confirm/reset-mfa t=13:34:38
+200 GET /manage/users/15/confirm/reset-password t=13:34:38
+200 GET /manage/users/15/confirm/disable t=13:34:39
+200 GET /manage/users/13/confirm/reset-mfa t=13:34:39
+200 GET /manage/users/13/confirm/reset-password t=13:34:39
+200 GET /manage/users/13/confirm/disable t=13:34:40
+200 GET /manage/users/17/confirm/reset-mfa t=13:34:40
+200 GET /manage/users/17/confirm/reset-password t=13:34:40
+200 GET /manage/users/17/confirm/disable t=13:34:41
+200 GET /manage/users/18/confirm/reset-mfa t=13:34:41
+200 GET /manage/users/18/confirm/reset-password t=13:34:41
+200 GET /manage/users/18/confirm/disable t=13:34:42
+200 GET /manage/users/22/confirm/reset-mfa t=13:34:42
+200 GET /manage/users/22/confirm/reset-password t=13:34:42
+200 GET /manage/users/22/confirm/disable t=13:34:43
+200 GET /manage/users/1/confirm/reset-mfa t=13:34:43
+200 GET /manage/users/1/confirm/reset-password t=13:34:43
+200 GET /manage/users/1/confirm/disable t=13:34:44
+200 GET /manage/users/7/confirm/reset-mfa t=13:34:44
+200 GET /manage/users/7/confirm/reset-password t=13:34:44
+200 GET /manage/users/7/confirm/disable t=13:34:45
+200 GET /manage/users/11/confirm/reset-password t=13:34:45
+200 GET /manage/users/11/confirm/disable t=13:34:45
+200 GET /manage/users/12/confirm/disable t=13:34:46
+200 GET /manage/users/5/confirm/reset-mfa t=13:34:46
+200 GET /manage/users/5/confirm/reset-password t=13:34:46
+200 GET /manage/users/11/confirm/reset-mfa t=13:34:47
+200 GET /manage/users/6/confirm/reset-password t=13:34:47
+200 GET /manage/users/6/confirm/disable t=13:34:47
+200 GET /manage/users/5/confirm/anonymise t=13:34:48
+200 GET /manage/users/3/confirm/reset-password t=13:34:48
+200 GET /manage/users/3/confirm/disable t=13:34:48
+200 GET /manage/users/6/confirm/reset-mfa t=13:34:49
+200 GET /manage/users/4/confirm/reset-password t=13:34:49
+200 GET /manage/users/4/confirm/disable t=13:34:49
+200 GET /manage/users/3/confirm/reset-mfa t=13:34:50
+200 GET /manage/users/10/confirm/reset-password t=13:34:50
+200 GET /manage/users/10/confirm/disable t=13:34:50
+200 GET /manage/users/4/confirm/reset-mfa t=13:34:51
+200 GET /manage/users/9/confirm/reset-password t=13:34:51
+200 GET /manage/users/9/confirm/disable t=13:34:51
+200 GET /manage/users/10/confirm/reset-mfa t=13:34:52
+200 GET /manage/users/2/confirm/reset-password t=13:34:52
+200 GET /manage/users/2/confirm/disable t=13:34:52
+200 GET /manage/users/9/confirm/reset-mfa t=13:34:53
+200 GET /manage/users/8/confirm/reset-password t=13:34:53
+200 GET /manage/users/8/confirm/disable t=13:34:53
+200 GET /manage/users/2/confirm/reset-mfa t=13:34:54
+200 GET /manage/audit t=13:34:54
+200 GET /manage/audit t=13:34:54
+200 GET /manage/users/8/confirm/reset-mfa t=13:34:55
+409 POST /items/37/status t=13:34:55
+200 GET /items/37/edit t=13:34:55
+302 POST /items/new t=13:34:56
+400 POST /items/37/attachments t=13:34:56
+409 POST /items/37/assignee t=13:34:56
+409 POST /items/37/priority t=13:34:57
+409 POST /items/22/priority t=13:34:57
+409 POST /items/22/status t=13:34:57
+200 GET /items/22/edit t=13:34:58
+200 GET /items/6/edit t=13:34:58
+400 POST /items/22/attachments t=13:34:58
+409 POST /items/22/assignee t=13:34:59
+409 POST /items/6/assignee t=13:34:59
+409 POST /items/6/priority t=13:34:59
+409 POST /items/6/status t=13:35:00
+409 POST /items/10/status t=13:35:00
+200 GET /items/10/edit t=13:35:00
+400 POST /items/6/attachments t=13:35:01
+400 POST /items/10/attachments t=13:35:01
+409 POST /items/10/assignee t=13:35:01
+409 POST /items/10/priority t=13:35:02
+409 POST /items/12/priority t=13:35:02
+409 POST /items/12/status t=13:35:02
+200 GET /items/12/edit t=13:35:03
+200 GET /items/28/edit t=13:35:03
+400 POST /items/12/attachments t=13:35:03
+409 POST /items/12/assignee t=13:35:04
+409 POST /items/28/assignee t=13:35:04
+409 POST /items/28/priority t=13:35:04
+409 POST /items/28/status t=13:35:05
+409 POST /items/20/status t=13:35:05
+200 GET /items/20/edit t=13:35:05
+400 POST /items/28/attachments t=13:35:06
+400 POST /items/20/attachments t=13:35:06
+409 POST /items/20/assignee t=13:35:06
+409 POST /items/20/priority t=13:35:07
+409 POST /items/19/priority t=13:35:07
+409 POST /items/19/status t=13:35:07
+200 GET /items/19/edit t=13:35:08
+200 GET /items/11/edit t=13:35:08
+400 POST /items/19/attachments t=13:35:08
+409 POST /items/19/assignee t=13:35:09
+409 POST /items/11/assignee t=13:35:09
+409 POST /items/11/priority t=13:35:09
+409 POST /items/11/status t=13:35:10
+409 POST /items/35/status t=13:35:10
+200 GET /items/35/edit t=13:35:10
+400 POST /items/11/attachments t=13:35:11
+400 POST /items/35/attachments t=13:35:11
+409 POST /items/35/assignee t=13:35:11
+409 POST /items/35/priority t=13:35:12
+409 POST /items/27/priority t=13:35:12
+409 POST /items/27/status t=13:35:12
+200 GET /items/27/edit t=13:35:13
+200 GET /items/26/edit t=13:35:13
+400 POST /items/27/attachments t=13:35:13
+409 POST /items/27/assignee t=13:35:14
+409 POST /items/26/assignee t=13:35:14
+409 POST /items/26/priority t=13:35:14
+409 POST /items/26/status t=13:35:15
+200 GET /items/2/attachments/2/download t=13:35:15
+200 GET /items/2/edit t=13:35:15
+400 POST /items/26/attachments t=13:35:16
+409 POST /items/2/priority t=13:35:16
+409 POST /items/2/status t=13:35:16
+200 GET /items/2/attachments/2/inline t=13:35:17
+400 POST /items/2/attachments t=13:35:17
+302 POST /items/2/attachments/2/remove t=13:35:17
+409 POST /items/2/assignee t=13:35:18
+200 GET /items/1/attachments/1/inline t=13:35:18
+200 GET /items/1/attachments/1/download t=13:35:18
+200 GET /items/1/edit t=13:35:19
+409 POST /items/1/assignee t=13:35:19
+409 POST /items/1/priority t=13:35:19
+409 POST /items/1/status t=13:35:20
+200 GET /items/36/edit t=13:35:20
+400 POST /items/1/attachments t=13:35:20
+302 POST /items/1/attachments/1/remove t=13:35:21
+409 POST /items/36/assignee t=13:35:21
+409 POST /items/36/priority t=13:35:21
+409 POST /items/36/status t=13:35:22
+409 POST /items/5/status t=13:35:22
+200 GET /items/5/edit t=13:35:22
+400 POST /items/36/attachments t=13:35:23
+400 POST /items/5/attachments t=13:35:23
+409 POST /items/5/assignee t=13:35:23
+409 POST /items/5/priority t=13:35:24
+200 GET /items/4/attachments/3/inline t=13:35:24
+200 GET /items/4/attachments/3/download t=13:35:24
+200 GET /items/4/edit t=13:35:25
+409 POST /items/4/assignee t=13:35:25
+409 POST /items/4/priority t=13:35:25
+409 POST /items/4/status t=13:35:26
+200 GET /items/3/edit t=13:35:26
+400 POST /items/4/attachments t=13:35:26
+302 POST /items/4/attachments/3/remove t=13:35:27
+200 GET /items/3/attachments/4/inline t=13:35:27
+200 GET /items/3/attachments/5/download t=13:35:27
+200 GET /items/3/attachments/4/download t=13:35:28
+409 POST /items/3/priority t=13:35:28
+409 POST /items/3/status t=13:35:28
+200 GET /items/3/attachments/5/inline t=13:35:29
+302 POST /items/3/attachments/5/remove t=13:35:29
+302 POST /items/3/attachments/4/remove t=13:35:29
+409 POST /items/3/assignee t=13:35:30
+409 POST /items/14/status t=13:35:30
+200 GET /items/14/edit t=13:35:30
+400 POST /items/3/attachments t=13:35:31
+400 POST /items/14/attachments t=13:35:31
+409 POST /items/14/assignee t=13:35:31
+409 POST /items/14/priority t=13:35:32
+409 POST /items/30/priority t=13:35:32
+409 POST /items/30/status t=13:35:32
+200 GET /items/30/edit t=13:35:33
+200 GET /items/21/edit t=13:35:33
+400 POST /items/30/attachments t=13:35:33
+409 POST /items/30/assignee t=13:35:34
+409 POST /items/21/assignee t=13:35:34
+409 POST /items/21/priority t=13:35:34
+409 POST /items/21/status t=13:35:35
+404 GET /script t=13:35:35
+200 GET /items/9/edit t=13:35:35
+400 POST /items/21/attachments t=13:35:36
+409 POST /items/9/assignee t=13:35:36
+409 POST /items/9/priority t=13:35:36
+409 POST /items/9/status t=13:35:37
+409 POST /items/8/status t=13:35:37
+200 GET /items/8/edit t=13:35:37
+400 POST /items/9/attachments t=13:35:38
+400 POST /items/8/attachments t=13:35:38
+409 POST /items/8/assignee t=13:35:38
+409 POST /items/8/priority t=13:35:39
+409 POST /items/7/priority t=13:35:39
+409 POST /items/7/status t=13:35:39
+200 GET /items/7/edit t=13:35:40
+200 GET /items/16/edit t=13:35:40
+400 POST /items/7/attachments t=13:35:40
+409 POST /items/7/assignee t=13:35:41
+409 POST /items/16/assignee t=13:35:41
+409 POST /items/16/priority t=13:35:41
+409 POST /items/16/status t=13:35:42
+409 POST /items/13/status t=13:35:42
+200 GET /items/13/edit t=13:35:42
+400 POST /items/16/attachments t=13:35:43
+400 POST /items/13/attachments t=13:35:43
+409 POST /items/13/assignee t=13:35:43
+409 POST /items/13/priority t=13:35:44
+409 POST /items/15/priority t=13:35:44
+409 POST /items/15/status t=13:35:44
+200 GET /items/15/edit t=13:35:45
+200 GET /items/23/edit t=13:35:45
+400 POST /items/15/attachments t=13:35:45
+409 POST /items/15/assignee t=13:35:46
+409 POST /items/23/assignee t=13:35:46
+409 POST /items/23/priority t=13:35:46
+409 POST /items/23/status t=13:35:47
+409 POST /items/18/status t=13:35:47
+200 GET /items/18/edit t=13:35:47
+400 POST /items/23/attachments t=13:35:48
+400 POST /items/18/attachments t=13:35:48
+409 POST /items/18/assignee t=13:35:48
+409 POST /items/18/priority t=13:35:49
+409 POST /items/17/priority t=13:35:49
+409 POST /items/17/status t=13:35:49
+200 GET /items/17/edit t=13:35:50
+200 GET /items/31/edit t=13:35:50
+400 POST /items/17/attachments t=13:35:50
+409 POST /items/17/assignee t=13:35:51
+409 POST /items/31/assignee t=13:35:51
+409 POST /items/31/priority t=13:35:51
+409 POST /items/31/status t=13:35:52
+409 POST /items/25/status t=13:35:52
+200 GET /items/25/edit t=13:35:52
+429 POST /items/31/attachments t=13:35:53
+429 POST /items/25/attachments t=13:35:53
+409 POST /items/25/assignee t=13:35:53
+409 POST /items/25/priority t=13:35:54
+409 POST /items/24/priority t=13:35:54
+409 POST /items/24/status t=13:35:54
+200 GET /items/24/edit t=13:35:55
+200 GET /items/33/edit t=13:35:55
+429 POST /items/24/attachments t=13:35:55
+409 POST /items/24/assignee t=13:35:56
+409 POST /items/33/assignee t=13:35:56
+409 POST /items/33/priority t=13:35:56
+409 POST /items/33/status t=13:35:57
+409 POST /items/32/status t=13:35:57
+200 GET /items/32/edit t=13:35:57
+429 POST /items/33/attachments t=13:35:58
+429 POST /items/32/attachments t=13:35:58
+409 POST /items/32/assignee t=13:35:58
+409 POST /items/32/priority t=13:35:59
+409 POST /items/29/priority t=13:35:59
+409 POST /items/29/status t=13:35:59
+200 GET /items/29/edit t=13:36:00
+200 GET /items/34/edit t=13:36:00
+429 POST /items/29/attachments t=13:36:00
+409 POST /items/29/assignee t=13:36:01
+409 POST /items/34/assignee t=13:36:01
+409 POST /items/34/priority t=13:36:01
+409 POST /items/34/status t=13:36:02
+405 GET /items/37/move t=13:36:02
+405 GET /items/6/move t=13:36:02
+429 POST /items/34/attachments t=13:36:03
+405 GET /items/10/move t=13:36:03
+405 GET /items/28/move t=13:36:03
+405 GET /items/22/move t=13:36:04
+405 GET /items/20/move t=13:36:04
+405 GET /items/11/move t=13:36:04
+405 GET /items/12/move t=13:36:05
+405 GET /items/35/move t=13:36:05
+405 GET /items/26/move t=13:36:05
+405 GET /items/19/move t=13:36:06
+405 GET /items/3/move t=13:36:06
+405 GET /items/2/move t=13:36:06
+405 GET /items/27/move t=13:36:07
+405 GET /items/21/move t=13:36:07
+405 GET /items/4/move t=13:36:07
+405 GET /items/5/move t=13:36:08
+405 GET /items/9/move t=13:36:08
+405 GET /items/7/move t=13:36:08
+405 GET /items/14/move t=13:36:09
+405 GET /items/16/move t=13:36:09
+405 GET /items/15/move t=13:36:09
+405 GET /items/8/move t=13:36:10
+405 GET /items/23/move t=13:36:10
+405 GET /items/17/move t=13:36:10
+405 GET /items/13/move t=13:36:11
+405 GET /items/31/move t=13:36:11
+405 GET /items/24/move t=13:36:11
+405 GET /items/18/move t=13:36:12
+405 GET /items/33/move t=13:36:12
+405 GET /items/29/move t=13:36:12
+405 GET /items/25/move t=13:36:13
+405 GET /items/34/move t=13:36:13
+200 POST /manage/users/new t=13:36:14
+405 GET /items/32/move t=13:36:14
+302 POST /items/37/edit t=13:36:14
+405 GET /items/37/status t=13:36:14
+200 GET /manage/audit t=13:36:15
+405 GET /items/37/assignee t=13:36:15
+405 GET /items/37/attachments t=13:36:15
+200 GET /items/38/ t=13:36:16
+405 GET /items/22/status t=13:36:16
+405 GET /items/22/priority t=13:36:16
+405 GET /items/37/priority t=13:36:17
+405 GET /items/22/attachments t=13:36:17
+200 POST /items/6/edit t=13:36:17
+200 POST /items/22/edit t=13:36:18
+405 GET /items/6/priority t=13:36:18
+405 GET /items/6/assignee t=13:36:18
+405 GET /items/22/assignee t=13:36:19
+302 POST /items/10/edit t=13:36:19
+405 GET /items/10/status t=13:36:19
+405 GET /items/6/status t=13:36:20
+405 GET /items/10/assignee t=13:36:20
+405 GET /items/10/attachments t=13:36:20
+405 GET /items/6/attachments t=13:36:21
+405 GET /items/12/status t=13:36:21
+405 GET /items/12/priority t=13:36:21
+405 GET /items/10/priority t=13:36:22
+405 GET /items/12/attachments t=13:36:22
+302 POST /items/28/edit t=13:36:22
+302 POST /items/12/edit t=13:36:23
+405 GET /items/28/priority t=13:36:23
+405 GET /items/28/assignee t=13:36:23
+405 GET /items/12/assignee t=13:36:24
+302 POST /items/20/edit t=13:36:24
+405 GET /items/20/status t=13:36:24
+405 GET /items/28/status t=13:36:25
+405 GET /items/20/assignee t=13:36:25
+405 GET /items/20/attachments t=13:36:25
+405 GET /items/28/attachments t=13:36:26
+405 GET /items/19/status t=13:36:26
+405 GET /items/19/priority t=13:36:26
+405 GET /items/20/priority t=13:36:27
+405 GET /items/19/attachments t=13:36:27
+302 POST /items/11/edit t=13:36:27
+302 POST /items/19/edit t=13:36:28
+405 GET /items/11/priority t=13:36:28
+405 GET /items/11/assignee t=13:36:28
+405 GET /items/19/assignee t=13:36:29
+302 POST /items/35/edit t=13:36:29
+405 GET /items/35/status t=13:36:29
+405 GET /items/11/status t=13:36:30
+405 GET /items/35/assignee t=13:36:30
+405 GET /items/35/attachments t=13:36:30
+405 GET /items/11/attachments t=13:36:31
+405 GET /items/27/status t=13:36:31
+405 GET /items/27/priority t=13:36:31
+405 GET /items/35/priority t=13:36:32
+405 GET /items/27/attachments t=13:36:32
+302 POST /items/26/edit t=13:36:32
+302 POST /items/27/edit t=13:36:33
+405 GET /items/26/priority t=13:36:33
+405 GET /items/26/assignee t=13:36:33
+405 GET /items/27/assignee t=13:36:34
+405 GET /items/26/attachments t=13:36:34
+302 POST /items/2/edit t=13:36:34
+405 GET /items/26/status t=13:36:35
+405 GET /items/2/attachments t=13:36:35
+405 GET /items/2/status t=13:36:35
+405 GET /items/2/priority t=13:36:36
+302 POST /items/1/edit t=13:36:36
+405 GET /items/2/assignee t=13:36:36
+200 GET /items/2/ t=13:36:37
+405 GET /items/1/status t=13:36:37
+405 GET /items/1/priority t=13:36:37
+405 GET /items/1/assignee t=13:36:38
+200 GET /items/1/ t=13:36:38
+405 GET /items/1/attachments t=13:36:38
+302 POST /items/36/edit t=13:36:39
+405 GET /items/36/status t=13:36:39
+405 GET /items/36/priority t=13:36:39
+405 GET /items/36/assignee t=13:36:40
+405 GET /items/36/attachments t=13:36:40
+302 POST /items/5/edit t=13:36:40
+405 GET /items/5/status t=13:36:41
+405 GET /items/5/priority t=13:36:41
+405 GET /items/5/assignee t=13:36:41
+405 GET /items/5/attachments t=13:36:42
+405 GET /items/4/priority t=13:36:42
+405 GET /items/4/assignee t=13:36:42
+302 POST /items/4/edit t=13:36:43
+405 GET /items/4/attachments t=13:36:43
+302 POST /items/3/edit t=13:36:43
+405 GET /items/4/status t=13:36:44
+405 GET /items/3/status t=13:36:44
+405 GET /items/3/priority t=13:36:44
+200 GET /items/4/ t=13:36:45
+405 GET /items/14/status t=13:36:45
+405 GET /items/3/assignee t=13:36:45
+200 GET /items/3/ t=13:36:46
+405 GET /items/14/attachments t=13:36:46
+405 GET /items/3/attachments t=13:36:46
+302 POST /items/14/edit t=13:36:47
+405 GET /items/30/priority t=13:36:47
+405 GET /items/14/priority t=13:36:47
+405 GET /items/14/assignee t=13:36:48
+302 POST /items/21/edit t=13:36:48
+302 POST /items/30/edit t=13:36:48
+405 GET /items/30/status t=13:36:49
+405 GET /items/21/assignee t=13:36:49
+405 GET /items/30/assignee t=13:36:49
+405 GET /items/30/attachments t=13:36:50
+200 POST /items/9/edit t=13:36:50
+405 GET /items/21/status t=13:36:50
+405 GET /items/21/priority t=13:36:51
+405 GET /items/9/priority t=13:36:51
+405 GET /items/9/assignee t=13:36:51
+405 GET /items/21/attachments t=13:36:52
+302 POST /items/8/edit t=13:36:52
+405 GET /items/8/status t=13:36:52
+405 GET /items/9/status t=13:36:53
+405 GET /items/8/assignee t=13:36:53
+405 GET /items/8/attachments t=13:36:53
+405 GET /items/9/attachments t=13:36:54
+405 GET /items/7/status t=13:36:54
+405 GET /items/7/priority t=13:36:54
+405 GET /items/8/priority t=13:36:55
+405 GET /items/7/attachments t=13:36:55
+302 POST /items/16/edit t=13:36:55
+302 POST /items/7/edit t=13:36:56
+405 GET /items/16/priority t=13:36:56
+405 GET /items/16/assignee t=13:36:56
+405 GET /items/7/assignee t=13:36:57
+302 POST /items/13/edit t=13:36:57
+405 GET /items/13/status t=13:36:57
+405 GET /items/16/status t=13:36:58
+405 GET /items/13/assignee t=13:36:58
+405 GET /items/13/attachments t=13:36:58
+405 GET /items/16/attachments t=13:36:59
+requests: 565 by status: {200: 170, 301: 1, 302: 71, 400: 30, 404: 4, 405: 137, 409: 145, 429: 7}
+most requests in one clock minute: 180 (the app allows 300 a session, SEC-045)
 GET requests answered 302: 0

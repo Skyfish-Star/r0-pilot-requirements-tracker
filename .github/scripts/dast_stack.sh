@@ -64,7 +64,19 @@ chmod 0777 "$dast" # the scanner runs as another user and writes its reports her
 # The routes a signed-in spider must not request (ST-001): they end the session or change what the
 # session belongs to. A Java regular expression on the whole URL, with no space in it.
 excluded_routes='.*/(logout|account/(password|mfa/.*|sessions/.*)|manage/users/[0-9]+/(role|disable|enable|reset-password|reset-mfa|unlock|anonymise)).*'
-export DAST_EXCLUDES="-config globalexcludeurl.url_list.url(0).description=dast-state-changing -config globalexcludeurl.url_list.url(0).enabled=true -config globalexcludeurl.url_list.url(0).regex=$excluded_routes"
+# The POST-only routes of the item pages (src/tracker/urls.py: status, priority, assignee, rank, move,
+# the upload and the attachment remove). Their GET answers 405, so no page is lost; the spider
+# submitted them in CI run 46148741802 (move, status, priority, assignee, attachments and remove)
+# although spider.postform is false. /items/new, /items/N/edit and /manage/users/new stay reachable,
+# because their GET pages are scanned; ZAP may still submit those three forms (ST-001 residual).
+# The expression is matched against the whole URL, so it is anchored.
+excluded_item_posts='.*/items/[0-9]+/(status|priority|assignee|move|rank|attachments)'
+excluded_item_remove='.*/items/[0-9]+/attachments/[0-9]+/remove'
+export DAST_EXCLUDES="-config globalexcludeurl.url_list.url(0).description=dast-state-changing -config globalexcludeurl.url_list.url(0).enabled=true -config globalexcludeurl.url_list.url(0).regex=$excluded_routes -config globalexcludeurl.url_list.url(1).description=dast-item-posts -config globalexcludeurl.url_list.url(1).enabled=true -config globalexcludeurl.url_list.url(1).regex=$excluded_item_posts -config globalexcludeurl.url_list.url(2).description=dast-attachment-remove -config globalexcludeurl.url_list.url(2).enabled=true -config globalexcludeurl.url_list.url(2).regex=$excluded_item_remove"
+# The same routes as an extended regular expression on the lines of a request list (STATUS METHOD
+# PATH t=TIME); keep it in step with the three expressions above. check_excluded uses it.
+excluded_in_list='^[0-9]{3} [A-Z]+ (/logout|/account/(password|mfa/.*|sessions/.*)|/manage/users/[0-9]+/(role|disable|enable|reset-password|reset-mfa|unlock|anonymise)|/items/[0-9]+/(status|priority|assignee|move|rank|attachments)|/items/[0-9]+/attachments/[0-9]+/remove) t='
+
 
 # ZAP options of the signed-in runs (SEC-045, ST-001). The names are read from the source of the
 # add-ons of ZAP 2.17.0, the version of the pinned image (the ZAP report says "@version": "2.17.0"):
@@ -76,9 +88,11 @@ export DAST_EXCLUDES="-config globalexcludeurl.url_list.url(0).description=dast-
 #     requestsPerSecond) had other names and did nothing (run 46138961002).
 #   zap-extensions addOns/spider .../SpiderParam.java: spider.thread (at least 1) and
 #     spider.postform; the old spider.requestwait is removed in this version, so the spider has no
-#     delay option, and the rate limit rule is the only throttle. postform false stops the spider
-#     from submitting POST forms (the 409, 400 and 302 answers of the Admin run were its POSTs of
-#     priority, status, assignee, move and attachments), which ST-001 keeps out of a signed-in run.
+#     delay option, and the rate limit rule is the only throttle. spider.postform=false does
+#     nothing here: CI run 46148741802 (it was set) shows the spider still submitting forms (POST
+#     /items/N/move, edit, status, priority, assignee, attachments, attachments/N/remove). It is
+#     kept so that a ZAP version that honours it also stops the posts; the exclusions
+#     (excluded_item_posts, excluded_item_remove) are what keep the POST-only routes out.
 # 3 requests a second to the host is at most 180 a minute, a margin of 120 under the 300 of SEC-045.
 zap_throttle="-config network.ratelimit.rules.rule(0).description=dast-sec-045 -config network.ratelimit.rules.rule(0).enabled=true -config network.ratelimit.rules.rule(0).regex=false -config network.ratelimit.rules.rule(0).matchStr=$TRACKER_PUBLIC_HOST -config network.ratelimit.rules.rule(0).reqsPerSec=3 -config network.ratelimit.rules.rule(0).groupBy=HOST -config spider.thread=1 -config spider.postform=false"
 export DAST_THROTTLE="$zap_throttle"
@@ -144,6 +158,19 @@ check_throttle() {
     fi
 }
 
+# check_excluded NAME: no request to an excluded route may appear in the list of a signed-in run
+# (ST-001): an exclusion that ZAP did not apply shows here and fails the step.
+check_excluded() {
+    local hits
+    hits=$(grep -Ec "$excluded_in_list" "$dast/$1-requests.txt" || true)
+    printf 'exclusion check %s: %s requests to an excluded route (must be 0)\n' "$1" "$hits"
+    if [ "$hits" -ne 0 ]; then
+        grep -E "$excluded_in_list" "$dast/$1-requests.txt" | head -n 10 || true
+        printf '::error::%s: %s requests went to routes that the scan must not request (ST-001)\n' "$1" "$hits"
+        failed=1
+    fi
+}
+
 # run_zap NAME TARGET [COOKIE]: one baseline run. The cookie, if any, is replaced into every
 # request as the Cookie header through the ZAP replacer; it stays in the DAST_COOKIE variable.
 # With a cookie the run also has the global exclusions (ST-001).
@@ -178,7 +205,7 @@ run_zap() {
     # What the proxy saw during this run: method, path and status of each request.
     proxy_access_log | python3 "$root/.github/scripts/dast_requests.py" "$began" >"$dast/$name-requests.txt" || true
     tail -n 12 "$dast/$name-requests.txt" || true
-    if [ -n "$cookie" ]; then check_throttle "$name"; fi
+    if [ -n "$cookie" ]; then check_throttle "$name"; check_excluded "$name"; fi
     case "$code" in
     0) printf 'ZAP %s: pass\n' "$name" ;;
     2) printf '::warning::ZAP %s: WARN rules fired; triage them in the validation report\n' "$name" ;;

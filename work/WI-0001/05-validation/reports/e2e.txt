@@ -1,6 +1,6 @@
 # Check: e2e
 # Command: pytest tests/e2e -m e2e --browser chromium --browser firefox --base-url https://$TRACKER_PUBLIC_HOST:8443 (profile e2e)
-# Where: GitHub Actions CI (CD-01), run 46133533883 on commit 2a06254, job 'stack', 2026-11-28
+# Where: GitHub Actions CI (CD-01), run 46148741802 on commit 54658da, job 'stack', 2026-11-28
 # Result of the run: success
 # Source: the job log from the API, timestamps and colour codes removed; nothing else changed
 
@@ -30,18 +30,18 @@ env:
 ##[endgroup]
 ============================= test session starts ==============================
 platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0
-django: version: 5.2.19, settings: tracker.settings_test (from ini)
 baseurl: https://tracker.localhost:8443
+django: version: 5.2.19, settings: tracker.settings_test (from ini)
 rootdir: /home/runner/work/r0-pilot-requirements-tracker/r0-pilot-requirements-tracker
 configfile: pyproject.toml
-plugins: django-4.14.0, platformdirs-4.14.8, playwright-0.10.0, cov-7.1.0, base-url-2.1.0
-collected 30 items
+plugins: base-url-2.1.0, platformdirs-4.14.8, cov-7.1.0, django-4.14.0, playwright-0.10.0
+collected 32 items
 
 tests/e2e/test_e2e_a11y.py .                                             [  3%]
 tests/e2e/test_e2e_journeys.py .                                         [  6%]
-tests/e2e/test_e2e_ui.py .............                                   [ 50%]
+tests/e2e/test_e2e_ui.py ..............                                  [ 50%]
 tests/e2e/test_e2e_a11y.py .                                             [ 53%]
 tests/e2e/test_e2e_journeys.py .                                         [ 56%]
-tests/e2e/test_e2e_ui.py .............                                   [100%]
+tests/e2e/test_e2e_ui.py ..............                                  [100%]
 
-======================== 30 passed in 116.31s (0:01:56) ========================
+======================== 32 passed in 144.29s (0:02:24) ========================

@@ -1,6 +1,6 @@
 # Check: sast-semgrep
 # Command: semgrep scan --config p/python --config p/django --error
-# Where: GitHub Actions CI (CD-01), run 46133533883 on commit 2a06254, job 'checks', 2026-11-28
+# Where: GitHub Actions CI (CD-01), run 46148741802 on commit 54658da, job 'checks', 2026-11-28
 # Result of the run: success
 # Source: the job log from the API, timestamps and colour codes removed; nothing else changed
 
@@ -25,7 +25,7 @@ env:
 ┌─────────────┐
 │ Scan Status │
 └─────────────┘
-  Scanning 323 files tracked by git with 152 Code rules:
+  Scanning 328 files tracked by git with 152 Code rules:
                                                                                                                         
   Language      Rules   Files          Origin      Rules                                                                
  ─────────────────────────────        ───────────────────                                                               

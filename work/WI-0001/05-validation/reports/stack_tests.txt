@@ -1,6 +1,6 @@
 # Check: stack_tests
 # Command: pytest tests/test_security_stack.py -m stack -k "not fresh_stack" (system tests against the running stack)
-# Where: GitHub Actions CI (CD-01), run 46133533883 on commit 2a06254, job 'stack', 2026-11-28
+# Where: GitHub Actions CI (CD-01), run 46148741802 on commit 54658da, job 'stack', 2026-11-28
 # Result of the run: success
 # Source: the job log from the API, timestamps and colour codes removed; nothing else changed
 
@@ -32,9 +32,9 @@ platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0
 django: version: 5.2.19, settings: tracker.settings_test (from ini)
 rootdir: /home/runner/work/r0-pilot-requirements-tracker/r0-pilot-requirements-tracker
 configfile: pyproject.toml
-plugins: django-4.14.0, platformdirs-4.14.8, playwright-0.10.0, cov-7.1.0, base-url-2.1.0
+plugins: base-url-2.1.0, platformdirs-4.14.8, cov-7.1.0, django-4.14.0, playwright-0.10.0
 collected 24 items / 1 deselected / 23 selected
 
 tests/test_security_stack.py .......................                     [100%]
 
-================= 23 passed, 1 deselected in 218.88s (0:03:38) =================
+================= 23 passed, 1 deselected in 256.70s (0:04:16) =================
