@@ -1,7 +1,8 @@
 """Timing client for the NAS measures TC-148, TC-199, TC-200 and TC-201 (WI-0001 phase 6, RD-05).
 
-DEPLOYMENT TOOLING, NOT APPLICATION CODE. Standard library only (Python 3.8 or later). It has not
-been run. The person reviews it before running it, on a client machine (the workstation, or the
+DEPLOYMENT TOOLING, NOT APPLICATION CODE. Standard library only, written for Python 3.8 or later
+(no walrus operator, no `X | Y` types, no `match`, no newer library function; checked by reading, not
+by running). It runs on the workstation on the LAN, not on the NAS. It has not been run. The person reviews it before running it, on a client machine (the workstation, or the
 shaped-link machine of TC-148), against the public address. It reads nothing but the file written
 by seed_load_data.py (mode 0600, holds the generated password: never paste it) and prints only
 timings, counts and status codes: never a password, cookie or token.
