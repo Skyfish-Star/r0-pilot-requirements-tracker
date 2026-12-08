@@ -6,13 +6,14 @@ their headings.
 
 ## Release
 
-Status 2026-11-30: plans written ([deployment-plan.md](deployment-plan.md), [rollback-plan.md](rollback-plan.md)).
+Status 2026-12-08: plans revised for RD-01 to RD-13 ([deployment-plan.md](deployment-plan.md), [rollback-plan.md](rollback-plan.md),
+[port-options.md](port-options.md), [sbom-additions.md](sbom-additions.md), tools in `tools/`).
 No command has been run on the target and no output has been pasted, so every table below is empty on
 purpose. The procedure for each `deployment` case is in section 7 of the deployment plan.
 
-- Release commit and CI run of the evidence build: commit `a37fbe1`, CI run 46162763455 (2026-11-28), every job success (G5). Not yet deployed.
-- Image digests deployed (one line per image): not yet. Upstream by registry digest (compose.yaml): `mariadb:11.4.14@sha256:3142de550b6cd60c30636e2b260eb2f923fe10a5675e88dc86a8ea09eacda8c5`, `caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b`. The image IDs of `tracker-app:ci`, `tracker-imgworker:ci` and `tracker-backup:ci` are recorded nowhere (DD-01).
-- Target and date: the user's Synology DS916+ (DSM 7.4, Container Manager 24.0.2); window 2026-11-29 to 2026-12-06; no deployment date yet.
+- Release commit and CI run of the evidence build: commit `a37fbe1`. CI run 46162763455: attempt 1 (2026-11-28, G5 evidence, artifacts expired); the release evidence is **attempt 2**, started by `gh run rerun 46162763455` on the transfer day (RD-01). Not yet started.
+- Image digests deployed (one line per image): not yet. Upstream by registry digest (compose.yaml, pulled once on the NAS, RD-02): `mariadb:11.4.14@sha256:3142de550b6cd60c30636e2b260eb2f923fe10a5675e88dc86a8ea09eacda8c5`, `caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b`. The tar hashes and image IDs of `tracker-app:ci`, `tracker-imgworker:ci` and `tracker-backup:ci` of attempt 2 are filled in at T-04 and T-07.
+- Target and date: the user's Synology DS916+ at `192.168.1.252` (DSM 7.4, Container Manager 24.0.2), public name `tracker.visalia.ch`, URL `https://tracker.visalia.ch:8443` (RD-10, RD-11); window 2026-12-08 to 2026-12-20 (RD-09); no deployment date yet.
 
 ## Runs on the target
 
@@ -59,7 +60,8 @@ One row per failure found in deployment. The Status column holds `open`, `fixed`
 
 | ID | Test case | Severity | Description | Fix | Status |
 | --- | --- | --- | --- | --- | --- |
-| DD-01 | TC-195 (SEC-096) | high | Found while writing the plan, before any run on the target. The three project images approved at G5 (run 46162763455, a37fbe1) cannot be deployed as approved: the `release-images` artifact has `retention-days: 1` and has expired, `release.json` (image IDs and tar hashes) was never uploaded or printed, and no evidence file records an image ID of tracker-app, tracker-imgworker or tracker-backup. A rebuild gives other image IDs and has not been scanned. The workstation has no Docker (CD-01), and the CI artifact holds no tar of the upstream mariadb and caddy images. | None in phase 6 without a user decision: the options (re-run CI on the release commit, make CI keep the images, build elsewhere) are Q-2 and Q-3 of the report to the user. Option B needs a change to `.github/workflows/ci.yml`, which goes back to the user. | open |
+| DD-01 | TC-195 (SEC-096) | high | Found while writing the plan, before any run on the target. The three project images approved at G5 (run 46162763455, a37fbe1) cannot be deployed as approved: the `release-images` artifact has `retention-days: 1` and has expired, `release.json` was never uploaded or printed, and no evidence file records an image ID. A rebuild gives other image IDs. | RD-01: attempt 2 of the same run is the release evidence (transfer-day steps T-01 to T-09, stop rule at T-02 and T-06). Status stays `open` until those steps have run and passed. | open |
+| DD-02 | TC-195 (SEC-096), NFR-011 | medium | Found while writing the SBOM additions (RD-08). `verify_release.py sbom` requires SortableJS, Lucide (with `LICENSE-lucide`) and mascot components, but the product does not ship them: `VENDORED.txt` says "not yet vendored" and `src/static_client/static` holds only htmx, the Bootstrap CSS, `app.css`, `app.js` and six `bs-*.svg` files. An SBOM that listed them would be false. With the real additions the check is expected to print exactly four `FAIL` lines (`sbom-additions.md`). Design elements SD-15 (mascot) and SD-17 (Lucide icons) are also not in the static folder. | Not mine to fix: either `verify_release.py` is changed to what the product ships (code, so the user rejects G5) or the user records a decision that the four lines are expected. | open |
 
 ## Accepted risks
 

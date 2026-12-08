@@ -1,0 +1,30 @@
+{
+  "_comment": "Components of the vendored front-end files that syft dir:. does not list (CD-17, RD-08). Read from src/static_client/static/VENDORED.txt and the files in that folder. Only files that exist in the repository are listed: nothing is added for SortableJS, Lucide or the mascot, which are not in the product. See 06-deployment/sbom-additions.md.",
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "vendored-htmx",
+      "name": "htmx.min.js",
+      "version": "2.0.11",
+      "purl": "pkg:npm/htmx.org@2.0.11",
+      "description": "src/static_client/static/js/htmx.min.js, unchanged from package/dist/htmx.min.js of the npm tarball (VENDORED.txt)",
+      "licenses": [{"license": {"id": "0BSD"}}],
+      "hashes": [{"alg": "SHA-256", "content": "d6fdc75f204e6bdefa99b69bf1e6d4ac69b8a364f77929f45c13476b4000f717"}],
+      "externalReferences": [{"type": "distribution", "url": "https://registry.npmjs.org/htmx.org/-/htmx.org-2.0.11.tgz"}]
+    },
+    {
+      "type": "library",
+      "bom-ref": "vendored-bootstrap-css",
+      "name": "bootstrap.min.css",
+      "version": "5.3.9",
+      "purl": "pkg:npm/bootstrap@5.3.9",
+      "description": "src/static_client/static/css/bootstrap.min.css, CSS only; the final sourceMappingURL comment line of package/dist/css/bootstrap.min.css was removed, so the shipped file differs from the upstream hash recorded in properties; no Bootstrap JavaScript is shipped",
+      "licenses": [{"license": {"id": "MIT"}}],
+      "properties": [
+        {"name": "upstream-file", "value": "package/dist/css/bootstrap.min.css"},
+        {"name": "upstream-sha256", "value": "9caac977a0af0c2229abd397eee3345899c4020da2a1a0b711c1cc543fe3719d"}
+      ],
+      "externalReferences": [{"type": "distribution", "url": "https://registry.npmjs.org/bootstrap/-/bootstrap-5.3.9.tgz"}]
+    }
+  ]
+}
